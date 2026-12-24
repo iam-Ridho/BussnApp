@@ -142,10 +142,17 @@ class ReceiptCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: BussnSpacing.sm),
-                      Text(
-                        item.priceText,
-                        style: BussnTypography.tabular(
-                          BussnTypography.body14Medium,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 112),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            item.priceText,
+                            style: BussnTypography.tabular(
+                              BussnTypography.body14Medium,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -158,10 +165,15 @@ class ReceiptCard extends StatelessWidget {
               const SizedBox(height: BussnSpacing.md),
 
               // Total (statis)
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: BussnSpacing.sm,
+                  runSpacing: BussnSpacing.xs,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -174,17 +186,20 @@ class ReceiptCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  Text(
-                    receipt.totalText,
-                    style: BussnTypography.tabular(
-                      BussnTypography.h3_20.copyWith(
-                        color: BussnColors.textPrimary,
-                        fontWeight: FontWeight.w800,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        receipt.totalText,
+                        style: BussnTypography.tabular(
+                          BussnTypography.h3_20.copyWith(
+                            color: BussnColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               if (footerNote != null) ...[
                 const SizedBox(height: BussnSpacing.md),

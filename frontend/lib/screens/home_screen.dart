@@ -76,7 +76,23 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openCatatSheet() {
     showCatatPreviewSheet(
       context,
-      onPickOption: (opt) => _showSnack('Pintasan "$opt" dipilih (tampilan saja).'),
+      onPickOption: (opt) {
+        if (!mounted) return;
+        switch (opt) {
+          case 'Foto Struk Belanja':
+            context.push('/catat/scan');
+          case 'Penjualan Cepat':
+            context.push('/catat/penjualan');
+          case 'Pengeluaran Manual':
+            context.push('/catat/pengeluaran');
+          case 'Rekap Harian':
+            context.push('/catat/rekap');
+          case 'Impor Mutasi CSV':
+            context.push('/catat/csv');
+          default:
+            _showSnack('Menu "$opt" dipilih.');
+        }
+      },
     );
   }
 
@@ -355,11 +371,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: BussnSpacing.md),
             _QuickShortcutsGrid(
-              onTapCatat: _openCatatSheet,
-              onTapAi: () => _showSnack(
-                'Konsultasi AI akan dihubungkan pada tahap berikutnya.',
-              ),
-              onTapSetup: () => context.push('/setup'),
+              onTapScan: () => context.push('/catat/scan'),
+              onTapQuickSale: () => context.push('/catat/penjualan'),
+              onTapTransactions: () => context.push('/transaksi'),
+              onTapCatalog: () => context.push('/katalog'),
             ),
           ],
         ),
@@ -827,22 +842,24 @@ class _HomeMetricCard extends StatelessWidget {
 
 class _QuickShortcutsGrid extends StatelessWidget {
   const _QuickShortcutsGrid({
-    required this.onTapCatat,
-    required this.onTapAi,
-    required this.onTapSetup,
+    required this.onTapScan,
+    required this.onTapQuickSale,
+    required this.onTapTransactions,
+    required this.onTapCatalog,
   });
 
-  final VoidCallback onTapCatat;
-  final VoidCallback onTapAi;
-  final VoidCallback onTapSetup;
+  final VoidCallback onTapScan;
+  final VoidCallback onTapQuickSale;
+  final VoidCallback onTapTransactions;
+  final VoidCallback onTapCatalog;
 
   @override
   Widget build(BuildContext context) {
     final shortcuts = [
-      ('Foto Struk', Icons.document_scanner_rounded, onTapCatat),
-      ('Catat Cepat', Icons.point_of_sale_rounded, onTapCatat),
-      ('Tanya AI', Icons.smart_toy_outlined, onTapAi),
-      ('Ubah Setup', Icons.tune_rounded, onTapSetup),
+      ('Foto Struk', Icons.document_scanner_rounded, onTapScan),
+      ('Catat Cepat', Icons.point_of_sale_rounded, onTapQuickSale),
+      ('Transaksi', Icons.receipt_long_rounded, onTapTransactions),
+      ('Katalog & Stok', Icons.inventory_2_outlined, onTapCatalog),
     ];
 
     return Container(

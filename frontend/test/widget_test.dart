@@ -301,4 +301,287 @@ void main() {
 
     expect(find.text('Selamat datang'), findsOneWidget);
   });
+
+  testWidgets(
+    'Task 3A: Sheet Catat -> Scan Struk -> Konfirmasi (2 perlu dicek, struk dobel, berhasil simpan) '
+    '-> Penjualan Cepat keypad -> Pengeluaran 10 kategori -> Rekap Harian (320dp, 130%)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = createBussnRouter(
+        initialLocation: '/beranda',
+        splashAutoNavigate: false,
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: BussnApp(router: router),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+
+      // 1. Sheet Catat -> Foto Struk Belanja
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Foto Struk Belanja'), findsOneWidget);
+      expect(find.text('Penjualan Cepat'), findsOneWidget);
+      expect(find.text('Pengeluaran Manual'), findsOneWidget);
+      expect(find.text('Rekap Harian'), findsOneWidget);
+      expect(find.text('Impor Mutasi CSV'), findsOneWidget);
+
+      await tester.tap(find.text('Foto Struk Belanja'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // 2. Kamera tiruan -> Ambil Foto & Pindai Struk
+      expect(find.text('Ambil Foto & Pindai Struk'), findsOneWidget);
+      await tester.tap(find.text('Ambil Foto & Pindai Struk'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // 3. Konfirmasi Struk: cek tombol Simpan (2 perlu dicek) -> klik Sudah benar -> Dialog Struk Dobel -> Berhasil Simpan
+      expect(find.text('Simpan (2 perlu dicek)'), findsOneWidget);
+
+      final confirmScroll = find
+          .descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Sudah benar').first,
+        220,
+        scrollable: confirmScroll,
+      );
+      await tester.tap(find.text('Sudah benar').first);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Simpan (1 perlu dicek)'), findsOneWidget);
+
+      // Uji dialog struk dobel (Batalkan default, lalu Tetap simpan)
+      await tester.tap(find.text('Coba dialog struk dobel'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Struk ini mirip catatan lama'), findsOneWidget);
+      await tester.ensureVisible(find.text('Batalkan'));
+      expect(find.text('Batalkan'), findsOneWidget);
+      await tester.ensureVisible(find.text('Tetap simpan'));
+      await tester.tap(find.text('Tetap simpan'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(
+        find.text('Struk tersimpan rapi ke catatan usahamu'),
+        findsOneWidget,
+      );
+
+      // 4. Penjualan Cepat dengan keypad besar
+      router.go('/catat/penjualan');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Penjualan Cepat'), findsOneWidget);
+      final saleScroll = find
+          .descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('5'),
+        220,
+        scrollable: saleScroll,
+      );
+      await tester.tap(find.text('5'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Rp250.005'), findsOneWidget);
+
+      // 5. Pengeluaran Manual 10 kategori (cek juga keyboard terbuka)
+      router.go('/catat/pengeluaran');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Pilih kategori (10 kategori)'), findsOneWidget);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+            viewInsets: EdgeInsets.only(bottom: 240),
+          ),
+          child: BussnApp(router: router),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: BussnApp(router: router),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Simpan Pengeluaran'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text('Pengeluaran Tersimpan'), findsOneWidget);
+
+      // 6. Rekap Harian
+      router.go('/catat/rekap');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Rekap Harian'), findsOneWidget);
+      await tester.tap(find.text('Simpan Rekap Harian'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text('Rekap Tersimpan'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Task 3B: Daftar Transaksi (filter, geser hapus, tag massal, kosong) -> '
+    'Impor CSV (pratinjau, galat, kosong) -> Katalog & Form Resep -> Stok tipis '
+    '(320dp, keyboard terbuka, skala 130%)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = createBussnRouter(
+        initialLocation: '/transaksi',
+        splashAutoNavigate: false,
+      );
+
+      Future<void> pumpMetrics({double keyboard = 0}) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(
+              size: const Size(320, 640),
+              textScaler: const TextScaler.linear(1.3),
+              viewInsets: EdgeInsets.only(bottom: keyboard),
+            ),
+            child: BussnApp(router: router),
+          ),
+        );
+      }
+
+      // 1. Daftar Transaksi: filter, geser hapus, tag massal, kosong
+      await pumpMetrics();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Daftar Transaksi'), findsOneWidget);
+      expect(find.text('Toko Bahan Jaya Samarinda'), findsOneWidget);
+
+      // Geser ke kiri untuk hapus transaksi pertama
+      await tester.drag(
+        find.text('Toko Bahan Jaya Samarinda'),
+        const Offset(-300, 0),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Urungkan'), findsOneWidget);
+
+      // Mode Tag Massal -> Pilih semua belum ditag -> Tandai Usaha
+      await tester.tap(find.textContaining('Tag massal'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Pilih semua belum ditag'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Tandai Usaha'));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.textContaining('Tag massal (0 belum ditag)'), findsOneWidget);
+
+      // Keadaan kosong
+      await tester.tap(find.text('Cek kosong'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Belum ada transaksi di sini'), findsOneWidget);
+
+      // 2. Pratinjau Impor CSV (normal, galat format, kosong, impor -> tag massal)
+      router.go('/catat/csv');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Impor Mutasi CSV'), findsOneWidget);
+      expect(find.text('3 Belum tercatat'), findsOneWidget);
+
+      await tester.tap(find.text('Galat format'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Format CSV belum sesuai'), findsOneWidget);
+
+      await tester.tap(find.text('Kosong'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Belum ada file mutasi dipilih'), findsOneWidget);
+
+      await tester.tap(find.text('Pratinjau CSV'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Impor 3 baris belum tercatat'));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('3 baris mutasi masuk!'), findsOneWidget);
+
+      // 3. Katalog -> Margin tipis -> Kosong -> Form Produk & Resep (keyboard terbuka)
+      router.go('/katalog');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Katalog & Resep'), findsOneWidget);
+      expect(find.text('Es Kopi Susu Gula Aren'), findsOneWidget);
+
+      await tester.tap(find.text('Margin tipis'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Matcha Latte Creamy'), findsOneWidget);
+
+      await tester.tap(find.text('Cek kosong'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Belum ada produk di katalog'), findsOneWidget);
+
+      // Buka Form Produk & Resep + uji keyboard terbuka
+      await tester.tap(find.text('Tambah Produk'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Form Produk & Resep'), findsOneWidget);
+      await pumpMetrics(keyboard: 240);
+      await tester.pump(const Duration(milliseconds: 200));
+      await pumpMetrics(keyboard: 0);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final formScroll = find
+          .descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Tambah bahan'),
+        220,
+        scrollable: formScroll,
+      );
+      await tester.tap(find.text('Tambah bahan'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Resep bahan baku (5)'), findsOneWidget);
+
+      // 4. Daftar Stok dengan penanda tipis & keadaan kosong
+      router.go('/stok');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Stok Bahan Baku'), findsOneWidget);
+      expect(find.text('Susu UHT Full Cream 1 L'), findsOneWidget);
+      expect(find.text('Stok tipis'), findsWidgets);
+
+      await tester.tap(find.text('Cek kosong'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Belum ada stok bahan tercatat'), findsOneWidget);
+
+      // Pastikan bebas kata terlarang di layar akhir
+      for (final forbidden in [
+        'layak kredit',
+        'pasti disetujui',
+        'jaminan pinjaman',
+      ]) {
+        expect(find.textContaining(forbidden), findsNothing);
+      }
+    },
+  );
 }

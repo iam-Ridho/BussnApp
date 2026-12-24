@@ -11,10 +11,10 @@ Baca dulu: `01_ATURAN_DESAIN.md`. Lanjutan Task 2: pakai komponen yang sudah ada
 6. Katalog, form produk dan resep, daftar stok dengan penanda tipis
 
 ## Kriteria selesai
-- [ ] Alur scan sampai tersimpan terasa mulus
-- [ ] Keypad merespons tiap sentuhan
-- [ ] `flutter analyze` tanpa error
-- [ ] Tidak ada teks terpotong di layar kecil
+- [x] Alur scan sampai tersimpan terasa mulus
+- [x] Keypad merespons tiap sentuhan
+- [x] `flutter analyze` tanpa error
+- [x] Tidak ada teks terpotong di layar kecil
 
 ## Larangan
 Jangan menambah backend, database, atau perhitungan.
