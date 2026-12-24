@@ -1,0 +1,24 @@
+{
+  "id": 38,
+  "name": "gerbang_terpenuhi",
+  "description": "Dataset 7: skor 86, confidence Tinggi, hanya masalah R04 (bukan R05/R06/R07 Tinggi) -> gerbang terpenuhi.",
+  "derivation": "Skor 86 >= 75; confidence Tinggi; runway 2.25 bulan (>= 2), RasioAman 3.9, tanpa cicilan -> tidak ada masalah Tinggi dari R05/R06/R07. Satu-satunya masalah: R04 (rekening belum terpisah; Sedang, 3 x 4 = 12). Gerbang met = true tanpa alasan.",
+  "extends": 7,
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R04",
+        "severity": "Sedang",
+        "dampak": 3,
+        "kemudahan": 4,
+        "priority": 12,
+        "rank": 1,
+        "target_weeks": 2
+      }
+    ],
+    "gate": {
+      "met": true,
+      "reasons": []
+    }
+  }
+}

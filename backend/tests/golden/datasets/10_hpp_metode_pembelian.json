@@ -1,0 +1,59 @@
+{
+  "id": 10,
+  "name": "hpp_metode_pembelian",
+  "description": "Hanya 50% penjualan terhubung katalog (< 60%) -> HPP dari pembelian bahan baku dan kemasan.",
+  "derivation": "HPP = (450rb+50rb)*10 = 5jt; omzet 10jt; GK 5jt; opex 0; LO 5jt; GM = NM = 0.5. Label 'HPP estimasi dari pembelian bahan'.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-21",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 500000,
+      "expense_by_category": {
+        "bahan_baku": 450000,
+        "kemasan": 50000
+      },
+      "catalog_sales": 500000,
+      "catalog_hpp": "250000",
+      "catalog_units": "50",
+      "catalog_margin": "250000",
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 500000
+    }
+  ],
+  "source_values": {
+    "receipt": 15000000
+  },
+  "expected": {
+    "hari_data": 10,
+    "profit_loss": {
+      "period": [
+        "2026-11-21",
+        "2026-11-30"
+      ],
+      "omzet": 10000000,
+      "hpp": 5000000,
+      "hpp_method": "pembelian",
+      "hpp_label": "HPP estimasi dari pembelian bahan",
+      "laba_kotor": 5000000,
+      "opex_total": 0,
+      "opex_by_category": {},
+      "laba_operasional": 5000000,
+      "gm": "0.5000",
+      "nm": "0.5000"
+    }
+  }
+}

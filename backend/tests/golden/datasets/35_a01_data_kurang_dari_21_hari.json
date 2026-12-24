@@ -1,0 +1,53 @@
+{
+  "id": 35,
+  "name": "a01_data_kurang_dari_21_hari",
+  "description": "Lonjakan 3x tetapi hari_data hanya 20 -> A01 tidak dievaluasi.",
+  "derivation": "Syarat A01: hari_data >= 21. Data 20 hari -> tidak ada anomali.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 50000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-11",
+      "to": "2026-11-23",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 320000,
+      "expense_by_category": {
+        "bahan_baku": 300000,
+        "transport": 20000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 320000
+    },
+    {
+      "from": "2026-11-24",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 360000,
+      "expense_by_category": {
+        "bahan_baku": 300000,
+        "transport": 60000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 360000
+    }
+  ],
+  "source_values": {
+    "manual": 40000000
+  },
+  "expected": {
+    "anomalies": []
+  }
+}

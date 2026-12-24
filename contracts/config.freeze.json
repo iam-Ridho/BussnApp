@@ -1,0 +1,45 @@
+{
+  "release_candidate": "rc1",
+  "frozen_at": "2026-12-23T21:55:44+00:00",
+  "scoring_config": {
+    "sha256": "4c044e7c8b795c6fe33eba6b49428ff087b8399c154ba0f155815ad065da05fa",
+    "versions": {
+      "enabled": 2,
+      "weights": 1
+    }
+  },
+  "rule_config": {
+    "sha256": "ed57b07f96c883eaa7807a1b6df36fbb904beb77457059200cd000dd29fe72f6",
+    "rules": [
+      "A01",
+      "A02",
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11"
+    ]
+  },
+  "prompts": {
+    "versions": {
+      "narrative": "narrative.v1",
+      "action_plan": "action_plan.v1",
+      "consult": "consult.v1",
+      "growth_plan": "growth_plan.v1"
+    },
+    "sha256": "deb11c6c947e65b4b0bef99a60b1c072210451a0731c60120d51a093cf290314"
+  },
+  "ai_contracts": {
+    "sha256": "d4deff722ca6617f6ccd859ca0460d2ac8410f85cf4e76c8c95abe1623709d6a"
+  },
+  "golden": {
+    "count": 41,
+    "sha256": "aff0f06e6d38df503fbe57e76d1bdd15077fb9464b4cac2edc64aeaaba26db50"
+  }
+}

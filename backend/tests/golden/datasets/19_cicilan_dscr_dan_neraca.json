@@ -1,0 +1,64 @@
+{
+  "id": 19,
+  "name": "cicilan_dscr_dan_neraca",
+  "description": "Ada utang dengan cicilan 6jt/bulan yang tercatat sebagai debt_payment: DSCR, DAR, dan neraca.",
+  "derivation": "DSCR = (30jt-18jt)*30/30 / 6jt = 2.0 -> 100. Saldo = 5+30-18-6 = 11jt; aset = 11+10 = 21jt; utang = 12-6 = 6jt; DAR = 0.2857 -> lin = 82.8571. S_B = 0.6*100+0.4*82.8571 = 93.1429 -> 93. Modal = 21-6 = 15jt. BEP: tetap = 3jt+6jt = 9jt; CMR = (30-15)/30 = 0.5; BEP harian = 300000/0.5 = 600,000; rasio aman = 1jt/600000 = 1.6667.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 5000000,
+    "setup_assets": 10000000,
+    "setup_debt_remaining": 12000000,
+    "cicilan_bulanan": 6000000,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 600000,
+      "debt_payment": 200000,
+      "expense_by_category": {
+        "bahan_baku": 500000,
+        "sewa": 100000
+      },
+      "tx_count": 4,
+      "classified_count": 4,
+      "acct_expense": 600000
+    }
+  ],
+  "source_values": {
+    "manual": 48000000
+  },
+  "expected": {
+    "hari_data": 30,
+    "indicators": {
+      "B": 93
+    },
+    "metrics": {
+      "dscr": "2.0000",
+      "dar": "0.2857",
+      "saldo_kas": 11000000
+    },
+    "breakeven": {
+      "dapat_dihitung": true,
+      "biaya_tetap_bulanan": 9000000,
+      "cmr": "0.5000",
+      "bep_harian": 600000,
+      "rasio_aman": "1.6667"
+    },
+    "balance_sheet": {
+      "as_of": "2026-11-30",
+      "kas": 11000000,
+      "stok": 0,
+      "tetap": 10000000,
+      "aset": 21000000,
+      "utang": 6000000,
+      "modal": 15000000
+    }
+  }
+}

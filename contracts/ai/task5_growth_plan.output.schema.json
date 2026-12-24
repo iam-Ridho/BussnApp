@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/ai/task5_growth_plan.output.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ringkasan",
+    "stages",
+    "caveat"
+  ],
+  "properties": {
+    "ringkasan": {
+      "type": "string"
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tahap",
+          "minggu",
+          "tujuan",
+          "aktivitas",
+          "indikator_keberhasilan",
+          "fact_refs"
+        ],
+        "properties": {
+          "tahap": {
+            "type": "integer"
+          },
+          "minggu": {
+            "type": "string"
+          },
+          "tujuan": {
+            "type": "string"
+          },
+          "aktivitas": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "indikator_keberhasilan": {
+            "type": "string"
+          },
+          "fact_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "caveat": {
+      "type": "string"
+    }
+  }
+}

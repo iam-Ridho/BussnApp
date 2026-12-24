@@ -1,0 +1,59 @@
+{
+  "id": 4,
+  "name": "sepuluh_hari_disiplin_dan_administrasi",
+  "description": "10 hari data berurutan: D (span >= 7) dan A dapat dihitung.",
+  "derivation": "D: R30 = 10/10 = 1 -> 100; streak 10 -> lin(10;0,14) = 71.4286; RasioKlasifikasi 0.8 -> lin(0.8;0.5,1) = 60; S_D = 60+14.2857+12 = 86.2857. A: 0+25+15+30 = 70. Skor = (0.15*86.2857+0.10*70)/0.25 = 79.7714 -> 80. K = 0.4*10/60+0.25+0.2*0.6+0.15*2/7 = 0.4795 -> 0.480 Sedang -> dibatasi Rendah.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": false,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-21",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 400000,
+      "expense_by_category": {
+        "bahan_baku": 400000
+      },
+      "tx_count": 5,
+      "classified_count": 4,
+      "acct_expense": 400000
+    }
+  ],
+  "source_values": {
+    "manual": 14000000
+  },
+  "expected": {
+    "score": 80,
+    "category": "Siap Berkembang",
+    "is_provisional": true,
+    "n_ind": 2,
+    "hari_data": 10,
+    "confidence": {
+      "k": "0.480",
+      "level": "Rendah",
+      "label": "Rendah: baru 10 hari data"
+    },
+    "indicators": {
+      "D": 86,
+      "A": 70,
+      "P": null,
+      "C": null,
+      "E": null
+    },
+    "metrics": {
+      "streak": 10,
+      "r30": "1.0000",
+      "rasio_klasifikasi": "0.8000"
+    }
+  }
+}

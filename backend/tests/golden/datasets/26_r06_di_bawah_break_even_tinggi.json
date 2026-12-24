@@ -1,0 +1,52 @@
+{
+  "id": 26,
+  "name": "r06_di_bawah_break_even_tinggi",
+  "description": "RasioAman 0.75 (< 0.8) -> R06 Tinggi.",
+  "derivation": "Biaya tetap = (300rb sewa + 100rb TK) x 30 = 12jt/bulan; CMR = (15jt-6jt)/15jt = 0.6; BEP harian = 400000/0.6 = 666,667; RasioAman = 500000/666667 = 0.75 (< 0.8) -> Tinggi. Dampak Rp = (666,667-500,000) x 30 x 0.6 = 3jt; omzet bulanan 15jt; rasio 0.2 -> Dampak 5. Prioritas 5 x 2 = 10. Runway 5.4 bulan; bahan 33% pengeluaran: tidak ada masalah lain.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 100000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 500000,
+      "expense": 600000,
+      "expense_by_category": {
+        "bahan_baku": 200000,
+        "sewa": 300000,
+        "tenaga_kerja": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 600000
+    }
+  ],
+  "source_values": {
+    "manual": 33000000
+  },
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R06",
+        "severity": "Tinggi",
+        "dampak": 5,
+        "kemudahan": 2,
+        "priority": 10,
+        "rank": 1,
+        "target_weeks": 2,
+        "dampak_rp": 3000000,
+        "trigger_value": "0.7500"
+      }
+    ]
+  }
+}

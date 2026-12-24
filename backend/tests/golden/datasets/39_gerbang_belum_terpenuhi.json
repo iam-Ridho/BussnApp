@@ -1,0 +1,19 @@
+{
+  "id": 39,
+  "name": "gerbang_belum_terpenuhi",
+  "description": "Dataset 6: skor 24, confidence Sedang, tiga masalah Tinggi pada R05, R06, R07.",
+  "derivation": "Skor 24 < 75; confidence Sedang (K 0.699); R05, R06, R07 semuanya severity Tinggi dan terbuka. Alasan berurutan: skor, keyakinan, R05, R06, R07.",
+  "extends": 6,
+  "expected": {
+    "gate": {
+      "met": false,
+      "reasons": [
+        "Skor 24 belum mencapai 75.",
+        "Keyakinan data masih Sedang, perlu Tinggi.",
+        "Masalah \"Runway pendek\" (severity Tinggi) masih terbuka.",
+        "Masalah \"Di bawah break-even\" (severity Tinggi) masih terbuka.",
+        "Masalah \"Kemampuan bayar rendah\" (severity Tinggi) masih terbuka."
+      ]
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": 27,
+  "name": "r07_kemampuan_bayar_sedang",
+  "description": "DSCR 1.2 (< 1.25, >= 1.0) -> R07 Sedang.",
+  "derivation": "Surplus bulanan = (30jt-18jt) x 30/30 = 12jt; cicilan 10jt; DSCR = 1.2 -> Sedang. Dampak tetap 4, Kemudahan 2 -> Prioritas 8. RasioAman = 1000000/904762 = 1.105 (>= 1); runway 3.4 bulan; bahan 50%: tidak ada masalah lain.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 50000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 30000000,
+    "cicilan_bulanan": 10000000,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 600000,
+      "expense_by_category": {
+        "bahan_baku": 300000,
+        "sewa": 100000,
+        "tenaga_kerja": 200000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 600000
+    }
+  ],
+  "source_values": {
+    "manual": 48000000
+  },
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R07",
+        "severity": "Sedang",
+        "dampak": 4,
+        "kemudahan": 2,
+        "priority": 8,
+        "rank": 1,
+        "target_weeks": 2,
+        "trigger_value": "1.2000"
+      }
+    ]
+  }
+}

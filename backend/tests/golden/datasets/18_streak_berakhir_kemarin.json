@@ -1,0 +1,39 @@
+{
+  "id": 18,
+  "name": "streak_berakhir_kemarin",
+  "description": "Catatan 20-29 Nov, belum ada catatan hari ini: streak tetap dihitung sampai kemarin.",
+  "derivation": "span = 11 hari (20-30 Nov); R30 = 10/11 = 0.9091 -> 100; streak = 10 -> 71.4286; klasifikasi 1 -> 100. S_D = 60+14.2857+20 = 94.2857 -> 94.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-20",
+      "to": "2026-11-29",
+      "every": 1,
+      "sale": 1000000,
+      "tx_count": 2,
+      "classified_count": 2
+    }
+  ],
+  "source_values": {
+    "manual": 10000000
+  },
+  "expected": {
+    "indicators": {
+      "D": 94
+    },
+    "metrics": {
+      "streak": 10,
+      "r30": "0.9091"
+    }
+  }
+}

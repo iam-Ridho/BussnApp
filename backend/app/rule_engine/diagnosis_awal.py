@@ -31,8 +31,8 @@ class DiagnosisAwalResult:
 
 
 def debt_to_asset_ratio(utang: int, aset: int) -> Decimal:
-    """Keputusan MVP: aset 0 dan utang 0 -> 0; aset 0 dan utang > 0 -> 1 (terburuk)."""
-    if aset == 0:
+    """Keputusan MVP: aset <= 0 dan utang 0 -> 0; aset <= 0 dan utang > 0 -> 1 (terburuk)."""
+    if aset <= 0:
         return Decimal(0) if utang == 0 else Decimal(1)
     return Decimal(utang) / Decimal(aset)
 

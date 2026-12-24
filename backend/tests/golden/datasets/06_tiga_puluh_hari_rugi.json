@@ -1,0 +1,88 @@
+{
+  "id": 6,
+  "name": "tiga_puluh_hari_rugi",
+  "description": "30 hari usaha merugi, kas negatif, berutang: runway 0, di bawah break-even.",
+  "derivation": "Omzet 15jt; HPP 10.5jt (GM 0.3); opex 9jt; LO -4.5jt (NM -0.3). S_P = 0.6*0+0.4*25 = 10. NCF = -0.3 -> 0; saldo = 2+15-19.5 = -2.5jt; runway = 0 -> S_C = 0. S_E = 0+0+20 = 20. S_D = 60+20+0.2*33.333 = 86.6667. S_B = 0 (DSCR<0, DAR=10). S_A = 15+30*(1-(0.1-0.02)/0.18) = 31.6667. Skor = (2+0+3+13+0+3.1667)/0.9 = 23.52 -> 24. BEP: tetap = 4.5+3+0.4 = 7.9jt; CMR = (15-10.5-1.5)/15 = 0.2; BEP harian = (7.9jt/30)/0.2 = 1,316,667; rasio = 500000/1316666.67 = 0.3797 (peringatan).",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": false,
+    "rekening_terpisah": false,
+    "setup_lengkap": true,
+    "opening_cash": 2000000,
+    "setup_assets": 3000000,
+    "setup_debt_remaining": 5000000,
+    "cicilan_bulanan": 400000,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 500000,
+      "expense": 650000,
+      "expense_by_category": {
+        "bahan_baku": 350000,
+        "sewa": 150000,
+        "tenaga_kerja": 100000,
+        "transport": 50000
+      },
+      "tx_count": 3,
+      "classified_count": 2,
+      "acct_expense": 650000,
+      "acct_expense_pribadi": 65000
+    }
+  ],
+  "source_values": {
+    "manual": 34500000
+  },
+  "expected": {
+    "score": 24,
+    "category": "Belum Siap",
+    "is_provisional": false,
+    "n_ind": 6,
+    "hari_data": 30,
+    "confidence": {
+      "k": "0.699",
+      "level": "Sedang",
+      "label": "Sedang: baru 30 hari data"
+    },
+    "indicators": {
+      "P": 10,
+      "C": 0,
+      "E": 20,
+      "D": 87,
+      "B": 0,
+      "A": 32
+    },
+    "metrics": {
+      "nm": "-0.3000",
+      "gm": "0.3000",
+      "saldo_kas": -2500000,
+      "runway": "0.0000",
+      "campur": "0.1000",
+      "dar": "10.0000"
+    },
+    "breakeven": {
+      "dapat_dihitung": true,
+      "biaya_tetap_bulanan": 7900000,
+      "cmr": "0.2000",
+      "bep_harian": 1316667,
+      "omzet_rata_harian": 500000,
+      "rasio_aman": "0.3797",
+      "peringatan": true
+    },
+    "cash_flow": {
+      "period": [
+        "2026-11-01",
+        "2026-11-30"
+      ],
+      "kas_masuk": 15000000,
+      "kas_keluar": 19500000,
+      "arus_bersih": -4500000,
+      "saldo_akhir": -2500000,
+      "burn_bulanan": 19500000,
+      "runway_bulan": "0.0000"
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "task": "consult",
+  "schema_version": "1.0",
+  "locale": "id-ID",
+  "question": "Kenapa untung bulan ini turun?",
+  "history": [],
+  "allowed_scope": [
+    "laporan",
+    "skor",
+    "masalah",
+    "katalog",
+    "stok",
+    "growth_planner"
+  ],
+  "snapshot": {
+    "period": {
+      "start": "2026-11-01",
+      "end": "2026-11-30",
+      "label": "November 2026"
+    },
+    "confidence": {
+      "level": "Tinggi",
+      "hari_data": 60,
+      "display": "Tinggi: sebagian besar data berupa catatan manual atau rekap"
+    },
+    "score": {
+      "value": 86,
+      "category": "Siap Berkembang",
+      "display": "86"
+    },
+    "facts": {
+      "omzet": {
+        "value": 30000000,
+        "display": "Rp30.000.000"
+      },
+      "hpp": {
+        "value": 12000000,
+        "display": "Rp12.000.000"
+      },
+      "laba_kotor": {
+        "value": 18000000,
+        "display": "Rp18.000.000"
+      },
+      "opex_total": {
+        "value": 9000000,
+        "display": "Rp9.000.000"
+      },
+      "laba_operasional": {
+        "value": 9000000,
+        "display": "Rp9.000.000"
+      },
+      "saldo_kas": {
+        "value": 125500000,
+        "display": "Rp125.500.000"
+      },
+      "burn_bulanan": {
+        "value": 21000000,
+        "display": "Rp21.000.000"
+      },
+      "runway": {
+        "value": 5.976190476190476,
+        "display": "6,0 bulan"
+      },
+      "skor": {
+        "value": 86,
+        "display": "86"
+      },
+      "gm": {
+        "value": 0.6,
+        "display": "60,0%"
+      },
+      "nm": {
+        "value": 0.3,
+        "display": "30,0%"
+      },
+      "omzet_prev": {
+        "value": 37500000,
+        "display": "Rp37.500.000"
+      },
+      "omzet_delta": {
+        "value": -20,
+        "display": "20,0%"
+      },
+      "omzet_arah": {
+        "value": "turun",
+        "display": "turun"
+      },
+      "nm_prev": {
+        "value": 0.44,
+        "display": "44,0%"
+      },
+      "nm_delta": {
+        "value": -14,
+        "display": "14,0 poin persentase"
+      },
+      "nm_arah": {
+        "value": "turun",
+        "display": "turun"
+      },
+      "r01_pemicu": {
+        "value": -0.14,
+        "display": "turun 14,0 poin persentase"
+      },
+      "r01_dampak": {
+        "value": 4200000,
+        "display": "Rp4.200.000"
+      },
+      "r10_pemicu": {
+        "value": -0.2,
+        "display": "-20,0%"
+      },
+      "r10_dampak": {
+        "value": 4833333,
+        "display": "Rp4.833.333"
+      }
+    },
+    "problems": [
+      {
+        "rule_id": "R01",
+        "title": "Margin turun",
+        "severity": "Tinggi",
+        "fact_refs": [
+          "r01_pemicu",
+          "r01_dampak"
+        ]
+      },
+      {
+        "rule_id": "R10",
+        "title": "Omzet turun",
+        "severity": "Tinggi",
+        "fact_refs": [
+          "r10_pemicu",
+          "r10_dampak"
+        ]
+      }
+    ]
+  }
+}

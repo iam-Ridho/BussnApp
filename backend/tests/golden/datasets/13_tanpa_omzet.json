@@ -1,0 +1,66 @@
+{
+  "id": 13,
+  "name": "tanpa_omzet",
+  "description": "14 hari hanya pengeluaran: P dan E tidak dihitung; break-even tidak dapat dihitung.",
+  "derivation": "C: NCF tak terdefinisi -> komponen 0; saldo = 1jt-0.7jt = 0.3jt; burn = 30*0.7/14 = 1.5jt; runway 0.2 -> lin 0; S_C = 0. S_D = 100 (R30 1, streak 14, klasifikasi 1). S_A = 15+30 = 45. Skor = (0*0.2+0.15*100+0.1*45)/0.45 = 43.33 -> 43. n_ind = 3 -> sementara. K = 0.4*14/60+0.25+0.2*0.6+0.15*3/7 = 0.5276 -> 0.528 Sedang.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": false,
+    "rekening_terpisah": false,
+    "setup_lengkap": true,
+    "opening_cash": 1000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-17",
+      "to": "2026-11-30",
+      "every": 1,
+      "expense": 50000,
+      "expense_by_category": {
+        "bahan_baku": 50000
+      },
+      "tx_count": 1,
+      "classified_count": 1,
+      "acct_expense": 50000
+    }
+  ],
+  "source_values": {
+    "manual": 700000
+  },
+  "expected": {
+    "score": 43,
+    "category": "Perlu Perbaikan",
+    "is_provisional": true,
+    "n_ind": 3,
+    "hari_data": 14,
+    "confidence": {
+      "k": "0.528",
+      "level": "Sedang",
+      "label": "Sedang: baru 14 hari data"
+    },
+    "indicators": {
+      "C": 0,
+      "D": 100,
+      "A": 45,
+      "P": null,
+      "E": null
+    },
+    "unavailable": {
+      "P": "butuh omzet lebih dari 0",
+      "E": "butuh omzet lebih dari 0"
+    },
+    "metrics": {
+      "saldo_kas": 300000,
+      "burn_bulanan": 1500000,
+      "runway": "0.2000"
+    },
+    "breakeven": {
+      "dapat_dihitung": false,
+      "keterangan": "tidak dapat dihitung: belum ada penjualan"
+    }
+  }
+}

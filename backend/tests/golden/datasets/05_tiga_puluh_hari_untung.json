@@ -1,0 +1,120 @@
+{
+  "id": 5,
+  "name": "tiga_puluh_hari_untung",
+  "description": "30 hari usaha sehat tanpa utang: P, C, E, D, B, A dihitung (G butuh 60 hari). Memuat laporan, runway, dan break-even.",
+  "derivation": "Omzet 30jt; HPP pembelian 12jt; GK 18jt (GM 0.6); opex 4.5jt; LO 13.5jt (NM 0.45). S_P = 0.6*100+0.4*100 = 100. NCF = 13.5/30 = 0.45 -> 100; saldo = 5+30-16.5 = 18.5jt; burn = 16.5jt; runway = 1.1212 -> lin = 2.4242; S_C = 51.2121. S_E = 0.5*100+0.3*85.7143+0.2*100 = 95.7143. S_D = 100, S_B = 100, S_A = 100. Skor = (20+10.2424+14.3571+15+10+10)/0.9 = 88.444 -> 88. K = 0.2+0.25+0.2*0.70323+0.15*6/7 = 0.7192 (Tinggi). BEP: tetap 3jt/bulan; CMR = (30-12-1.5)/30 = 0.55; BEP harian = 100000/0.55 = 181818; rasio aman = 1jt/181818.18 = 5.5.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 5000000,
+    "setup_assets": 4000000,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 1000000
+  },
+  "days": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 550000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "sewa": 100000,
+        "pemasaran": 50000
+      },
+      "tx_count": 4,
+      "classified_count": 4,
+      "acct_expense": 550000
+    }
+  ],
+  "source_values": {
+    "receipt": 12000000,
+    "quick_sale": 30000000,
+    "manual": 4500000
+  },
+  "expected": {
+    "score": 88,
+    "category": "Siap Berkembang",
+    "is_provisional": false,
+    "n_ind": 6,
+    "hari_data": 30,
+    "confidence": {
+      "k": "0.719",
+      "level": "Tinggi",
+      "label": "Tinggi: baru 30 hari data"
+    },
+    "indicators": {
+      "P": 100,
+      "C": 51,
+      "E": 96,
+      "D": 100,
+      "B": 100,
+      "A": 100,
+      "G": null
+    },
+    "unavailable": {
+      "G": "butuh 60 hari sejak catatan pertama"
+    },
+    "metrics": {
+      "nm": "0.4500",
+      "gm": "0.6000",
+      "saldo_kas": 18500000,
+      "burn_bulanan": 16500000,
+      "runway": "1.1212",
+      "dar": "0.0000"
+    },
+    "breakeven": {
+      "dapat_dihitung": true,
+      "biaya_tetap_bulanan": 3000000,
+      "cmr": "0.5500",
+      "bep_harian": 181818,
+      "bep_unit": null,
+      "omzet_rata_harian": 1000000,
+      "rasio_aman": "5.5000",
+      "peringatan": false
+    },
+    "profit_loss": {
+      "period": [
+        "2026-11-01",
+        "2026-11-30"
+      ],
+      "omzet": 30000000,
+      "hpp": 12000000,
+      "hpp_method": "pembelian",
+      "laba_kotor": 18000000,
+      "opex_total": 4500000,
+      "opex_by_category": {
+        "pemasaran": 1500000,
+        "sewa": 3000000
+      },
+      "laba_operasional": 13500000,
+      "gm": "0.6000",
+      "nm": "0.4500"
+    },
+    "cash_flow": {
+      "period": [
+        "2026-11-01",
+        "2026-11-30"
+      ],
+      "kas_masuk": 30000000,
+      "kas_keluar": 16500000,
+      "arus_bersih": 13500000,
+      "saldo_akhir": 18500000,
+      "burn_bulanan": 16500000,
+      "runway_bulan": "1.1212"
+    },
+    "balance_sheet": {
+      "as_of": "2026-11-30",
+      "kas": 18500000,
+      "stok": 1000000,
+      "tetap": 4000000,
+      "aset": 23500000,
+      "utang": 0,
+      "modal": 23500000
+    }
+  }
+}

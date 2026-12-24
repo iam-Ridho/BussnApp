@@ -1,0 +1,61 @@
+{
+  "id": 41,
+  "name": "tie_break_severity_sebelum_id",
+  "description": "R05 Sedang dan R06 Tinggi berprioritas 8 dan Dampak 4 sama: severity Tinggi harus lebih dulu walau ID lebih besar.",
+  "derivation": "Omzet 15jt/bulan; HPP 10.5jt -> CMR 0.30; biaya tetap 195rb/hari. BEP harian = 195000/0.3 = 650,000; RasioAman = 500000/650000 = 0.7692 (< 0.8) -> R06 Tinggi. Dampak Rp = (650000-500000) x 30 x 0.3 = 1,350,000; rasio 0.09 -> Dampak 4; Kemudahan 2 -> Prioritas 8. Burn = 30 x 545rb = 16.35jt; saldo = 25.875jt + 15jt - 16.35jt = 24.525jt; runway = 1.5 (>= 1, < 2) -> R05 Sedang, Dampak 4, Kemudahan 2 -> 8. Prioritas dan Dampak sama, severity berbeda: R06 (Tinggi) peringkat 1 mendahului R05 (Sedang) walau ID R06 > R05. R02: bahan 350/545 = 0.64: tidak menyala.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 25875000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 500000,
+      "expense": 545000,
+      "expense_by_category": {
+        "bahan_baku": 350000,
+        "sewa": 195000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 545000
+    }
+  ],
+  "source_values": {
+    "manual": 31350000
+  },
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R06",
+        "severity": "Tinggi",
+        "dampak": 4,
+        "kemudahan": 2,
+        "priority": 8,
+        "rank": 1,
+        "target_weeks": 2,
+        "dampak_rp": 1350000,
+        "trigger_value": "0.7692"
+      },
+      {
+        "rule_id": "R05",
+        "severity": "Sedang",
+        "dampak": 4,
+        "kemudahan": 2,
+        "priority": 8,
+        "rank": 2,
+        "target_weeks": 2,
+        "trigger_value": "1.5000"
+      }
+    ]
+  }
+}

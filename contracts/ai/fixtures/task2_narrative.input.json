@@ -1,0 +1,46 @@
+{
+  "request_id": "0b7e0c52-6f0e-4a54-9a1f-3a3a2d5d8c10",
+  "task": "narrative",
+  "schema_version": "1.0",
+  "locale": "id-ID",
+  "period": {
+    "start": "2026-10-01",
+    "end": "2026-10-31",
+    "label": "Oktober 2026"
+  },
+  "confidence": {
+    "level": "Tinggi",
+    "hari_data": 74,
+    "display": "Tinggi: 74 hari data"
+  },
+  "facts": {
+    "omzet": {
+      "value": 18450000,
+      "display": "Rp18.450.000"
+    },
+    "nm": {
+      "value": 0.112,
+      "display": "11,2%"
+    },
+    "nm_prev": {
+      "value": 0.196,
+      "display": "19,6%"
+    },
+    "nm_delta": {
+      "value": -8.4,
+      "display": "8,4 poin persentase"
+    }
+  },
+  "problems": [
+    {
+      "rule_id": "R01",
+      "title": "Margin turun",
+      "severity": "Tinggi",
+      "fact_refs": [
+        "nm_prev",
+        "nm",
+        "nm_delta"
+      ]
+    }
+  ]
+}

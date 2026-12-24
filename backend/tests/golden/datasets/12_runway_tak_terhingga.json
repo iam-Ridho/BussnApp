@@ -1,0 +1,56 @@
+{
+  "id": 12,
+  "name": "runway_tak_terhingga",
+  "description": "Tidak ada pengeluaran sama sekali: burn 0, runway tak terhingga diperlakukan 6 bulan pada skor.",
+  "derivation": "NCF = 1 -> 100; runway None -> 6 -> lin = 100; S_C = 100. OpexRatio = HPPRatio = 0 -> S_E = 50+30+20 = 100. NM = GM = 1 -> S_P = 100. Saldo = 1jt+7jt = 8jt.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 1000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-17",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 500000,
+      "tx_count": 1,
+      "classified_count": 1
+    }
+  ],
+  "source_values": {
+    "quick_sale": 7000000
+  },
+  "expected": {
+    "n_ind": 5,
+    "hari_data": 14,
+    "indicators": {
+      "P": 100,
+      "C": 100,
+      "E": 100
+    },
+    "metrics": {
+      "runway": null,
+      "burn_bulanan": 0,
+      "saldo_kas": 8000000
+    },
+    "cash_flow": {
+      "period": [
+        "2026-11-17",
+        "2026-11-30"
+      ],
+      "kas_masuk": 7000000,
+      "kas_keluar": 0,
+      "arus_bersih": 7000000,
+      "saldo_akhir": 8000000,
+      "burn_bulanan": 0,
+      "runway_bulan": null
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": 14,
+  "name": "margin_kontribusi_tipis",
+  "description": "CMR 4% (< 5%) -> break-even tidak dapat dihitung dan RasioAman tidak ada.",
+  "derivation": "CMR = (30jt - 28.8jt - 0)/30jt = 0.04 < 0.05 -> 'tidak dapat dihitung: margin kontribusi terlalu tipis'.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 960000,
+      "expense_by_category": {
+        "bahan_baku": 960000
+      },
+      "tx_count": 2,
+      "classified_count": 2,
+      "acct_expense": 960000
+    }
+  ],
+  "source_values": {
+    "manual": 58800000
+  },
+  "expected": {
+    "hari_data": 30,
+    "breakeven": {
+      "dapat_dihitung": false,
+      "keterangan": "tidak dapat dihitung: margin kontribusi terlalu tipis",
+      "cmr": "0.0400",
+      "rasio_aman": null,
+      "bep_harian": null,
+      "peringatan": false
+    }
+  }
+}

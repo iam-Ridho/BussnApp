@@ -1,0 +1,21 @@
+{
+  "id": 20,
+  "name": "indikator_nonaktif_bobot_dinormalkan",
+  "description": "Dataset 7 dengan indikator G dinonaktifkan di scoring_config: bobot dinormalkan ulang.",
+  "derivation": "Tanpa G (bobot 0.10): total bobot 0.90. Skor = (20+12.5+13.0398+15+10+7.5)/0.9 = 78.0398/0.9 = 86.711 -> 87. n_ind = 6.",
+  "extends": 7,
+  "enabled": {
+    "G": false
+  },
+  "expected": {
+    "score": 87,
+    "n_ind": 6,
+    "is_provisional": false,
+    "indicators": {
+      "G": null
+    },
+    "unavailable": {
+      "G": "dinonaktifkan di konfigurasi"
+    }
+  }
+}

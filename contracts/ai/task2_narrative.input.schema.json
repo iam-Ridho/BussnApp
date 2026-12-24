@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/ai/task2_narrative.input.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task",
+    "schema_version",
+    "locale",
+    "period",
+    "confidence",
+    "facts",
+    "problems"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "locale": {
+      "const": "id-ID"
+    },
+    "task": {
+      "const": "narrative"
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "label"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date"
+        },
+        "end": {
+          "type": "string",
+          "format": "date"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "hari_data",
+        "display"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "Rendah",
+            "Sedang",
+            "Tinggi"
+          ]
+        },
+        "hari_data": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "display": {
+          "type": "string"
+        }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "display"
+        ],
+        "properties": {
+          "value": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "display": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_id",
+          "title",
+          "severity",
+          "fact_refs"
+        ],
+        "properties": {
+          "rule_id": {
+            "pattern": "^R(0[1-9]|1[01])$",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "Sedang",
+              "Tinggi"
+            ]
+          },
+          "fact_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

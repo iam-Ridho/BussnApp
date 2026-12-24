@@ -1,0 +1,29 @@
+{
+  "id": 40,
+  "name": "proyeksi_modal_berentang",
+  "description": "Dataset 7: proyeksi tambah_alat Rp10jt-Rp20jt dengan asumsi bawaan.",
+  "derivation": "Burn bulanan = 30 x 18jt/30 = 18jt -> MK 18jt-36jt. Kebutuhan = 1.10 x (10jt+18jt) = 30.8jt s.d. 1.10 x (20jt+36jt) = 61.6jt. g_m = rata-rata g dua jendela = (0.05 + 0)/2 = 0.025 (jendela ketiga butuh >= 120 hari). u_rendah = clip(0.0125; 0.02, 0.15) = 0.02; u_tinggi = clip(0.0375; 0.05, 0.30) = 0.05. CMR W90 = 51/91.5. Delta K = 31.5jt x u x CMR. Payback min = 10jt/Delta K tinggi; maks = 20jt/Delta K rendah. (angka dihitung dengan pecahan eksak)",
+  "extends": 7,
+  "projection": {
+    "goal": "tambah_alat",
+    "investasi_min": 10000000,
+    "investasi_maks": 20000000
+  },
+  "expected": {
+    "projection": {
+      "mk_min": 18000000,
+      "mk_maks": 36000000,
+      "kebutuhan_min": 30800000,
+      "kebutuhan_maks": 61600000,
+      "g_m": "0.0250",
+      "u_rendah": "0.0200",
+      "u_tinggi": "0.0500",
+      "delta_k_rendah": 351148,
+      "delta_k_tinggi": 877869,
+      "payback_min": "11.3912",
+      "payback_maks": "56.9561",
+      "payback_note": null,
+      "warnings": []
+    }
+  }
+}

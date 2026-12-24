@@ -1,0 +1,48 @@
+{
+  "id": 36,
+  "name": "a02_batas_ambang_harga",
+  "kind": "a02",
+  "description": "A02 di sekitar ambang 15% dan 30% terhadap median 3 pembelian terakhir.",
+  "derivation": "Median [10000,10000,10000] = 10000; 13500 -> +35% Tinggi. [20000 x3] 26000 -> +30% tepat -> Tinggi. [10000,12000,9000] median 10000; 11500 -> +15% tepat -> Sedang. [10000 x3] 11490 -> +14.9% -> tidak ada.",
+  "cases": [
+    {
+      "new": 13500,
+      "previous": [
+        10000,
+        10000,
+        10000
+      ],
+      "severity": "Tinggi",
+      "kenaikan": "0.3500"
+    },
+    {
+      "new": 26000,
+      "previous": [
+        20000,
+        20000,
+        20000
+      ],
+      "severity": "Tinggi",
+      "kenaikan": "0.3000"
+    },
+    {
+      "new": 11500,
+      "previous": [
+        10000,
+        12000,
+        9000
+      ],
+      "severity": "Sedang",
+      "kenaikan": "0.1500"
+    },
+    {
+      "new": 11490,
+      "previous": [
+        10000,
+        10000,
+        10000
+      ],
+      "severity": null
+    }
+  ]
+}

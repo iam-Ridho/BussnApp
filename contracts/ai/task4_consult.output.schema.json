@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/ai/task4_consult.output.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scope",
+    "answer",
+    "fact_refs",
+    "refusal_reason"
+  ],
+  "properties": {
+    "scope": {
+      "enum": [
+        "in_scope",
+        "out_of_scope"
+      ]
+    },
+    "answer": {
+      "type": "string"
+    },
+    "fact_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "refusal_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

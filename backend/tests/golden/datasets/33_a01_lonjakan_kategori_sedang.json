@@ -1,0 +1,60 @@
+{
+  "id": 33,
+  "name": "a01_lonjakan_kategori_sedang",
+  "description": "Pengeluaran pemasaran 7 hari terakhir 1.5 kali rata-rata mingguan -> A01 Sedang.",
+  "derivation": "35 hari. Baseline 10-27..11-23 (28 hari): 50rb/hari -> rata-rata mingguan 350rb. 7 hari terakhir: 75rb x 7 = 525rb. Rasio = 525/350 = 1.5 (>= 1.5, < 2.0) -> Sedang. Bahan baku konstan (rasio 1.0) tidak menyala.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 50000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-10-27",
+      "to": "2026-11-23",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 350000,
+      "expense_by_category": {
+        "bahan_baku": 300000,
+        "pemasaran": 50000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 350000
+    },
+    {
+      "from": "2026-11-24",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 375000,
+      "expense_by_category": {
+        "bahan_baku": 300000,
+        "pemasaran": 75000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 375000
+    }
+  ],
+  "source_values": {
+    "manual": 50000000
+  },
+  "expected": {
+    "anomalies": [
+      {
+        "code": "A01",
+        "severity": "Sedang",
+        "event_key": "A01:pemasaran:2026-W49",
+        "trigger_value": "1.5000"
+      }
+    ]
+  }
+}
