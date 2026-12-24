@@ -121,6 +121,33 @@ class ProblemCard extends StatelessWidget {
                 : BussnColors.textMuted,
           ),
         ),
+        if (problem.impactScore != null && problem.easeScore != null) ...[
+          const SizedBox(height: BussnSpacing.sm),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (problem.ruleCode != null)
+                _PriorityMetaChip(
+                  label: problem.ruleCode!,
+                  emphasis: emphasis,
+                ),
+              _PriorityMetaChip(
+                label: 'Dampak ${problem.impactScore}/5',
+                emphasis: emphasis,
+              ),
+              _PriorityMetaChip(
+                label: 'Kemudahan ${problem.easeScore}/5',
+                emphasis: emphasis,
+              ),
+              if (problem.priorityScore != null)
+                _PriorityMetaChip(
+                  label: 'Prioritas ${problem.priorityScore}/25',
+                  emphasis: emphasis,
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: BussnSpacing.lg),
         BussnButton(
           label: 'Jadikan langkah',
@@ -152,6 +179,42 @@ class ProblemCard extends StatelessWidget {
           boxShadow: BussnShadows.keycap(BussnColors.creamLip, pressed: true),
         ),
         child: body,
+      ),
+    );
+  }
+}
+
+class _PriorityMetaChip extends StatelessWidget {
+  const _PriorityMetaChip({
+    required this.label,
+    required this.emphasis,
+  });
+
+  final String label;
+  final bool emphasis;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: BussnSpacing.sm,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: emphasis
+            ? BussnColors.surface.withValues(alpha: 0.85)
+            : BussnColors.bgWarm,
+        borderRadius: BussnRadius.pillAll,
+        border: Border.all(color: BussnColors.hairline),
+      ),
+      child: Text(
+        label,
+        style: BussnTypography.tabular(
+          BussnTypography.caption12.copyWith(
+            color: BussnColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
