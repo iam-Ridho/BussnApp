@@ -7,5 +7,7 @@ abstract interface class ReportRepository {
 
   Future<ReportPeriodSample> getReport(String periodId);
 
+  Future<ReportPeriodSample> getCustomRangeReport(DateTime start, DateTime end);
+
   Future<PdfExportOutcome> exportPdf(String periodId);
 }

@@ -5,7 +5,7 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 
 /// Grafik garis tren halus beranimasi kiri-ke-kanan (550 ms) dengan area gradasi emas
-/// transparan dan titik terakhir yang menonjol.
+/// transparan, tooltip sentuh interaktif, dan badge granularitas (PRD D-04).
 class TrendChartPreview extends StatefulWidget {
   const TrendChartPreview({
     super.key,
@@ -13,6 +13,7 @@ class TrendChartPreview extends StatefulWidget {
     this.replayKey = 0,
     this.title = 'Tren Catatan Mingguan (Contoh)',
     this.unitLabel = 'x Rp100 rb',
+    this.granularityLabel,
     this.maxY = 10,
   });
 
@@ -20,6 +21,7 @@ class TrendChartPreview extends StatefulWidget {
   final int replayKey;
   final String title;
   final String unitLabel;
+  final String? granularityLabel;
   final double maxY;
 
   @override
@@ -73,6 +75,13 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
   Widget build(BuildContext context) {
     final count = widget.bars.length;
     final maxX = count > 1 ? (count - 1).toDouble() : 1.0;
+    final highestBar = count == 0
+        ? 0.0
+        : widget.bars
+            .map((b) => b.value)
+            .reduce((a, b) => a > b ? a : b);
+    final effectiveMaxY =
+        highestBar > widget.maxY ? (highestBar * 1.15) : widget.maxY;
 
     return Container(
       width: double.infinity,
@@ -85,14 +94,33 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Text(
+            widget.title,
+            style: BussnTypography.title16,
+          ),
+          const SizedBox(height: BussnSpacing.xs + 2),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: Text(
-                  widget.title,
-                  style: BussnTypography.title16,
+              if (widget.granularityLabel != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BussnSpacing.sm,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: BussnColors.primarySoft,
+                    borderRadius: BussnRadius.pillAll,
+                  ),
+                  child: Text(
+                    widget.granularityLabel!,
+                    style: BussnTypography.caption12.copyWith(
+                      color: BussnColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: BussnSpacing.sm,
@@ -146,12 +174,12 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                     minX: 0,
                     maxX: maxX,
                     minY: 0,
-                    maxY: widget.maxY,
+                    maxY: effectiveMaxY,
                     clipData: const FlClipData.none(),
                     gridData: FlGridData(
                       show: true,
                       drawVerticalLine: false,
-                      horizontalInterval: widget.maxY / 4,
+                      horizontalInterval: effectiveMaxY / 4,
                       getDrawingHorizontalLine: (_) => const FlLine(
                         color: BussnColors.hairline,
                         strokeWidth: 1,
@@ -159,7 +187,33 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                       ),
                     ),
                     borderData: FlBorderData(show: false),
-                    lineTouchData: const LineTouchData(enabled: false),
+                    lineTouchData: LineTouchData(
+                      enabled: true,
+                      handleBuiltInTouches: true,
+                      touchTooltipData: LineTouchTooltipData(
+                        getTooltipColor: (_) => BussnColors.darkAction,
+                        getTooltipItems: (touchedSpots) => touchedSpots
+                            .map(
+                              (s) {
+                                final idx = s.x.round().clamp(0, count - 1);
+                                final day = count > 0 ? widget.bars[idx].day : '';
+                                final val = s.y
+                                    .toStringAsFixed(1)
+                                    .replaceAll('.', ',');
+                                return LineTooltipItem(
+                                  '$day: $val ${widget.unitLabel}',
+                                  BussnTypography.tabular(
+                                    BussnTypography.caption12.copyWith(
+                                      color: BussnColors.textOnDark,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                );
+                              },
+                            )
+                            .toList(),
+                      ),
+                    ),
                     titlesData: FlTitlesData(
                       topTitles: const AxisTitles(
                         sideTitles: SideTitles(showTitles: false),

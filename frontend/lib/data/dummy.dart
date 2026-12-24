@@ -1089,6 +1089,24 @@ class ReportLineSample {
   final bool isNegative;
 }
 
+/// Memformat nilai daya tahan kas (runway) dari server (PRD D-02):
+/// satu desimal dalam bulan, atau "tak terhingga" bila tidak ada pengeluaran.
+String formatRunwayLabel(double? runwayMonths, {required bool hasExpense}) {
+  if (!hasExpense || runwayMonths == null || !runwayMonths.isFinite) {
+    return 'tak terhingga';
+  }
+  final formatted = runwayMonths.toStringAsFixed(1).replaceAll('.', ',');
+  return '$formatted bulan';
+}
+
+/// Menentukan label pengelompokan grafik tren sesuai PRD D-04:
+/// harian sampai 90 hari, mingguan sampai 6 bulan, bulanan untuk 1 tahun.
+String reportGranularityForDays(int days) {
+  if (days <= 90) return 'Harian';
+  if (days <= 180) return 'Mingguan';
+  return 'Bulanan';
+}
+
 class ReportPeriodSample {
   const ReportPeriodSample({
     required this.id,
@@ -1108,6 +1126,14 @@ class ReportPeriodSample {
     required this.cashFlowLines,
     required this.balanceSheetLines,
     this.hppMethodLabel = 'dari katalog',
+    this.grossMarginText = '52,1%',
+    this.netMarginText = '29,4%',
+    this.runwayText = '2,2 bulan',
+    this.runwayNote =
+        'Estimasi lama kas bertahan berdasarkan rata-rata pengeluaran usaha.',
+    this.granularityLabel = 'Harian',
+    this.expenseBars = const [],
+    this.marginBars = const [],
   });
 
   final String id;
@@ -1127,6 +1153,13 @@ class ReportPeriodSample {
   final List<ReportLineSample> cashFlowLines;
   final List<ReportLineSample> balanceSheetLines;
   final String hppMethodLabel;
+  final String grossMarginText;
+  final String netMarginText;
+  final String runwayText;
+  final String runwayNote;
+  final String granularityLabel;
+  final List<TrendBarSample> expenseBars;
+  final List<TrendBarSample> marginBars;
 }
 
 abstract final class BussnDummyData4A {
@@ -1182,6 +1215,27 @@ abstract final class BussnDummyData4A {
         ReportLineSample(label: 'Laba Ditahan Periode Ini', amountText: 'Rp4.820.000'),
         ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
       ],
+      hppMethodLabel: 'dari katalog',
+      grossMarginText: '52,1%',
+      netMarginText: '29,4%',
+      runwayText: '2,2 bulan',
+      granularityLabel: 'Harian',
+      expenseBars: [
+        TrendBarSample('M1', 3.2),
+        TrendBarSample('M2', 3.6),
+        TrendBarSample('M3', 4.2),
+        TrendBarSample('M4', 4.0),
+        TrendBarSample('M5', 4.5),
+        TrendBarSample('M6', 4.8),
+      ],
+      marginBars: [
+        TrendBarSample('M1', 28.0),
+        TrendBarSample('M2', 28.6),
+        TrendBarSample('M3', 29.2),
+        TrendBarSample('M4', 28.9),
+        TrendBarSample('M5', 29.8),
+        TrendBarSample('M6', 30.4),
+      ],
     ),
     ReportPeriodSample(
       id: 'nov2026',
@@ -1233,6 +1287,27 @@ abstract final class BussnDummyData4A {
         ReportLineSample(label: 'Modal Awal Pemilik', amountText: 'Rp13.220.000'),
         ReportLineSample(label: 'Laba Ditahan Periode Ini', amountText: 'Rp4.300.000'),
         ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp19.120.000', isTotal: true, isPositive: true),
+      ],
+      hppMethodLabel: 'dari katalog',
+      grossMarginText: '52,5%',
+      netMarginText: '29,0%',
+      runwayText: '1,9 bulan',
+      granularityLabel: 'Harian',
+      expenseBars: [
+        TrendBarSample('M1', 2.9),
+        TrendBarSample('M2', 3.1),
+        TrendBarSample('M3', 3.4),
+        TrendBarSample('M4', 3.5),
+        TrendBarSample('M5', 3.7),
+        TrendBarSample('M6', 3.9),
+      ],
+      marginBars: [
+        TrendBarSample('M1', 27.6),
+        TrendBarSample('M2', 28.0),
+        TrendBarSample('M3', 28.5),
+        TrendBarSample('M4', 28.9),
+        TrendBarSample('M5', 29.2),
+        TrendBarSample('M6', 29.5),
       ],
     ),
     ReportPeriodSample(
@@ -1326,6 +1401,275 @@ abstract final class BussnDummyData4A {
         ReportLineSample(label: 'Total Modal & Laba Ditahan', amountText: 'Rp20.300.000'),
         ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
       ],
+      hppMethodLabel: 'dari katalog',
+      grossMarginText: '52,4%',
+      netMarginText: '29,4%',
+      runwayText: '2,2 bulan',
+      granularityLabel: 'Harian',
+      expenseBars: [
+        TrendBarSample('Okt', 3.2),
+        TrendBarSample('Nov', 3.5),
+        TrendBarSample('Des', 3.9),
+      ],
+      marginBars: [
+        TrendBarSample('Okt', 29.8),
+        TrendBarSample('Nov', 29.0),
+        TrendBarSample('Des', 29.4),
+      ],
+    ),
+    ReportPeriodSample(
+      id: '7hari',
+      label: '7 Hari',
+      dateRange: '18–24 Des 2026',
+      netProfitText: 'Rp1.260.000',
+      netProfitDelta: '+9% dibanding 7 hari sebelumnya',
+      netCashText: 'Rp1.080.000',
+      netCashDelta: 'Saldo akhir kas Rp8.420.000',
+      totalAssetsText: 'Rp21.650.000',
+      balanceCheckText: 'Posisi per 24 Des 2026 • Aset seimbang',
+      chartTitle: 'Tren 7 Hari Terakhir',
+      chartUnit: 'x Rp100 rb',
+      chartMaxY: 8,
+      bars: [
+        TrendBarSample('18', 5.4),
+        TrendBarSample('19', 5.9),
+        TrendBarSample('20', 6.4),
+        TrendBarSample('21', 7.1),
+        TrendBarSample('22', 5.8),
+        TrendBarSample('23', 6.6),
+        TrendBarSample('24', 7.4),
+      ],
+      expenseBars: [
+        TrendBarSample('18', 3.1),
+        TrendBarSample('19', 3.3),
+        TrendBarSample('20', 3.8),
+        TrendBarSample('21', 4.0),
+        TrendBarSample('22', 3.4),
+        TrendBarSample('23', 3.7),
+        TrendBarSample('24', 4.1),
+      ],
+      marginBars: [
+        TrendBarSample('18', 27.5),
+        TrendBarSample('19', 28.4),
+        TrendBarSample('20', 29.0),
+        TrendBarSample('21', 30.2),
+        TrendBarSample('22', 28.1),
+        TrendBarSample('23', 29.5),
+        TrendBarSample('24', 30.8),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp4.460.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp2.110.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp2.350.000', isTotal: true),
+        ReportLineSample(label: 'Beban Operasional (7 Hari)', amountText: '-Rp1.090.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha', amountText: 'Rp1.260.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal (18 Des 2026)', amountText: 'Rp7.340.000'),
+        ReportLineSample(label: 'Total Kas Masuk', amountText: '+Rp4.460.000', isPositive: true),
+        ReportLineSample(label: 'Total Kas Keluar', amountText: '-Rp3.380.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir (24 Des 2026)', amountText: 'Rp8.420.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset: Kas & Rekening Usaha', amountText: 'Rp8.420.000'),
+        ReportLineSample(label: 'Aset: Piutang & Persediaan', amountText: 'Rp3.530.000'),
+        ReportLineSample(label: 'Aset: Peralatan Kedai', amountText: 'Rp9.700.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp21.650.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.350.000'),
+        ReportLineSample(label: 'Modal & Laba Ditahan', amountText: 'Rp20.300.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
+      ],
+      hppMethodLabel: 'dari katalog',
+      grossMarginText: '52,7%',
+      netMarginText: '28,3%',
+      runwayText: '2,2 bulan',
+      granularityLabel: 'Harian',
+    ),
+    ReportPeriodSample(
+      id: '30hari',
+      label: '30 Hari',
+      dateRange: '25 Nov–24 Des 2026',
+      netProfitText: 'Rp5.180.000',
+      netProfitDelta: '+10% dibanding 30 hari sebelumnya',
+      netCashText: 'Rp4.240.000',
+      netCashDelta: 'Saldo akhir kas Rp8.420.000',
+      totalAssetsText: 'Rp21.650.000',
+      balanceCheckText: 'Posisi per 24 Des 2026 • Aset seimbang',
+      chartTitle: 'Tren 30 Hari Terakhir',
+      chartUnit: 'x Rp500 rb',
+      chartMaxY: 8,
+      bars: [
+        TrendBarSample('H1', 5.0),
+        TrendBarSample('H6', 5.4),
+        TrendBarSample('H12', 6.0),
+        TrendBarSample('H18', 6.3),
+        TrendBarSample('H24', 6.8),
+        TrendBarSample('H30', 7.3),
+      ],
+      expenseBars: [
+        TrendBarSample('H1', 3.4),
+        TrendBarSample('H6', 3.6),
+        TrendBarSample('H12', 3.9),
+        TrendBarSample('H18', 4.1),
+        TrendBarSample('H24', 4.2),
+        TrendBarSample('H30', 4.4),
+      ],
+      marginBars: [
+        TrendBarSample('H1', 28.0),
+        TrendBarSample('H6', 28.5),
+        TrendBarSample('H12', 29.1),
+        TrendBarSample('H18', 29.4),
+        TrendBarSample('H24', 29.8),
+        TrendBarSample('H30', 30.1),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp17.650.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp8.420.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp9.230.000', isTotal: true),
+        ReportLineSample(label: 'Total Beban Operasional', amountText: '-Rp4.050.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha', amountText: 'Rp5.180.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal (25 Nov 2026)', amountText: 'Rp4.180.000'),
+        ReportLineSample(label: 'Total Kas Masuk', amountText: '+Rp17.650.000', isPositive: true),
+        ReportLineSample(label: 'Total Kas Keluar', amountText: '-Rp13.410.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir (24 Des 2026)', amountText: 'Rp8.420.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset Lancar (Kas, Piutang, Stok)', amountText: 'Rp11.950.000'),
+        ReportLineSample(label: 'Aset Tetap (Peralatan Kedai)', amountText: 'Rp9.700.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp21.650.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.350.000'),
+        ReportLineSample(label: 'Modal & Laba Ditahan', amountText: 'Rp20.300.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
+      ],
+      hppMethodLabel: 'dari katalog',
+      grossMarginText: '52,3%',
+      netMarginText: '29,3%',
+      runwayText: '2,1 bulan',
+      granularityLabel: 'Harian',
+    ),
+    ReportPeriodSample(
+      id: '6bulan',
+      label: '6 Bulan',
+      dateRange: 'Jul–Des 2026',
+      netProfitText: 'Rp24.600.000',
+      netProfitDelta: '+18% dibanding semester sebelumnya',
+      netCashText: 'Rp17.900.000',
+      netCashDelta: 'Rata-rata arus kas +Rp2,98 jt / bulan',
+      totalAssetsText: 'Rp21.650.000',
+      balanceCheckText: 'Posisi akhir per 24 Des 2026',
+      chartTitle: 'Tren 6 Bulan (Mingguan)',
+      chartUnit: 'x Rp2 jt',
+      chartMaxY: 9,
+      bars: [
+        TrendBarSample('Jul', 5.2),
+        TrendBarSample('Agu', 5.8),
+        TrendBarSample('Sep', 6.1),
+        TrendBarSample('Okt', 6.8),
+        TrendBarSample('Nov', 7.4),
+        TrendBarSample('Des', 8.2),
+      ],
+      expenseBars: [
+        TrendBarSample('Jul', 3.7),
+        TrendBarSample('Agu', 4.1),
+        TrendBarSample('Sep', 4.3),
+        TrendBarSample('Okt', 4.7),
+        TrendBarSample('Nov', 5.1),
+        TrendBarSample('Des', 5.5),
+      ],
+      marginBars: [
+        TrendBarSample('Jul', 26.5),
+        TrendBarSample('Agu', 27.2),
+        TrendBarSample('Sep', 27.8),
+        TrendBarSample('Okt', 28.6),
+        TrendBarSample('Nov', 29.0),
+        TrendBarSample('Des', 29.4),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp85.400.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp41.200.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp44.200.000', isTotal: true),
+        ReportLineSample(label: 'Total Beban Operasional', amountText: '-Rp19.600.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha (6 Bulan)', amountText: 'Rp24.600.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal (1 Jul 2026)', amountText: 'Rp950.000'),
+        ReportLineSample(label: 'Total Kas Masuk', amountText: '+Rp85.400.000', isPositive: true),
+        ReportLineSample(label: 'Total Kas Keluar', amountText: '-Rp77.930.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir (24 Des 2026)', amountText: 'Rp8.420.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset Lancar (Kas, Piutang, Stok)', amountText: 'Rp11.950.000'),
+        ReportLineSample(label: 'Aset Tetap (Peralatan Kedai)', amountText: 'Rp9.700.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp21.650.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.350.000'),
+        ReportLineSample(label: 'Total Modal & Laba Ditahan', amountText: 'Rp20.300.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
+      ],
+      hppMethodLabel: 'estimasi dari pembelian bahan',
+      grossMarginText: '51,8%',
+      netMarginText: '28,8%',
+      runwayText: '2,3 bulan',
+      granularityLabel: 'Mingguan',
+    ),
+    ReportPeriodSample(
+      id: '1tahun',
+      label: '1 Tahun',
+      dateRange: 'Jan–Des 2026',
+      netProfitText: 'Rp46.200.000',
+      netProfitDelta: 'Pertumbuhan konsisten sepanjang tahun',
+      netCashText: 'Rp33.400.000',
+      netCashDelta: 'Rata-rata arus kas +Rp2,78 jt / bulan',
+      totalAssetsText: 'Rp21.650.000',
+      balanceCheckText: 'Posisi akhir per 24 Des 2026',
+      chartTitle: 'Tren 1 Tahun (Bulanan)',
+      chartUnit: 'x Rp3 jt',
+      chartMaxY: 8,
+      bars: [
+        TrendBarSample('Q1', 3.4),
+        TrendBarSample('Q2', 4.3),
+        TrendBarSample('Q3', 5.4),
+        TrendBarSample('Q4', 6.7),
+      ],
+      expenseBars: [
+        TrendBarSample('Q1', 2.5),
+        TrendBarSample('Q2', 3.1),
+        TrendBarSample('Q3', 3.8),
+        TrendBarSample('Q4', 4.5),
+      ],
+      marginBars: [
+        TrendBarSample('Q1', 25.0),
+        TrendBarSample('Q2', 26.8),
+        TrendBarSample('Q3', 28.1),
+        TrendBarSample('Q4', 29.4),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp162.800.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp79.400.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp83.400.000', isTotal: true),
+        ReportLineSample(label: 'Total Beban Operasional', amountText: '-Rp37.200.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha (1 Tahun)', amountText: 'Rp46.200.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal (1 Jan 2026)', amountText: 'Rp500.000'),
+        ReportLineSample(label: 'Total Kas Masuk', amountText: '+Rp162.800.000', isPositive: true),
+        ReportLineSample(label: 'Total Kas Keluar', amountText: '-Rp154.880.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir (24 Des 2026)', amountText: 'Rp8.420.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset Lancar (Kas, Piutang, Stok)', amountText: 'Rp11.950.000'),
+        ReportLineSample(label: 'Aset Tetap (Peralatan Kedai)', amountText: 'Rp9.700.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp21.650.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.350.000'),
+        ReportLineSample(label: 'Total Modal & Laba Ditahan', amountText: 'Rp20.300.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
+      ],
+      hppMethodLabel: 'estimasi dari pembelian bahan',
+      grossMarginText: '51,2%',
+      netMarginText: '28,4%',
+      runwayText: '2,4 bulan',
+      granularityLabel: 'Bulanan',
     ),
   ];
 
