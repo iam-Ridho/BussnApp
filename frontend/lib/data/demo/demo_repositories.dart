@@ -1,3 +1,4 @@
+import '../../core/pdf/bank_ready_pdf_builder.dart';
 import '../../domain/models/app_models.dart';
 import '../../domain/repositories/ai_chat_repository.dart';
 import '../../domain/repositories/auth_profile_repository.dart';
@@ -708,20 +709,48 @@ class DemoReportRepository implements ReportRepository {
       profitLossLines: updatedPl,
       cashFlowLines: updatedCf,
       balanceSheetLines: updatedBs,
+      hppMethodLabel: base.hppMethodLabel,
     );
   }
 
   @override
   Future<PdfExportOutcome> exportPdf(String periodId) async {
     await _store.hydrate();
-    // Tiruan proses ekspor PDF bank/laporan dengan jeda singkat
-    await Future<void>.delayed(const Duration(milliseconds: 420));
+    final stopwatch = Stopwatch()..start();
     final period = await getReport(periodId);
-    final safeId = period.id;
+    final diagnosis = DemoScenarios.forScenario(_store.preferences.scenario);
+    final now = DateTime.now();
+
+    final payload = BankReadyPdfPayload(
+      ownerName: _store.auth.name,
+      businessName: _store.profile.businessName,
+      businessCategory: _store.profile.category,
+      nibStatus: _store.profile.nibStatus,
+      separationStatus: _store.profile.separationStatus,
+      report: period,
+      diagnosis: diagnosis,
+      generatedAt: now,
+      disclaimerText: BussnDummy.disclaimerText,
+    );
+
+    final pdfBytes = await BankReadyPdfBuilder.build(payload);
+    stopwatch.stop();
+
+    final fileName = BankReadyPdfBuilder.buildFileName(
+      businessName: _store.profile.businessName,
+      periodId: period.id,
+    );
+
     return PdfExportOutcome(
-      fileName: 'Laporan_BussnApp_$safeId.pdf',
+      fileName: fileName,
       periodLabel: period.label,
-      generatedAtText: '24 Des 2026 • Contoh PDF Demo',
+      generatedAtText: BankReadyPdfBuilder.formatDateId(now),
+      pdfBytes: pdfBytes,
+      sizeBytes: pdfBytes.lengthInBytes,
+      durationMs: stopwatch.elapsedMilliseconds,
+      hppMethodLabel: period.hppMethodLabel,
+      dataDays: diagnosis.dataDays,
+      insufficientDataLabel: payload.insufficientDataLabel,
     );
   }
 }

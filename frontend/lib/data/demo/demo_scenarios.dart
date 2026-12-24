@@ -127,6 +127,7 @@ abstract final class DemoScenarios {
     growthUnlocked: false,
     growthUnlockReason:
         'Skenario Hari pertama: butuh minimal 30 hari catatan & skor 60 untuk membuka Growth Plan.',
+    dataDays: 1,
   );
 
   static const DiagnosisScenarioSnapshot _minggu3 = DiagnosisScenarioSnapshot(
@@ -145,6 +146,7 @@ abstract final class DemoScenarios {
     growthUnlocked: false,
     growthUnlockReason:
         'Skenario Minggu 3: skor sudah 72, tinggal 2 hari lagi menuju 30 hari catatan (28/30 hari).',
+    dataDays: 28,
   );
 
   static const DiagnosisScenarioSnapshot _bulan3 = DiagnosisScenarioSnapshot(
@@ -247,5 +249,6 @@ abstract final class DemoScenarios {
     growthUnlocked: true,
     growthUnlockReason:
         'Skenario Bulan 3: 90 hari data & skor 84/100 — Growth Plan sudah terbuka penuh!',
+    dataDays: 90,
   );
 }
