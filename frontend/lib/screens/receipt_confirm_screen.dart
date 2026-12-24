@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -10,28 +13,55 @@ import '../widgets/error_banner_card.dart';
 import '../widgets/receipt_card.dart';
 import '../widgets/yellow_field.dart';
 
-/// Layar Konfirmasi Struk hasil baca OCR tiruan (TASK_3.md langkah 2 & 3).
-/// Memakai ulang YellowField, TagChip, BussnChip, BussnButton, ErrorBannerCard,
-/// ReceiptCard, dan SaveSuccessReceiptBanner dari Task 1.
-class ReceiptConfirmScreen extends StatefulWidget {
-  const ReceiptConfirmScreen({super.key});
+/// Layar Konfirmasi Struk hasil baca OCR tiruan (TASK_3.md & TASK_5.md).
+/// Menyimpan pengeluaran ke TransactionRepository & otomatis menambah stok bahan baku!
+class ReceiptConfirmScreen extends ConsumerStatefulWidget {
+  const ReceiptConfirmScreen({super.key, this.ocrResult});
+
+  final ReceiptOcrResult? ocrResult;
 
   @override
-  State<ReceiptConfirmScreen> createState() => _ReceiptConfirmScreenState();
+  ConsumerState<ReceiptConfirmScreen> createState() =>
+      _ReceiptConfirmScreenState();
 }
 
-class _ReceiptConfirmScreenState extends State<ReceiptConfirmScreen> {
+class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
   // 2 kolom berstatus ragu sesuai TASK_3.md ("Simpan (2 perlu dicek)")
-  YellowFieldStatus _storeStatus = YellowFieldStatus.ok;
-  YellowFieldStatus _dateStatus = YellowFieldStatus.ragu;
-  YellowFieldStatus _totalStatus = YellowFieldStatus.ragu;
+  late YellowFieldStatus _storeStatus;
+  late YellowFieldStatus _dateStatus;
+  late YellowFieldStatus _totalStatus;
+
+  late String _storeName;
+  late String _dateText;
+  late String _totalText;
+  late List<ReceiptLine> _items;
 
   String _selectedCategory = BussnDummy.expenseCategories.first.name;
   TransactionTag _selectedTag = TransactionTag.usaha;
 
   bool _simulateDuplicate = false;
   bool _isSaved = false;
+  bool _saving = false;
   int _saveReplayKey = 0;
+  ReceiptSample? _savedReceipt;
+  List<String> _updatedStockNames = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    final ocr = widget.ocrResult;
+    final fallback = BussnDummy.receiptSample;
+    _storeName = ocr?.storeName ?? fallback.storeName;
+    _dateText = ocr?.dateText ?? '23 Desember 2026';
+    _totalText = ocr != null ? formatRupiah(ocr.totalAmount) : fallback.totalText;
+    _items = ocr?.items ?? fallback.items;
+    _storeStatus =
+        (ocr?.storeRagu ?? false) ? YellowFieldStatus.ragu : YellowFieldStatus.ok;
+    _dateStatus =
+        (ocr?.dateRagu ?? true) ? YellowFieldStatus.ragu : YellowFieldStatus.ok;
+    _totalStatus =
+        (ocr?.totalRagu ?? true) ? YellowFieldStatus.ragu : YellowFieldStatus.ok;
+  }
 
   int get _raguCount {
     int count = 0;
@@ -47,6 +77,8 @@ class _ReceiptConfirmScreenState extends State<ReceiptConfirmScreen> {
   }
 
   Future<void> _handleSaveTap() async {
+    if (_saving) return;
+
     // 1. Jika masih ada kolom ragu, ingatkan dulu (PRD 6.4)
     if (_raguCount > 0) {
       final proceed = await _showUncheckedWarningDialog(_raguCount);
@@ -59,13 +91,35 @@ class _ReceiptConfirmScreenState extends State<ReceiptConfirmScreen> {
       if (forceSave != true || !mounted) return;
     }
 
-    _completeSave();
+    await _completeSave();
   }
 
-  void _completeSave() {
+  Future<void> _completeSave() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     BussnMotion.lightHaptic();
+
+    final catObj = BussnDummy.expenseCategories.firstWhere(
+      (c) => c.name == _selectedCategory,
+      orElse: () => BussnDummy.expenseCategories.first,
+    );
+    final outcome =
+        await ref.read(bussnAppProvider.notifier).confirmAndSaveReceipt(
+              storeName: _storeName,
+              dateText: _dateText,
+              totalAmount: parseRupiah(_totalText),
+              categoryCode: catObj.code,
+              categoryName: catObj.name,
+              tag: _selectedTag == TransactionTag.pribadi ? 'pribadi' : 'usaha',
+              items: _items,
+            );
+    if (!mounted) return;
+
     setState(() {
+      _saving = false;
       _isSaved = true;
+      _savedReceipt = outcome.receipt;
+      _updatedStockNames = outcome.updatedStockNames;
       _saveReplayKey++;
     });
   }
@@ -339,28 +393,31 @@ class _ReceiptConfirmScreenState extends State<ReceiptConfirmScreen> {
                     children: [
                       YellowField(
                         label: 'Nama toko',
-                        initialValue: sample.storeName,
+                        initialValue: _storeName,
                         status: _storeStatus,
+                        onChanged: (v) => _storeName = v,
                         onStatusChanged: (s) =>
                             setState(() => _storeStatus = s),
                       ),
                       const SizedBox(height: BussnSpacing.lg),
                       YellowField(
                         label: 'Tanggal belanja',
-                        initialValue: '23 Desember 2026',
+                        initialValue: _dateText,
                         status: _dateStatus,
                         helperRagu:
                             'Tanggal di foto agak terlipat. Pastikan sudah sesuai.',
+                        onChanged: (v) => _dateText = v,
                         onStatusChanged: (s) =>
                             setState(() => _dateStatus = s),
                       ),
                       const SizedBox(height: BussnSpacing.lg),
                       YellowField(
                         label: 'Total belanja',
-                        initialValue: sample.totalText,
+                        initialValue: _totalText,
                         status: _totalStatus,
                         helperRagu:
                             'Angka total kurang tajam. Cek ulang dengan struk aslinya.',
+                        onChanged: (v) => _totalText = v,
                         onStatusChanged: (s) =>
                             setState(() => _totalStatus = s),
                       ),
@@ -496,8 +553,9 @@ class _ReceiptConfirmScreenState extends State<ReceiptConfirmScreen> {
             children: [
               BussnButton(
                 label: _saveButtonLabel,
+                isLoading: _saving,
                 leadingIcon: Icons.check_circle_outline_rounded,
-                onPressed: _handleSaveTap,
+                onPressed: _saving ? null : _handleSaveTap,
               ),
               const SizedBox(height: BussnSpacing.sm),
               BussnButton(
@@ -507,7 +565,7 @@ class _ReceiptConfirmScreenState extends State<ReceiptConfirmScreen> {
                 onPressed: () async {
                   final forceSave = await _showDuplicateReceiptDialog();
                   if (forceSave == true && mounted) {
-                    _completeSave();
+                    await _completeSave();
                   }
                 },
               ),
@@ -531,21 +589,59 @@ class _ReceiptConfirmScreenState extends State<ReceiptConfirmScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SaveSuccessReceiptBanner(
-            receipt: sample,
+            receipt: _savedReceipt ?? sample,
             replayKey: _saveReplayKey,
           ),
+          if (_updatedStockNames.isNotEmpty) ...[
+            const SizedBox(height: BussnSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(BussnSpacing.md),
+              decoration: BoxDecoration(
+                color: BussnColors.scoreGreenBg,
+                borderRadius: BussnRadius.inputAll,
+                border: Border.all(color: BussnColors.scoreGreen),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.inventory_2_outlined,
+                    size: 18,
+                    color: BussnColors.scoreGreenText,
+                  ),
+                  const SizedBox(width: BussnSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Stok otomatis bertambah: ${_updatedStockNames.join(", ")}.',
+                      style: BussnTypography.caption12.copyWith(
+                        color: BussnColors.scoreGreenText,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: BussnSpacing.xl),
           BussnButton(
+            label: 'Lihat Stok Bahan',
+            leadingIcon: Icons.inventory_2_outlined,
+            onPressed: () => context.push('/stok'),
+          ),
+          const SizedBox(height: BussnSpacing.sm),
+          BussnButton(
             label: 'Kembali ke Beranda',
+            variant: BussnButtonVariant.secondaryCream,
             leadingIcon: Icons.home_outlined,
             onPressed: () => context.go('/beranda'),
           ),
-          const SizedBox(height: BussnSpacing.md),
+          const SizedBox(height: BussnSpacing.sm),
           BussnButton(
             label: 'Foto struk lagi',
             variant: BussnButtonVariant.secondaryCream,
             leadingIcon: Icons.document_scanner_rounded,
-            onPressed: () => context.go('/catat/scan'),
+            onPressed: () => context.pushReplacement('/catat/scan'),
           ),
         ],
       ),

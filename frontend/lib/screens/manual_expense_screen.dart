@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -10,15 +13,16 @@ import '../widgets/money_field.dart';
 import '../widgets/receipt_card.dart';
 
 /// Layar Pengeluaran Manual dengan 10 kategori resmi PRD 3.0.
-/// Memakai ulang MoneyField, BussnChip, TagChip, BussnButton, dan SaveSuccessReceiptBanner.
-class ManualExpenseScreen extends StatefulWidget {
+/// Menyimpan pengeluaran ke TransactionRepository via Riverpod.
+class ManualExpenseScreen extends ConsumerStatefulWidget {
   const ManualExpenseScreen({super.key});
 
   @override
-  State<ManualExpenseScreen> createState() => _ManualExpenseScreenState();
+  ConsumerState<ManualExpenseScreen> createState() =>
+      _ManualExpenseScreenState();
 }
 
-class _ManualExpenseScreenState extends State<ManualExpenseScreen> {
+class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
   final TextEditingController _amountCtrl =
       TextEditingController(text: '145.000');
   final TextEditingController _noteCtrl =
@@ -45,13 +49,34 @@ class _ManualExpenseScreenState extends State<ManualExpenseScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    final cleaned = _amountCtrl.text.replaceAll('.', '').trim();
-    if (cleaned.isEmpty || cleaned == '0') {
+  Future<void> _submit() async {
+    final amount = parseRupiah(_amountCtrl.text);
+    if (amount <= 0) {
       setState(() => _amountError = 'Isi nominal pengeluaran lebih dari Rp0.');
       return;
     }
     BussnMotion.lightHaptic();
+
+    final dateLabel = BussnDummy.quickDateChoices[_selectedDateIdx];
+    final note = _noteCtrl.text.trim().isEmpty
+        ? 'Belanja ${_activeCategory.name}'
+        : _noteCtrl.text.trim();
+
+    final tx = AppTransaction(
+      id: 'tx_exp_${DateTime.now().microsecondsSinceEpoch}',
+      title: note,
+      subtitle: '${_activeCategory.name} • Manual',
+      dateText: dateLabel,
+      amount: amount,
+      isIncome: false,
+      categoryCode: _activeCategory.code,
+      tag: _selectedTag == TransactionTag.pribadi ? 'pribadi' : 'usaha',
+      sourceLabel: 'Manual',
+      isToday: _selectedDateIdx == 0,
+    );
+    await ref.read(bussnAppProvider.notifier).addTransaction(tx);
+    if (!mounted) return;
+
     setState(() {
       _amountError = null;
       _saved = true;

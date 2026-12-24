@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -8,17 +11,15 @@ import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/empty_state.dart';
 
-/// Layar Katalog Produk & HPP (PRD C-01 & TASK_3.md langkah 6).
-/// Produk dengan margin < 20% ditandai merah (ikon + teks), produk tanpa resep ditandai jelas,
-/// dan tersedia keadaan kosong memakai EmptyState Task 1.
-class CatalogScreen extends StatefulWidget {
+/// Layar Katalog Produk & HPP terhubung ke CatalogStockRepository via Riverpod.
+class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
 
   @override
-  State<CatalogScreen> createState() => _CatalogScreenState();
+  ConsumerState<CatalogScreen> createState() => _CatalogScreenState();
 }
 
-class _CatalogScreenState extends State<CatalogScreen> {
+class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   String _filter = 'Semua';
   bool _previewEmpty = false;
 
@@ -28,9 +29,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
     'Belum ada resep',
   ];
 
-  List<ProductCatalogSample> get _visibleProducts {
+  List<ProductItemData> _filterProducts(List<ProductItemData> all) {
     if (_previewEmpty) return const [];
-    return BussnDummyData3B.catalogProducts.where((p) {
+    return all.where((p) {
       switch (_filter) {
         case 'Margin tipis':
           return p.isLowMargin;
@@ -42,7 +43,54 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }).toList();
   }
 
-  void _openRecipeSheet(ProductCatalogSample product) {
+  Future<void> _confirmDeleteProduct(ProductItemData product) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: BussnColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BussnRadius.cardAll),
+        title: Text('Hapus produk ini?', style: BussnTypography.title16),
+        content: Text(
+          '"${product.name}" akan dihapus dari katalog usahamu.',
+          style: BussnTypography.body14.copyWith(color: BussnColors.textMuted),
+        ),
+        actions: [
+          BussnButton(
+            label: 'Batalkan',
+            variant: BussnButtonVariant.secondaryCream,
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+          ),
+          const SizedBox(height: BussnSpacing.sm),
+          BussnButton(
+            label: 'Hapus produk',
+            variant: BussnButtonVariant.secondaryDark,
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await ref.read(bussnAppProvider.notifier).deleteProduct(product.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: BussnColors.darkAction,
+          shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
+          content: Text(
+            '"${product.name}" dihapus dari katalog.',
+            style: BussnTypography.body14.copyWith(
+              color: BussnColors.textOnDark,
+            ),
+          ),
+        ),
+      );
+  }
+
+  void _openRecipeSheet(ProductItemData item) {
+    final product = item.toCatalogSample();
     showBussnSheet<void>(
       context: context,
       builder: (sheetCtx) {
@@ -142,7 +190,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   leadingIcon: Icons.edit_outlined,
                   onPressed: () {
                     Navigator.of(sheetCtx).pop();
-                    context.push('/katalog/form');
+                    context.push('/katalog/form?id=${item.id}');
+                  },
+                ),
+                const SizedBox(height: BussnSpacing.sm),
+                BussnButton(
+                  label: 'Hapus produk',
+                  variant: BussnButtonVariant.secondaryDark,
+                  leadingIcon: Icons.delete_outline_rounded,
+                  onPressed: () {
+                    Navigator.of(sheetCtx).pop();
+                    _confirmDeleteProduct(item);
                   },
                 ),
               ],
@@ -155,7 +213,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final products = _visibleProducts;
+    final allProducts = ref.watch(bussnAppProvider.select((s) => s.products));
+    final products = _filterProducts(allProducts);
 
     return Scaffold(
       appBar: AppBar(
@@ -259,7 +318,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         return BussnStaggeredEnter(
                           index: index,
                           child: _ProductCatalogCard(
-                            product: p,
+                            product: p.toCatalogSample(),
                             onTap: () => _openRecipeSheet(p),
                           ),
                         );

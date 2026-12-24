@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -11,18 +13,31 @@ import '../widgets/error_banner_card.dart';
 
 enum CsvPreviewState { normal, galatFormat, kosong, tersimpan }
 
-/// Layar Pratinjau Impor Mutasi CSV (PRD B2-04 & TASK_3.md langkah 5).
-/// Menampilkan status cocok, belum tercatat (belum_ditag), dan duplikat,
-/// plus keadaan galat format CSV dan keadaan kosong.
-class CsvImportScreen extends StatefulWidget {
+/// Layar Pratinjau Impor Mutasi CSV terhubung ke TransactionRepository via Riverpod.
+class CsvImportScreen extends ConsumerStatefulWidget {
   const CsvImportScreen({super.key});
 
   @override
-  State<CsvImportScreen> createState() => _CsvImportScreenState();
+  ConsumerState<CsvImportScreen> createState() => _CsvImportScreenState();
 }
 
-class _CsvImportScreenState extends State<CsvImportScreen> {
+class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
   CsvPreviewState _state = CsvPreviewState.normal;
+  bool _importing = false;
+  int _importedCount = 3;
+
+  Future<void> _runImport() async {
+    if (_importing) return;
+    BussnMotion.lightHaptic();
+    setState(() => _importing = true);
+    final count = await ref.read(bussnAppProvider.notifier).commitCsvImport();
+    if (!mounted) return;
+    setState(() {
+      _importing = false;
+      _importedCount = count;
+      _state = CsvPreviewState.tersimpan;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,11 +111,9 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
                 ),
                 child: BussnButton(
                   label: 'Impor 3 baris belum tercatat',
+                  isLoading: _importing,
                   leadingIcon: Icons.download_done_rounded,
-                  onPressed: () {
-                    BussnMotion.lightHaptic();
-                    setState(() => _state = CsvPreviewState.tersimpan);
-                  },
+                  onPressed: _importing ? null : _runImport,
                 ),
               ),
           ],
@@ -169,7 +182,7 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '3 baris mutasi masuk!',
+                          '$_importedCount baris mutasi masuk!',
                           style: BussnTypography.title16,
                         ),
                         Text(
@@ -185,7 +198,7 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
               BussnButton(
                 label: 'Beri tag massal sekarang',
                 trailingIcon: Icons.arrow_forward_rounded,
-                onPressed: () => context.go('/transaksi?tagMassal=1'),
+                onPressed: () => context.push('/transaksi?tagMassal=1'),
               ),
               const SizedBox(height: BussnSpacing.sm),
               BussnButton(

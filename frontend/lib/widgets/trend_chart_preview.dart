@@ -11,10 +11,16 @@ class TrendChartPreview extends StatefulWidget {
     super.key,
     required this.bars,
     this.replayKey = 0,
+    this.title = 'Tren Catatan Mingguan (Contoh)',
+    this.unitLabel = 'x Rp100 rb',
+    this.maxY = 10,
   });
 
   final List<TrendBarSample> bars;
   final int replayKey;
+  final String title;
+  final String unitLabel;
+  final double maxY;
 
   @override
   State<TrendChartPreview> createState() => _TrendChartPreviewState();
@@ -80,12 +86,12 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
             children: [
               Expanded(
                 child: Text(
-                  'Tren Catatan Mingguan (Contoh)',
+                  widget.title,
                   style: BussnTypography.title16,
                 ),
               ),
               Text(
-                'x Rp100 rb',
+                widget.unitLabel,
                 style: BussnTypography.tabular(BussnTypography.caption12),
               ),
             ],
@@ -102,12 +108,12 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                 return BarChart(
                   duration: Duration.zero,
                   BarChartData(
-                    maxY: 10,
+                    maxY: widget.maxY,
                     minY: 0,
                     gridData: FlGridData(
                       show: true,
                       drawVerticalLine: false,
-                      horizontalInterval: 2.5,
+                      horizontalInterval: widget.maxY / 4,
                       getDrawingHorizontalLine: (_) => const FlLine(
                         color: BussnColors.border,
                         strokeWidth: 1,
@@ -165,7 +171,7 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                               ),
                               backDrawRodData: BackgroundBarChartRodData(
                                 show: true,
-                                toY: 10,
+                                toY: widget.maxY,
                                 color: BussnColors.track,
                               ),
                             ),

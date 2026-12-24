@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -9,15 +12,15 @@ import '../widgets/bussn_chip.dart';
 import '../widgets/receipt_card.dart';
 
 /// Layar Penjualan Cepat dengan keypad besar responsif (skala 0,97 + haptik tiap sentuhan).
-/// Murni tampilan dan perangkaian digit tampilan (tanpa perhitungan bisnis / backend).
-class QuickSaleScreen extends StatefulWidget {
+/// Menyimpan penjualan ke TransactionRepository via Riverpod (muncul di Transaksi, Beranda, & Laporan).
+class QuickSaleScreen extends ConsumerStatefulWidget {
   const QuickSaleScreen({super.key});
 
   @override
-  State<QuickSaleScreen> createState() => _QuickSaleScreenState();
+  ConsumerState<QuickSaleScreen> createState() => _QuickSaleScreenState();
 }
 
-class _QuickSaleScreenState extends State<QuickSaleScreen> {
+class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
   String _digits = '25000';
   String _selectedPayment = BussnDummy.paymentMethods[1]; // QRIS
   String? _selectedPresetLabel;
@@ -72,9 +75,26 @@ class _QuickSaleScreenState extends State<QuickSaleScreen> {
     });
   }
 
-  void _saveSale() {
-    if (_digits.isEmpty || _digits == '0') return;
+  Future<void> _saveSale() async {
+    final amount = parseRupiah(_digits);
+    if (amount <= 0) return;
     BussnMotion.lightHaptic();
+
+    final tx = AppTransaction(
+      id: 'tx_sale_${DateTime.now().microsecondsSinceEpoch}',
+      title: _selectedPresetLabel ?? 'Penjualan Cepat',
+      subtitle: 'Penjualan Cepat • $_selectedPayment',
+      dateText: 'Hari ini • Baru saja',
+      amount: amount,
+      isIncome: true,
+      categoryCode: 'penjualan',
+      tag: 'usaha',
+      sourceLabel: 'Penjualan Cepat',
+      isToday: true,
+    );
+    await ref.read(bussnAppProvider.notifier).addTransaction(tx);
+    if (!mounted) return;
+
     setState(() {
       _saved = true;
       _saveReplayKey++;

@@ -11,11 +11,11 @@ Baca dulu: `01_ATURAN_DESAIN.md`. Lanjutan Task 3: pakai komponen yang sudah ada
 6. Profil, izin AI, ekspor, hapus akun, spanduk offline
 
 ## Kriteria selesai
-- [ ] Semua 5 menu terisi dan bisa diklik
-- [ ] Disclaimer tampil di skor, Growth, PDF
-- [ ] Tidak ada kata terlarang
-- [ ] `flutter analyze` tanpa error
-- [ ] Tidak ada teks terpotong di layar kecil
+- [x] Semua 5 menu terisi dan bisa diklik
+- [x] Disclaimer tampil di skor, Growth, PDF
+- [x] Tidak ada kata terlarang
+- [x] `flutter analyze` tanpa error
+- [x] Tidak ada teks terpotong di layar kecil
 
 ## Larangan
 Jangan menambah backend, database, atau perhitungan.

@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -8,24 +11,24 @@ import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/empty_state.dart';
 
-/// Layar Daftar Stok Bahan Baku dengan penanda stok tipis & stok minus (PRD C-02 & 6.7).
-/// Memakai ulang OrganicAmberCard, BussnChip, BussnButton, dan EmptyState dari Task 1.
-class StockScreen extends StatefulWidget {
+/// Layar Daftar Stok Bahan Baku terhubung ke CatalogStockRepository via Riverpod.
+/// Stok otomatis bertambah saat kamu menyimpan struk belanja bahan!
+class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
 
   @override
-  State<StockScreen> createState() => _StockScreenState();
+  ConsumerState<StockScreen> createState() => _StockScreenState();
 }
 
-class _StockScreenState extends State<StockScreen> {
+class _StockScreenState extends ConsumerState<StockScreen> {
   String _filter = 'Semua';
   bool _previewEmpty = false;
 
   static const _filters = ['Semua', 'Stok tipis', 'Aman'];
 
-  List<StockItemSample> get _visibleItems {
+  List<StockItemData> _filterItems(List<StockItemData> all) {
     if (_previewEmpty) return const [];
-    return BussnDummyData3B.stockItems.where((item) {
+    return all.where((item) {
       switch (_filter) {
         case 'Stok tipis':
           return item.status == StockLevelStatus.tipis ||
@@ -40,7 +43,8 @@ class _StockScreenState extends State<StockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _visibleItems;
+    final allItems = ref.watch(bussnAppProvider.select((s) => s.stockItems));
+    final items = _filterItems(allItems);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Stok Bahan Baku')),
@@ -116,7 +120,7 @@ class _StockScreenState extends State<StockScreen> {
                         return BussnStaggeredEnter(
                           index: index,
                           child: _StockItemCard(
-                            item: item,
+                            item: item.toStockSample(),
                             onRestockScan: () => context.push('/catat/scan'),
                           ),
                         );

@@ -118,12 +118,15 @@ class _IndicatorBarState extends State<IndicatorBar>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(
-                      child: Text(
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: BussnSpacing.sm,
+                    runSpacing: 2,
+                    children: [
+                      Text(
                         widget.indicator.name,
                         style: BussnTypography.body14Medium.copyWith(
                           color: hasData
@@ -131,20 +134,19 @@ class _IndicatorBarState extends State<IndicatorBar>
                               : BussnColors.textMuted,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: BussnSpacing.sm),
-                    Text(
-                      hasData ? '$score/100' : 'Data kurang',
-                      style: BussnTypography.tabular(
-                        BussnTypography.caption12.copyWith(
-                          color: hasData
-                              ? tier!.textColor
-                              : BussnColors.textMuted,
-                          fontWeight: FontWeight.w700,
+                      Text(
+                        hasData ? '$score/100' : 'Data kurang',
+                        style: BussnTypography.tabular(
+                          BussnTypography.caption12.copyWith(
+                            color: hasData
+                                ? tier!.textColor
+                                : BussnColors.textMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: BussnSpacing.sm),
                 ClipRRect(

@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -8,27 +11,33 @@ import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/money_field.dart';
 
-/// Alur Profil Usaha & Setup Awal 5 langkah bertahap dengan progress bar kapsul
-/// mengacu pada Onboarding 1 (201602.png), Onboarding 2 (210759.png), serta PRD A-04 & A-05.
-class SetupScreen extends StatefulWidget {
-  const SetupScreen({super.key, this.initialStep = 0});
+/// Alur Profil Usaha & Setup Awal 5 langkah bertahap dengan progress bar kapsul.
+/// Menyimpan profil usaha ke AuthProfileRepository lokal via Riverpod.
+class SetupScreen extends ConsumerStatefulWidget {
+  const SetupScreen({
+    super.key,
+    this.initialStep = 0,
+    this.isEditMode = false,
+  });
 
   final int initialStep;
+  final bool isEditMode;
 
   @override
-  State<SetupScreen> createState() => _SetupScreenState();
+  ConsumerState<SetupScreen> createState() => _SetupScreenState();
 }
 
-class _SetupScreenState extends State<SetupScreen> {
+class _SetupScreenState extends ConsumerState<SetupScreen> {
   static const int _totalSteps = 5;
 
   late int _step;
-  String _selectedCategory = BussnDummy.businessCategories.first;
-  String _selectedDuration = BussnDummy.businessDurations[1];
-  String _selectedEmployees = BussnDummy.employeeCounts[1];
-  String _selectedNib = BussnDummy.nibStatuses[1];
-  String _selectedSeparation = BussnDummy.separationOptions[1];
-  bool _noDebt = true;
+  late String _selectedCategory;
+  late String _selectedDuration;
+  late String _selectedEmployees;
+  late String _selectedNib;
+  late String _selectedSeparation;
+  late bool _noDebt;
+  String? _businessNameError;
 
   late final TextEditingController _businessNameCtrl;
   late final TextEditingController _cashCtrl;
@@ -43,17 +52,34 @@ class _SetupScreenState extends State<SetupScreen> {
   void initState() {
     super.initState();
     _step = widget.initialStep.clamp(0, _totalSteps - 1);
-    _businessNameCtrl =
-        TextEditingController(text: BussnDummy.sampleBusinessName);
-    _cashCtrl = TextEditingController(text: BussnDummy.defaultInitialCash);
-    _capitalCtrl =
-        TextEditingController(text: BussnDummy.defaultInitialCapital);
-    _assetCtrl = TextEditingController(text: BussnDummy.defaultInitialAsset);
-    _lenderCtrl = TextEditingController(text: 'Koperasi UMKM Setempat');
-    _debtCtrl = TextEditingController(text: BussnDummy.defaultInitialDebt);
-    _installmentCtrl =
-        TextEditingController(text: BussnDummy.defaultInitialInstallment);
-    _stockCtrl = TextEditingController(text: BussnDummy.defaultInitialStock);
+    final profile = ref.read(bussnAppProvider).profile;
+    _selectedCategory = profile.category;
+    _selectedDuration = profile.duration;
+    _selectedEmployees = profile.employeeCount;
+    _selectedNib = profile.nibStatus;
+    _selectedSeparation = profile.separationStatus;
+    _noDebt = !profile.hasDebt;
+
+    _businessNameCtrl = TextEditingController(text: profile.businessName);
+    _cashCtrl = TextEditingController(
+      text: formatRupiah(profile.initialCash, withPrefix: false),
+    );
+    _capitalCtrl = TextEditingController(
+      text: formatRupiah(profile.initialCapital, withPrefix: false),
+    );
+    _assetCtrl = TextEditingController(
+      text: formatRupiah(profile.initialAsset, withPrefix: false),
+    );
+    _lenderCtrl = TextEditingController(text: profile.lenderName);
+    _debtCtrl = TextEditingController(
+      text: formatRupiah(profile.initialDebt, withPrefix: false),
+    );
+    _installmentCtrl = TextEditingController(
+      text: formatRupiah(profile.monthlyInstallment, withPrefix: false),
+    );
+    _stockCtrl = TextEditingController(
+      text: formatRupiah(profile.initialStockValue, withPrefix: false),
+    );
   }
 
   @override
@@ -69,12 +95,66 @@ class _SetupScreenState extends State<SetupScreen> {
     super.dispose();
   }
 
-  void _nextStep() {
-    if (_step < _totalSteps - 1) {
-      setState(() => _step++);
-    } else {
-      context.go('/beranda');
+  BusinessProfileData _buildProfilePayload() {
+    final current = ref.read(bussnAppProvider).profile;
+    final cleanName = _businessNameCtrl.text.trim().isEmpty
+        ? current.businessName
+        : _businessNameCtrl.text.trim();
+    final handleSlug = cleanName
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return current.copyWith(
+      businessName: cleanName,
+      handle: handleSlug.isEmpty ? current.handle : '@$handleSlug',
+      category: _selectedCategory,
+      duration: _selectedDuration,
+      employeeCount: _selectedEmployees,
+      nibStatus: _selectedNib,
+      separationStatus: _selectedSeparation,
+      initialCash: parseRupiah(_cashCtrl.text),
+      initialCapital: parseRupiah(_capitalCtrl.text),
+      initialAsset: parseRupiah(_assetCtrl.text),
+      hasDebt: !_noDebt,
+      lenderName: _lenderCtrl.text.trim(),
+      initialDebt: _noDebt ? 0 : parseRupiah(_debtCtrl.text),
+      monthlyInstallment: _noDebt ? 0 : parseRupiah(_installmentCtrl.text),
+      initialStockValue: parseRupiah(_stockCtrl.text),
+    );
+  }
+
+  Future<void> _nextStep() async {
+    if (_step == 2 && _businessNameCtrl.text.trim().isEmpty) {
+      setState(() => _businessNameError = 'Isi nama usahamu terlebih dulu ya.');
+      return;
     }
+    if (_step < _totalSteps - 1) {
+      setState(() {
+        _businessNameError = null;
+        _step++;
+      });
+    } else {
+      await ref
+          .read(bussnAppProvider.notifier)
+          .saveProfile(_buildProfilePayload());
+      if (!mounted) return;
+      if (widget.isEditMode) {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profil');
+        }
+      } else {
+        context.go('/beranda');
+      }
+    }
+  }
+
+  Future<void> _skipToDayOne() async {
+    await ref
+        .read(bussnAppProvider.notifier)
+        .saveProfile(_buildProfilePayload());
+    if (!mounted) return;
+    context.go('/beranda?hari1=1');
   }
 
   void _prevStep() {
@@ -154,7 +234,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     if (_step >= 3) ...[
                       const SizedBox(width: BussnSpacing.xs),
                       BussnPressable(
-                        onTap: () => context.go('/beranda?hari1=1'),
+                        onTap: _skipToDayOne,
                         semanticLabel: 'Lewati setup awal dan lanjut ke Beranda',
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
@@ -244,7 +324,9 @@ class _SetupScreenState extends State<SetupScreen> {
                           flex: 3,
                           child: BussnButton(
                             label: _step == _totalSteps - 1
-                                ? 'Buka Beranda'
+                                ? (widget.isEditMode
+                                    ? 'Simpan Profil'
+                                    : 'Buka Beranda')
                                 : 'Lanjut',
                             trailingIcon: _step == _totalSteps - 1
                                 ? Icons.check_rounded
@@ -373,8 +455,14 @@ class _SetupScreenState extends State<SetupScreen> {
         TextFormField(
           controller: _businessNameCtrl,
           style: BussnTypography.body14Medium,
-          decoration: const InputDecoration(
+          onChanged: (_) {
+            if (_businessNameError != null) {
+              setState(() => _businessNameError = null);
+            }
+          },
+          decoration: InputDecoration(
             hintText: 'Contoh: Kedai Minuman Said',
+            errorText: _businessNameError,
           ),
         ),
         const SizedBox(height: BussnSpacing.lg),

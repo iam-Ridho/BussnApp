@@ -1068,3 +1068,569 @@ class CatatOption {
   final IconData icon;
   final bool isPrimary;
 }
+
+// ---------------------------------------------------------------------------
+// Data Statis Task 4 Tahap A: Laporan (Laba Rugi, Arus Kas, Neraca, Tren, PDF)
+// ---------------------------------------------------------------------------
+
+class ReportLineSample {
+  const ReportLineSample({
+    required this.label,
+    required this.amountText,
+    this.isTotal = false,
+    this.isPositive = false,
+    this.isNegative = false,
+  });
+
+  final String label;
+  final String amountText;
+  final bool isTotal;
+  final bool isPositive;
+  final bool isNegative;
+}
+
+class ReportPeriodSample {
+  const ReportPeriodSample({
+    required this.id,
+    required this.label,
+    required this.dateRange,
+    required this.netProfitText,
+    required this.netProfitDelta,
+    required this.netCashText,
+    required this.netCashDelta,
+    required this.totalAssetsText,
+    required this.balanceCheckText,
+    required this.chartTitle,
+    required this.chartUnit,
+    required this.chartMaxY,
+    required this.bars,
+    required this.profitLossLines,
+    required this.cashFlowLines,
+    required this.balanceSheetLines,
+  });
+
+  final String id;
+  final String label;
+  final String dateRange;
+  final String netProfitText;
+  final String netProfitDelta;
+  final String netCashText;
+  final String netCashDelta;
+  final String totalAssetsText;
+  final String balanceCheckText;
+  final String chartTitle;
+  final String chartUnit;
+  final double chartMaxY;
+  final List<TrendBarSample> bars;
+  final List<ReportLineSample> profitLossLines;
+  final List<ReportLineSample> cashFlowLines;
+  final List<ReportLineSample> balanceSheetLines;
+}
+
+abstract final class BussnDummyData4A {
+  static const List<ReportPeriodSample> periods = [
+    ReportPeriodSample(
+      id: 'des2026',
+      label: 'Des 2026',
+      dateRange: '1–24 Des 2026',
+      netProfitText: 'Rp4.820.000',
+      netProfitDelta: '+12% dibanding Nov 2026',
+      netCashText: 'Rp3.950.000',
+      netCashDelta: 'Saldo akhir kas Rp8.420.000',
+      totalAssetsText: 'Rp21.650.000',
+      balanceCheckText: 'Aset seimbang dengan Kewajiban + Modal',
+      chartTitle: 'Tren Omzet Des 2026',
+      chartUnit: 'x Rp500 rb',
+      chartMaxY: 8,
+      bars: [
+        TrendBarSample('M1', 4.6),
+        TrendBarSample('M2', 5.2),
+        TrendBarSample('M3', 6.1),
+        TrendBarSample('M4', 5.8),
+        TrendBarSample('M5', 6.7),
+        TrendBarSample('M6', 7.4),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp16.400.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp7.850.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp8.550.000', isTotal: true),
+        ReportLineSample(label: 'Belanja Kemasan & Gas', amountText: '-Rp980.000'),
+        ReportLineSample(label: 'Listrik, Air, & Internet', amountText: '-Rp650.000'),
+        ReportLineSample(label: 'Sewa Tempat (porsi bulanan)', amountText: '-Rp1.200.000'),
+        ReportLineSample(label: 'Gaji & Bantuan Harian', amountText: '-Rp900.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha', amountText: 'Rp4.820.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal Kas & Bank', amountText: 'Rp4.470.000'),
+        ReportLineSample(label: 'Masuk: Penjualan Tunai', amountText: '+Rp9.120.000', isPositive: true),
+        ReportLineSample(label: 'Masuk: Pembayaran QRIS', amountText: '+Rp7.280.000', isPositive: true),
+        ReportLineSample(label: 'Keluar: Belanja Bahan Baku', amountText: '-Rp7.950.000', isNegative: true),
+        ReportLineSample(label: 'Keluar: Beban Operasional', amountText: '-Rp3.730.000', isNegative: true),
+        ReportLineSample(label: 'Keluar: Pengambilan Pribadi', amountText: '-Rp770.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir Kas & Bank', amountText: 'Rp8.420.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset: Kas & Rekening Usaha', amountText: 'Rp8.420.000'),
+        ReportLineSample(label: 'Aset: Piutang Pelanggan', amountText: 'Rp650.000'),
+        ReportLineSample(label: 'Aset: Persediaan Bahan Baku', amountText: 'Rp2.880.000'),
+        ReportLineSample(label: 'Aset: Peralatan Kedai', amountText: 'Rp9.700.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp21.650.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.350.000'),
+        ReportLineSample(label: 'Modal Awal Pemilik', amountText: 'Rp15.480.000'),
+        ReportLineSample(label: 'Laba Ditahan Periode Ini', amountText: 'Rp4.820.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
+      ],
+    ),
+    ReportPeriodSample(
+      id: 'nov2026',
+      label: 'Nov 2026',
+      dateRange: '1–30 Nov 2026',
+      netProfitText: 'Rp4.300.000',
+      netProfitDelta: '+6% dibanding Okt 2026',
+      netCashText: 'Rp3.120.000',
+      netCashDelta: 'Saldo akhir kas Rp4.470.000',
+      totalAssetsText: 'Rp19.120.000',
+      balanceCheckText: 'Aset seimbang dengan Kewajiban + Modal',
+      chartTitle: 'Tren Omzet Nov 2026',
+      chartUnit: 'x Rp500 rb',
+      chartMaxY: 8,
+      bars: [
+        TrendBarSample('M1', 4.1),
+        TrendBarSample('M2', 4.4),
+        TrendBarSample('M3', 4.9),
+        TrendBarSample('M4', 5.0),
+        TrendBarSample('M5', 5.3),
+        TrendBarSample('M6', 5.7),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp14.850.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp7.050.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp7.800.000', isTotal: true),
+        ReportLineSample(label: 'Belanja Kemasan & Gas', amountText: '-Rp890.000'),
+        ReportLineSample(label: 'Listrik, Air, & Internet', amountText: '-Rp610.000'),
+        ReportLineSample(label: 'Sewa Tempat (porsi bulanan)', amountText: '-Rp1.200.000'),
+        ReportLineSample(label: 'Gaji & Bantuan Harian', amountText: '-Rp800.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha', amountText: 'Rp4.300.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal Kas & Bank', amountText: 'Rp1.350.000'),
+        ReportLineSample(label: 'Masuk: Penjualan Tunai', amountText: '+Rp8.250.000', isPositive: true),
+        ReportLineSample(label: 'Masuk: Pembayaran QRIS', amountText: '+Rp6.600.000', isPositive: true),
+        ReportLineSample(label: 'Keluar: Belanja Bahan Baku', amountText: '-Rp7.120.000', isNegative: true),
+        ReportLineSample(label: 'Keluar: Beban Operasional', amountText: '-Rp3.500.000', isNegative: true),
+        ReportLineSample(label: 'Keluar: Pengambilan Pribadi', amountText: '-Rp1.110.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir Kas & Bank', amountText: 'Rp4.470.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset: Kas & Rekening Usaha', amountText: 'Rp4.470.000'),
+        ReportLineSample(label: 'Aset: Piutang Pelanggan', amountText: 'Rp500.000'),
+        ReportLineSample(label: 'Aset: Persediaan Bahan Baku', amountText: 'Rp2.450.000'),
+        ReportLineSample(label: 'Aset: Peralatan Kedai', amountText: 'Rp11.700.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp19.120.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.600.000'),
+        ReportLineSample(label: 'Modal Awal Pemilik', amountText: 'Rp13.220.000'),
+        ReportLineSample(label: 'Laba Ditahan Periode Ini', amountText: 'Rp4.300.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp19.120.000', isTotal: true, isPositive: true),
+      ],
+    ),
+    ReportPeriodSample(
+      id: 'okt2026',
+      label: 'Okt 2026',
+      dateRange: '1–31 Okt 2026',
+      netProfitText: 'Rp4.050.000',
+      netProfitDelta: 'Bulan acuan kuartal ini',
+      netCashText: 'Rp2.680.000',
+      netCashDelta: 'Saldo akhir kas Rp3.850.000',
+      totalAssetsText: 'Rp17.850.000',
+      balanceCheckText: 'Aset seimbang dengan Kewajiban + Modal',
+      chartTitle: 'Tren Omzet Okt 2026',
+      chartUnit: 'x Rp500 rb',
+      chartMaxY: 8,
+      bars: [
+        TrendBarSample('M1', 3.5),
+        TrendBarSample('M2', 4.0),
+        TrendBarSample('M3', 4.2),
+        TrendBarSample('M4', 4.5),
+        TrendBarSample('M5', 4.8),
+        TrendBarSample('M6', 4.6),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp13.600.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp6.450.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp7.150.000', isTotal: true),
+        ReportLineSample(label: 'Belanja Kemasan & Gas', amountText: '-Rp760.000'),
+        ReportLineSample(label: 'Listrik, Air, & Internet', amountText: '-Rp540.000'),
+        ReportLineSample(label: 'Sewa Tempat (porsi bulanan)', amountText: '-Rp1.200.000'),
+        ReportLineSample(label: 'Gaji & Bantuan Harian', amountText: '-Rp600.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha', amountText: 'Rp4.050.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal Kas & Bank', amountText: 'Rp1.170.000'),
+        ReportLineSample(label: 'Masuk: Penjualan Tunai', amountText: '+Rp7.800.000', isPositive: true),
+        ReportLineSample(label: 'Masuk: Pembayaran QRIS', amountText: '+Rp5.800.000', isPositive: true),
+        ReportLineSample(label: 'Keluar: Belanja Bahan Baku', amountText: '-Rp6.520.000', isNegative: true),
+        ReportLineSample(label: 'Keluar: Beban Operasional', amountText: '-Rp3.100.000', isNegative: true),
+        ReportLineSample(label: 'Keluar: Pengambilan Pribadi', amountText: '-Rp1.300.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir Kas & Bank', amountText: 'Rp3.850.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset: Kas & Rekening Usaha', amountText: 'Rp3.850.000'),
+        ReportLineSample(label: 'Aset: Piutang Pelanggan', amountText: 'Rp400.000'),
+        ReportLineSample(label: 'Aset: Persediaan Bahan Baku', amountText: 'Rp2.100.000'),
+        ReportLineSample(label: 'Aset: Peralatan Kedai', amountText: 'Rp11.500.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp17.850.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.800.000'),
+        ReportLineSample(label: 'Modal Awal Pemilik', amountText: 'Rp12.000.000'),
+        ReportLineSample(label: 'Laba Ditahan Periode Ini', amountText: 'Rp4.050.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp17.850.000', isTotal: true, isPositive: true),
+      ],
+    ),
+    ReportPeriodSample(
+      id: '3bulan',
+      label: '3 Bulan',
+      dateRange: 'Okt–Des 2026',
+      netProfitText: 'Rp13.170.000',
+      netProfitDelta: 'Tren positif 3 bulan berturut-turut',
+      netCashText: 'Rp9.750.000',
+      netCashDelta: 'Rata-rata arus kas +Rp3,25 jt / bulan',
+      totalAssetsText: 'Rp21.650.000',
+      balanceCheckText: 'Posisi akhir per 24 Des 2026',
+      chartTitle: 'Tren Omzet 3 Bulan',
+      chartUnit: 'x Rp3 jt',
+      chartMaxY: 8,
+      bars: [
+        TrendBarSample('Okt', 4.5),
+        TrendBarSample('Nov', 5.0),
+        TrendBarSample('Des', 5.5),
+      ],
+      profitLossLines: [
+        ReportLineSample(label: 'Pendapatan Penjualan', amountText: 'Rp44.850.000', isPositive: true),
+        ReportLineSample(label: 'Harga Pokok Penjualan (HPP)', amountText: '-Rp21.350.000', isNegative: true),
+        ReportLineSample(label: 'Laba Kotor', amountText: 'Rp23.500.000', isTotal: true),
+        ReportLineSample(label: 'Total Beban Operasional', amountText: '-Rp10.330.000'),
+        ReportLineSample(label: 'Laba Bersih Usaha (3 Bulan)', amountText: 'Rp13.170.000', isTotal: true, isPositive: true),
+      ],
+      cashFlowLines: [
+        ReportLineSample(label: 'Saldo Awal (1 Okt 2026)', amountText: 'Rp1.170.000'),
+        ReportLineSample(label: 'Total Kas Masuk', amountText: '+Rp44.850.000', isPositive: true),
+        ReportLineSample(label: 'Total Kas Keluar', amountText: '-Rp37.600.000', isNegative: true),
+        ReportLineSample(label: 'Saldo Akhir (24 Des 2026)', amountText: 'Rp8.420.000', isTotal: true, isPositive: true),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset Lancar (Kas, Piutang, Stok)', amountText: 'Rp11.950.000'),
+        ReportLineSample(label: 'Aset Tetap (Peralatan Kedai)', amountText: 'Rp9.700.000'),
+        ReportLineSample(label: 'Total Aset', amountText: 'Rp21.650.000', isTotal: true),
+        ReportLineSample(label: 'Kewajiban: Utang Supplier', amountText: 'Rp1.350.000'),
+        ReportLineSample(label: 'Total Modal & Laba Ditahan', amountText: 'Rp20.300.000'),
+        ReportLineSample(label: 'Total Kewajiban & Modal', amountText: 'Rp21.650.000', isTotal: true, isPositive: true),
+      ],
+    ),
+  ];
+
+  static const String pdfGeneratedDate = 'Dibuat pada 24 Des 2026 • Contoh Pratinjau';
+  static const String pdfOwnerLine = 'Pemilik: Said • Usaha: Warung Kopi Senja';
+}
+
+// ---------------------------------------------------------------------------
+// Data Statis Task 4 Tahap B: Diagnosis (7 indikator, BEP), Action Plan, Growth
+// ---------------------------------------------------------------------------
+
+class IndicatorDetailSample {
+  const IndicatorDetailSample({
+    required this.indicator,
+    required this.summary,
+    required this.tip,
+  });
+
+  final IndicatorSample indicator;
+  final String summary;
+  final String tip;
+}
+
+class GrowthGoalSample {
+  const GrowthGoalSample({
+    required this.id,
+    required this.label,
+    required this.icon,
+    required this.description,
+  });
+
+  final String id;
+  final String label;
+  final IconData icon;
+  final String description;
+}
+
+class GrowthStageSample {
+  const GrowthStageSample({
+    required this.stageNumber,
+    required this.title,
+    required this.duration,
+    required this.summary,
+  });
+
+  final int stageNumber;
+  final String title;
+  final String duration;
+  final String summary;
+}
+
+abstract final class BussnDummyData4B {
+  static const ConfidenceSample diagnosisConfidence = ConfidenceSample(
+    level: ConfidenceLevel.sedang,
+    shortReason: 'Sedang: 28 hari data tercatat',
+    suggestion:
+        'Foto 6 struk belanja bahan lagi dan lanjutkan catatan 2 hari ke depan agar keyakinan naik ke Tinggi.',
+    factors: [
+      ConfidenceFactor('Hari pencatatan', '28 / 30 hari'),
+      ConfidenceFactor('Bukti struk terverifikasi', '8 / 14 hari'),
+      ConfidenceFactor('Pemisahan transaksi', '91% sudah ditag'),
+      ConfidenceFactor('Resep produk aktif', '4 / 5 menu'),
+    ],
+  );
+
+  static const List<IndicatorDetailSample> sevenIndicators = [
+    IndicatorDetailSample(
+      indicator: IndicatorSample(
+        name: '1. Konsistensi Pencatatan',
+        score: 82,
+        icon: Icons.edit_calendar_rounded,
+      ),
+      summary: 'Kamu mencatat transaksi hampir setiap hari selama 4 minggu terakhir.',
+      tip: 'Pertahankan streak harian agar pola omzet mingguan makin jelas.',
+    ),
+    IndicatorDetailSample(
+      indicator: IndicatorSample(
+        name: '2. Pemisahan Uang Usaha & Pribadi',
+        score: 54,
+        icon: Icons.account_balance_wallet_outlined,
+      ),
+      summary: 'Masih ada 3 transaksi pribadi yang sempat masuk dari rekening usaha.',
+      tip: 'Gunakan fitur Tag Massal setelah impor mutasi CSV setiap minggu.',
+    ),
+    IndicatorDetailSample(
+      indicator: IndicatorSample(
+        name: '3. Margin Kotor Produk',
+        score: 68,
+        icon: Icons.percent_rounded,
+      ),
+      summary: 'Sebagian besar menu sehat, namun 2 menu berada di bawah margin 20%.',
+      tip: 'Tinjau takaran resep Matcha Latte Creamy dan Roti Bakar Cokelat Keju.',
+    ),
+    IndicatorDetailSample(
+      indicator: IndicatorSample(
+        name: '4. Ketersediaan Arus Kas',
+        score: 76,
+        icon: Icons.payments_outlined,
+      ),
+      summary: 'Arus kas bulan ini positif dan cukup menutup beban rutin bulanan.',
+      tip: 'Sisihkan cadangan kas untuk belanja bahan baku 14 hari ke depan.',
+    ),
+    IndicatorDetailSample(
+      indicator: IndicatorSample(
+        name: '5. Disiplin Stok & Bahan Baku',
+        score: 61,
+        icon: Icons.inventory_2_outlined,
+      ),
+      summary: 'Ada 2 bahan berstatus stok tipis dan 1 bahan minus perlu dicek.',
+      tip: 'Foto struk belanja bahan sesaat setelah pembelian agar stok selalu mutakhir.',
+    ),
+    IndicatorDetailSample(
+      indicator: IndicatorSample(
+        name: '6. Stabilitas Omzet Mingguan',
+        score: 71,
+        icon: Icons.show_chart_rounded,
+      ),
+      summary: 'Penjualan akhir pekan naik stabil dibanding hari kerja.',
+      tip: 'Coba paket promo ringan di Selasa–Rabu agar grafik lebih rata.',
+    ),
+    IndicatorDetailSample(
+      indicator: IndicatorSample(
+        name: '7. Kelengkapan Bukti & Struk',
+        score: null,
+        icon: Icons.receipt_long_outlined,
+        requirementNote: 'Butuh minimal 14 hari arsip struk belanja terverifikasi.',
+      ),
+      summary: 'Baru terkumpul 8 hari arsip foto struk yang sudah dikonfirmasi.',
+      tip: 'Foto 6 struk belanja bahan lagi untuk membuka penilaian indikator ini.',
+    ),
+  ];
+
+  // Titik impas (break-even point) — angka statis contoh
+  static const String bepRevenueText = 'Rp5.200.000 / bulan';
+  static const String bepUnitsText = '289 gelas / bulan (~10 gelas / hari)';
+  static const String bepNote =
+      'Berdasarkan contoh beban tetap Rp3.680.000/bulan dan rata-rata margin menu utama.';
+
+  static const List<ActionSample> actionPlans = [
+    ActionSample(
+      id: 'act_1',
+      title: 'Pisahkan rekening usaha & tandai transaksi pribadi',
+      targetDate: 'Target: 31 Des 2026',
+      status: ActionStatus.sedangJalan,
+      isPriority: true,
+      verifiedByData: false,
+      icon: Icons.account_balance_wallet_outlined,
+    ),
+    ActionSample(
+      id: 'act_2',
+      title: 'Cek ulang resep Matcha Latte (margin 17%)',
+      targetDate: 'Target: 3 Jan 2027',
+      status: ActionStatus.belumMulai,
+      isPriority: true,
+      verifiedByData: false,
+      icon: Icons.local_cafe_outlined,
+    ),
+    ActionSample(
+      id: 'act_3',
+      title: 'Foto 6 struk belanja bahan untuk arsip',
+      targetDate: 'Target: 7 Jan 2027',
+      status: ActionStatus.sedangJalan,
+      isPriority: false,
+      verifiedByData: false,
+      icon: Icons.document_scanner_outlined,
+    ),
+    ActionSample(
+      id: 'act_4',
+      title: 'Rapikan stok minus Es Batu Kristal (-2 kg)',
+      targetDate: 'Target: 26 Des 2026',
+      status: ActionStatus.selesai,
+      isPriority: false,
+      verifiedByData: true,
+      icon: Icons.inventory_2_outlined,
+    ),
+    ActionSample(
+      id: 'act_5',
+      title: 'Tinjau laporan Laba Rugi akhir bulan',
+      targetDate: 'Target: 2 Jan 2027',
+      status: ActionStatus.belumMulai,
+      isPriority: false,
+      verifiedByData: false,
+      icon: Icons.bar_chart_rounded,
+    ),
+  ];
+
+  static const List<GrowthGoalSample> growthGoals = [
+    GrowthGoalSample(
+      id: 'alat',
+      label: 'Tambah alat',
+      icon: Icons.blender_outlined,
+      description: 'Percepat penyajian saat jam ramai dengan mesin tambahan.',
+    ),
+    GrowthGoalSample(
+      id: 'stok',
+      label: 'Stok grosir',
+      icon: Icons.inventory_outlined,
+      description: 'Turunkan biaya bahan baku per gelas lewat pembelian rutin.',
+    ),
+    GrowthGoalSample(
+      id: 'booth',
+      label: 'Rapikan booth',
+      icon: Icons.storefront_outlined,
+      description: 'Tingkatkan kenyamanan tempat agar pelanggan lebih betah.',
+    ),
+    GrowthGoalSample(
+      id: 'cabang',
+      label: 'Cabang mini',
+      icon: Icons.add_business_outlined,
+      description: 'Persiapkan titik jual kedua setelah catatan arus kas stabil.',
+    ),
+  ];
+
+  static const List<String> growthCapitalRanges = [
+    'Rp3–5 jt',
+    'Rp5–10 jt',
+    'Rp10–20 jt',
+    '> Rp20 jt',
+  ];
+
+  static const List<GrowthStageSample> growthStages = [
+    GrowthStageSample(
+      stageNumber: 1,
+      title: 'Rapikan Fondasi Catatan',
+      duration: 'Minggu 1–2',
+      summary:
+          'Selesaikan pemisahan transaksi usaha vs pribadi dan pastikan semua stok tipis tercatat.',
+    ),
+    GrowthStageSample(
+      stageNumber: 2,
+      title: 'Kumpulkan Bukti Stabilitas',
+      duration: 'Minggu 3–6',
+      summary:
+          'Jaga konsistensi foto struk, pantau margin minimal 20%, dan simpan ringkasan laporan PDF bulanan.',
+    ),
+    GrowthStageSample(
+      stageNumber: 3,
+      title: 'Eksekusi Bertahap Sesuai Tujuan',
+      duration: 'Minggu 7–12',
+      summary:
+          'Jalankan prioritas modal dari tabungan usaha atau mitra pilihan dengan evaluasi arus kas tiap minggu.',
+    ),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Data Statis Task 4 Tahap C: Chat AI & Profil
+// ---------------------------------------------------------------------------
+
+class ChatMessageSample {
+  const ChatMessageSample({
+    required this.isUser,
+    required this.text,
+    this.timeText = 'Baru saja',
+    this.actionLabel,
+    this.actionRoute,
+  });
+
+  final bool isUser;
+  final String text;
+  final String timeText;
+  final String? actionLabel;
+  final String? actionRoute;
+}
+
+abstract final class BussnDummyData4C {
+  static const List<String> quickPrompts = [
+    'Kenapa skorku belum naik?',
+    'Bagaimana cara menaikkan margin?',
+    'Aku ingin buka cabang mini, apa yang perlu disiapkan?',
+  ];
+
+  static const Map<String, ChatMessageSample> cannedReplies = {
+    'Kenapa skorku belum naik?': ChatMessageSample(
+      isUser: false,
+      text:
+          'Saat ini skor kamu 72/100 (Cukup Siap). Dua hal yang paling menahan skor adalah pemisahan transaksi usaha vs pribadi (masih ada 3 transaksi tercampur) dan arsip struk baru 8/14 hari.',
+      actionLabel: 'Buka Action Plan',
+      actionRoute: '/action-plan',
+    ),
+    'Bagaimana cara menaikkan margin?': ChatMessageSample(
+      isUser: false,
+      text:
+          'Ada 2 menu dengan margin di bawah 20%, yaitu Matcha Latte Creamy (17%) dan Roti Bakar Cokelat Keju (17%). Kamu bisa cek ulang takaran resep atau harga jual di katalog.',
+      actionLabel: 'Cek Katalog & Resep',
+      actionRoute: '/katalog',
+    ),
+    'Aku ingin buka cabang mini, apa yang perlu disiapkan?': ChatMessageSample(
+      isUser: false,
+      text:
+          'Sebelum membuka titik kedua, pastikan arus kas stabil minimal 30 hari, resep semua menu sudah tercatat, dan stok tidak pernah minus. Kamu bisa lihat tahapannya di Growth Plan.',
+      actionLabel: 'Lihat Growth Plan',
+      actionRoute: '/growth',
+    ),
+  };
+
+  static const ChatMessageSample defaultReply = ChatMessageSample(
+    isUser: false,
+    text:
+        'Terima kasih sudah bertanya! Ini adalah balasan contoh tanpa koneksi AI asli. Kamu bisa mulai dari Action Plan atau cek ringkasan Diagnosis untuk langkah berikutnya.',
+    actionLabel: 'Buka Diagnosis',
+    actionRoute: '/diagnosis',
+  );
+
+  static const String profileHandle = '@warungkopisenja';
+  static const String profileBusinessType = 'Makanan & Minuman';
+  static const String profileDuration = '1–2 Tahun';
+  static const String profileMonthlyRevenue = 'Rp10–20 jt / bulan';
+  static const String profileBookkeeping = 'Rutin & mulai terpisah';
+}

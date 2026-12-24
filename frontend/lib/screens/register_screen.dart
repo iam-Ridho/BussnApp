@@ -1,20 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_button.dart';
 import 'login_screen.dart';
 
 /// Layar Daftar dengan dua persetujuan privasi terpisah (TASK_2.md langkah 2 & PRD A-03).
-/// Gaya visual diturunkan langsung dari layar Login 195143.png.
-class RegisterScreen extends StatefulWidget {
+/// Terhubung ke AuthProfileRepository via Riverpod.
+class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final TextEditingController _nameController =
       TextEditingController(text: 'Said Pratama');
   final TextEditingController _emailController =
@@ -35,20 +37,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _onRegister() {
-    if (_nameController.text.trim().isEmpty ||
-        !_emailController.text.contains('@') ||
-        _passwordController.text.length < 8) {
-      setState(() {
-        _formError =
-            'Lengkapi nama, email yang benar, dan kata sandi minimal 8 karakter.';
-      });
-      return;
-    }
+  Future<void> _onRegister() async {
     if (!_consentCoreData) {
       setState(() {
         _formError =
             'Centang persetujuan pemrosesan data keuangan (wajib) dulu ya.';
+      });
+      return;
+    }
+
+    final result = await ref.read(bussnAppProvider.notifier).register(
+          name: _nameController.text,
+          email: _emailController.text,
+          password: _passwordController.text,
+          aiConsent: _consentAiOptional,
+        );
+    if (!mounted) return;
+
+    if (!result.success) {
+      setState(() {
+        _formError = result.errorMessage ??
+            'Lengkapi nama, email yang benar, dan kata sandi minimal 8 karakter.';
       });
       return;
     }

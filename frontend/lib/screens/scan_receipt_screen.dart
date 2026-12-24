@@ -1,28 +1,28 @@
-import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 
 /// Kamera tiruan berbingkai dengan animasi garis pindai (tanpa kamera asli).
-/// Mengalir mulus ke layar Konfirmasi Struk (/catat/konfirmasi).
-class ScanReceiptScreen extends StatefulWidget {
+/// Memanggil ReceiptRepository.scanReceipt (OCR tiruan) lalu menuju /catat/konfirmasi.
+class ScanReceiptScreen extends ConsumerStatefulWidget {
   const ScanReceiptScreen({super.key});
 
   @override
-  State<ScanReceiptScreen> createState() => _ScanReceiptScreenState();
+  ConsumerState<ScanReceiptScreen> createState() => _ScanReceiptScreenState();
 }
 
-class _ScanReceiptScreenState extends State<ScanReceiptScreen>
+class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _scanLineController;
   bool _isCapturing = false;
   bool _flashOn = false;
   bool _simulateBlurry = false;
-  Timer? _captureTimer;
 
   @override
   void initState() {
@@ -46,27 +46,22 @@ class _ScanReceiptScreenState extends State<ScanReceiptScreen>
 
   @override
   void dispose() {
-    _captureTimer?.cancel();
     _scanLineController.dispose();
     super.dispose();
   }
 
-  void _captureReceipt() {
+  Future<void> _captureReceipt() async {
     if (_isCapturing) return;
     BussnMotion.lightHaptic();
-    final reduced = BussnMotion.isReduced(context);
-
-    if (reduced) {
-      context.push('/catat/konfirmasi');
-      return;
-    }
-
     setState(() => _isCapturing = true);
-    _captureTimer = Timer(const Duration(milliseconds: 520), () {
-      if (!mounted) return;
-      setState(() => _isCapturing = false);
-      context.push('/catat/konfirmasi');
-    });
+
+    final ocrResult = await ref
+        .read(bussnAppProvider.notifier)
+        .scanReceipt(blurry: _simulateBlurry);
+
+    if (!mounted) return;
+    setState(() => _isCapturing = false);
+    context.push('/catat/konfirmasi', extra: ocrResult);
   }
 
   @override

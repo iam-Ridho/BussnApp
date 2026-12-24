@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -8,27 +11,27 @@ import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/money_field.dart';
 
-/// Form tambah/ubah produk dan resep bahan baku (TASK_3.md langkah 6 & PRD C-01).
-/// Angka pratinjau HPP & Margin bersifat statis tiruan (tanpa perhitungan bisnis).
-class ProductFormScreen extends StatefulWidget {
-  const ProductFormScreen({super.key});
+/// Form tambah/ubah/hapus produk dan resep bahan baku terhubung ke CatalogStockRepository via Riverpod.
+class ProductFormScreen extends ConsumerStatefulWidget {
+  const ProductFormScreen({super.key, this.productId});
+
+  final String? productId;
 
   @override
-  State<ProductFormScreen> createState() => _ProductFormScreenState();
+  ConsumerState<ProductFormScreen> createState() => _ProductFormScreenState();
 }
 
-class _ProductFormScreenState extends State<ProductFormScreen> {
-  final TextEditingController _nameCtrl =
-      TextEditingController(text: 'Es Kopi Susu Gula Aren');
-  final TextEditingController _priceCtrl =
-      TextEditingController(text: '18.000');
-  final TextEditingController _packagingCtrl =
-      TextEditingController(text: '1.200');
+class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _priceCtrl;
+  late final TextEditingController _packagingCtrl;
 
   String _selectedCategory = 'Minuman Kopi';
-  late List<RecipeIngredientSample> _ingredients;
+  late List<RecipeIngredientData> _ingredients;
   int _presetCursor = 0;
   String? _nameError;
+  String? _priceError;
+  bool _isEdit = false;
 
   static const _categories = [
     'Minuman Kopi',
@@ -40,9 +43,34 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   @override
   void initState() {
     super.initState();
-    _ingredients = List<RecipeIngredientSample>.from(
-      BussnDummyData3B.catalogProducts.first.ingredients,
-    );
+    final existing = widget.productId == null
+        ? null
+        : ref
+            .read(bussnAppProvider)
+            .products
+            .where((p) => p.id == widget.productId)
+            .firstOrNull;
+
+    if (existing != null) {
+      _isEdit = true;
+      _nameCtrl = TextEditingController(text: existing.name);
+      _priceCtrl = TextEditingController(
+        text: formatRupiah(existing.sellPrice, withPrefix: false),
+      );
+      _packagingCtrl = TextEditingController(
+        text: formatRupiah(existing.packagingCost, withPrefix: false),
+      );
+      _selectedCategory = _categories.contains(existing.category)
+          ? existing.category
+          : _categories.first;
+      _ingredients = List<RecipeIngredientData>.from(existing.ingredients);
+    } else {
+      _isEdit = false;
+      _nameCtrl = TextEditingController();
+      _priceCtrl = TextEditingController();
+      _packagingCtrl = TextEditingController(text: '1.200');
+      _ingredients = <RecipeIngredientData>[];
+    }
   }
 
   @override
@@ -53,22 +81,57 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     super.dispose();
   }
 
+  ProductItemData _buildPreviewModel() {
+    return ProductItemData(
+      id: widget.productId ?? 'prd_${DateTime.now().microsecondsSinceEpoch}',
+      name: _nameCtrl.text.trim(),
+      category: _selectedCategory,
+      sellPrice: parseRupiah(_priceCtrl.text),
+      packagingCost: parseRupiah(_packagingCtrl.text),
+      ingredients: _ingredients,
+    );
+  }
+
   void _addIngredientRow() {
     BussnMotion.lightHaptic();
     final presets = BussnDummyData3B.presetRecipeAdditions;
     final next = presets[_presetCursor % presets.length];
     setState(() {
-      _ingredients.add(next);
+      _ingredients.add(
+        RecipeIngredientData(
+          name: next.name,
+          qty: next.qty,
+          unit: next.unit,
+          costEstimate: 1800,
+        ),
+      );
       _presetCursor++;
     });
   }
 
-  void _saveProduct() {
-    if (_nameCtrl.text.trim().isEmpty) {
-      setState(() => _nameError = 'Isi nama produk terlebih dulu.');
+  Future<void> _saveProduct() async {
+    final cleanName = _nameCtrl.text.trim();
+    final sellPrice = parseRupiah(_priceCtrl.text);
+
+    bool hasErr = false;
+    if (cleanName.isEmpty) {
+      _nameError = 'Isi nama produk terlebih dulu.';
+      hasErr = true;
+    }
+    if (sellPrice <= 0) {
+      _priceError = 'Isi harga jual lebih dari Rp0.';
+      hasErr = true;
+    }
+    if (hasErr) {
+      setState(() {});
       return;
     }
+
     BussnMotion.lightHaptic();
+    final payload = _buildPreviewModel();
+    await ref.read(bussnAppProvider.notifier).saveProduct(payload);
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -77,7 +140,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           backgroundColor: BussnColors.darkAction,
           shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
           content: Text(
-            '"${_nameCtrl.text.trim()}" tersimpan ke katalog (tampilan saja).',
+            _isEdit
+                ? '"$cleanName" berhasil diperbarui.'
+                : '"$cleanName" ditambahkan ke katalog.',
             style: BussnTypography.body14.copyWith(
               color: BussnColors.textOnDark,
             ),
@@ -91,11 +156,26 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     }
   }
 
+  Future<void> _deleteCurrentProduct() async {
+    if (!_isEdit || widget.productId == null) return;
+    await ref.read(bussnAppProvider.notifier).deleteProduct(widget.productId!);
+    if (!mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/katalog');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final preview = _buildPreviewModel();
+
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      appBar: AppBar(title: const Text('Form Produk & Resep')),
+      appBar: AppBar(
+        title: const Text('Form Produk & Resep'),
+      ),
       body: BussnWarmCanvas(
         child: Column(
           children: [
@@ -165,12 +245,16 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           MoneyField(
                             label: 'Harga jual per porsi',
                             controller: _priceCtrl,
+                            errorText: _priceError,
+                            onChanged: (_) => setState(() => _priceError = null),
                           ),
                           const SizedBox(height: BussnSpacing.md),
                           MoneyField(
                             label: 'Biaya kemasan per porsi',
                             controller: _packagingCtrl,
-                            helperText: 'Termasuk cup, tutup, sedotan, atau kantong.',
+                            helperText:
+                                'Termasuk cup, tutup, sedotan, atau kantong.',
+                            onChanged: (_) => setState(() {}),
                           ),
                         ],
                       ),
@@ -271,7 +355,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                               BussnPressable(
                                 onTap: () =>
                                     setState(() => _ingredients.removeAt(i)),
-                                semanticLabel: 'Hapus bahan ${_ingredients[i].name}',
+                                semanticLabel:
+                                    'Hapus bahan ${_ingredients[i].name}',
                                 child: const SizedBox(
                                   width: BussnSpacing.touchMin,
                                   height: BussnSpacing.touchMin,
@@ -290,7 +375,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
                     const SizedBox(height: BussnSpacing.lg),
 
-                    // Kartu ringkasan contoh HPP & Margin (angka statis tiruan)
+                    // Kartu estimasi HPP & Margin live (DEMO: diganti server)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(BussnSpacing.lg),
@@ -303,12 +388,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Contoh estimasi HPP & Margin',
+                            'Estimasi HPP & Margin',
                             style: BussnTypography.body14Medium,
                           ),
                           const SizedBox(height: BussnSpacing.xs),
                           Text(
-                            'HPP: Rp9.200 • Margin: Rp8.800 (49%)',
+                            preview.hasRecipe && preview.sellPrice > 0
+                                ? 'HPP: ${preview.hppText} • Margin: ${preview.marginRpText} (${preview.marginPercentText})'
+                                : 'Isi harga jual & minimal 1 bahan untuk melihat estimasi.',
                             style: BussnTypography.tabular(
                               BussnTypography.title16,
                             ),
@@ -339,10 +426,24 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 color: BussnColors.bg,
                 border: Border(top: BorderSide(color: BussnColors.border)),
               ),
-              child: BussnButton(
-                label: 'Simpan Produk & Resep',
-                leadingIcon: Icons.check_rounded,
-                onPressed: _saveProduct,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BussnButton(
+                    label: 'Simpan Produk & Resep',
+                    leadingIcon: Icons.check_rounded,
+                    onPressed: _saveProduct,
+                  ),
+                  if (_isEdit) ...[
+                    const SizedBox(height: BussnSpacing.sm),
+                    BussnButton(
+                      label: 'Hapus Produk',
+                      variant: BussnButtonVariant.secondaryDark,
+                      leadingIcon: Icons.delete_outline_rounded,
+                      onPressed: _deleteCurrentProduct,
+                    ),
+                  ],
+                ],
               ),
             ),
           ],

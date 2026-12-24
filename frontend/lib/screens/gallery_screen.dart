@@ -598,7 +598,29 @@ class _GalleryHeader extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const BussnLogo(),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BussnPressable(
+                      onTap: () => context.canPop()
+                          ? context.pop()
+                          : context.go('/beranda'),
+                      semanticLabel: 'Kembali dari Galeri',
+                      child: const SizedBox(
+                        width: BussnSpacing.touchMin,
+                        height: BussnSpacing.touchMin,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            color: BussnColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const BussnLogo(),
+                  ],
+                ),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: BussnSpacing.md,

@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -17,9 +20,8 @@ import '../widgets/score_gauge.dart';
 enum HomeViewMode { isi, hariPertama, memuat }
 
 /// Layar Beranda BussnApp mengacu pada Screenshot 2026-12-23 201637.png & 201423.png.
-/// Mendukung 3 keadaan: Isi (skor count-up, omzet, streak, pintasan, 3 masalah teratas),
-/// Hari Pertama (kosong + daftar periksa 3 langkah + 4 aspek), dan Memuat (skeleton).
-class HomeScreen extends StatefulWidget {
+/// Terhubung ke state Riverpod (profil usaha, omzet hari ini, skenario 3 tahap, & Action Plan).
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
     super.key,
     this.initialMode = HomeViewMode.isi,
@@ -28,25 +30,31 @@ class HomeScreen extends StatefulWidget {
   final HomeViewMode initialMode;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  late HomeViewMode _mode;
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  HomeViewMode? _manualModeOverride;
   int _selectedNavIdx = 0;
   int _scoreReplayKey = 0;
-  final Set<int> _completedDayOneSteps = <int>{};
 
   @override
   void initState() {
     super.initState();
-    _mode = widget.initialMode;
+    if (widget.initialMode != HomeViewMode.isi) {
+      _manualModeOverride = widget.initialMode;
+    }
+  }
+
+  HomeViewMode _effectiveMode(DemoScenario scenario) {
+    if (_manualModeOverride != null) return _manualModeOverride!;
+    if (scenario == DemoScenario.hariPertama) return HomeViewMode.hariPertama;
+    return HomeViewMode.isi;
   }
 
   void _switchMode(HomeViewMode next) {
-    if (_mode == next) return;
     setState(() {
-      _mode = next;
+      _manualModeOverride = next;
       if (next != HomeViewMode.memuat) {
         _scoreReplayKey++;
       }
@@ -98,6 +106,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appState = ref.watch(bussnAppProvider);
+    final firstName = appState.auth.name.trim().split(' ').first;
+    final activeMode = _effectiveMode(appState.preferences.scenario);
+
     return Scaffold(
       extendBody: true,
       body: Stack(
@@ -125,11 +137,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 // Header krem #F1E7D1 berlekuk di kanan untuk avatar (persis 201637.png)
                 SliverToBoxAdapter(
                   child: _HomeNotchedHeader(
-                    userName: BussnDummy.sampleUserName,
-                    businessName: BussnDummy.sampleBusinessName,
-                    onTapAvatar: () => _showSnack(
-                      'Profil usaha akan dilengkapi pada tahap berikutnya.',
-                    ),
+                    userName: firstName.isEmpty
+                        ? BussnDummy.sampleUserName
+                        : firstName,
+                    businessName: appState.profile.businessName,
+                    onTapAvatar: () => context.go('/profil'),
                   ),
                 ),
 
@@ -157,18 +169,19 @@ class _HomeScreenState extends State<HomeScreen> {
                               children: [
                                 BussnChip(
                                   label: 'Isi',
-                                  selected: _mode == HomeViewMode.isi,
+                                  selected: activeMode == HomeViewMode.isi,
                                   onTap: () => _switchMode(HomeViewMode.isi),
                                 ),
                                 BussnChip(
                                   label: 'Hari ke-1',
-                                  selected: _mode == HomeViewMode.hariPertama,
+                                  selected:
+                                      activeMode == HomeViewMode.hariPertama,
                                   onTap: () =>
                                       _switchMode(HomeViewMode.hariPertama),
                                 ),
                                 BussnChip(
                                   label: 'Memuat',
-                                  selected: _mode == HomeViewMode.memuat,
+                                  selected: activeMode == HomeViewMode.memuat,
                                   onTap: () => _switchMode(HomeViewMode.memuat),
                                 ),
                               ],
@@ -184,10 +197,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: BussnSpacing.md),
 
                       // Isi sesuai keadaan aktif
-                      if (_mode == HomeViewMode.isi)
-                        ..._buildFilledBody()
-                      else if (_mode == HomeViewMode.hariPertama)
-                        ..._buildDayOneBody()
+                      if (activeMode == HomeViewMode.isi)
+                        ..._buildFilledBody(appState)
+                      else if (activeMode == HomeViewMode.hariPertama)
+                        ..._buildDayOneBody(appState)
                       else
                         ..._buildLoadingBody(),
                     ]),
@@ -202,6 +215,18 @@ class _HomeScreenState extends State<HomeScreen> {
         onSelectTab: (idx) {
           setState(() => _selectedNavIdx = idx);
           if (idx == 0) return;
+          if (idx == 1) {
+            context.go('/laporan');
+            return;
+          }
+          if (idx == 3) {
+            context.go('/diagnosis');
+            return;
+          }
+          if (idx == 4) {
+            context.go('/profil');
+            return;
+          }
           final name = BussnNavTab.values[idx].label;
           _showSnack('Menu $name akan diisi pada tahap berikutnya.');
         },
@@ -211,9 +236,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Beranda Keadaan Isi: meteran skor (count-up saat dibuka), disclaimer, omzet, streak, pintasan, 3 masalah teratas.
-  List<Widget> _buildFilledBody() {
+  List<Widget> _buildFilledBody(BussnAppState appState) {
+    final diag = appState.diagnosis;
+    final todayTxCount = appState.transactions
+        .where((t) => t.isIncome && t.isToday && t.tag != 'pribadi')
+        .length;
+
     return [
-      // Kartu Skor Utama di area atas/header (menghitung naik 0 -> 72 saat Beranda dibuka)
+      // Kartu Skor Utama di area atas/header (menghitung naik saat Beranda dibuka)
       BussnStaggeredEnter(
         index: 0,
         replayKey: _scoreReplayKey,
@@ -236,7 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       constraints.maxWidth < 275 || textScale > 1.22;
 
                   final gauge = ScoreGauge(
-                    score: BussnDummy.homeScore,
+                    score: diag.score,
                     size: stackVertical ? 142 : 122,
                     strokeWidth: stackVertical ? 12 : 11,
                     replayKey: _scoreReplayKey,
@@ -255,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: BussnSpacing.xs),
                       Text(
-                        BussnDummy.homeScoreSummary,
+                        diag.scoreSummary,
                         style: BussnTypography.body14.copyWith(
                           color: BussnColors.textMuted,
                         ),
@@ -285,14 +315,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
               const SizedBox(height: BussnSpacing.md),
-              ConfidenceBadge(sample: BussnDummy.confidenceSamples[1]),
+              ConfidenceBadge(sample: diag.confidence),
               const SizedBox(height: BussnSpacing.md),
               BussnButton(
                 label: 'Cek Detail Kesiapan',
                 trailingIcon: Icons.arrow_forward_rounded,
-                onPressed: () => _showSnack(
-                  'Layar Diagnosis lengkap hadir di tahap berikutnya.',
-                ),
+                onPressed: () => context.go('/diagnosis'),
               ),
             ],
           ),
@@ -306,7 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       const SizedBox(height: BussnSpacing.lg),
 
-      // Omzet Hari Ini + Streak Catat
+      // Omzet Hari Ini (live dari transaksi) + Streak Catat
       BussnStaggeredEnter(
         index: 1,
         replayKey: _scoreReplayKey,
@@ -318,16 +346,16 @@ class _HomeScreenState extends State<HomeScreen> {
             final omzetCard = _HomeMetricCard(
               icon: Icons.payments_outlined,
               label: 'Omzet hari ini',
-              value: BussnDummy.homeTodayRevenue,
-              caption: BussnDummy.homeTodayRevenueNote,
+              value: formatRupiah(appState.todaySalesTotal),
+              caption: '$todayTxCount catatan masuk hari ini',
               captionPositive: true,
             );
 
             final streakCard = _HomeMetricCard(
               icon: Icons.local_fire_department_outlined,
               label: 'Streak catat',
-              value: BussnDummy.homeStreakDays,
-              caption: BussnDummy.homeStreakNote,
+              value: diag.streakLabel,
+              caption: diag.streakNote,
               captionPositive: false,
             );
 
@@ -390,25 +418,32 @@ class _HomeScreenState extends State<HomeScreen> {
         style: BussnTypography.caption12.copyWith(fontSize: 13),
       ),
       const SizedBox(height: BussnSpacing.md),
-      for (int i = 0; i < BussnDummy.homeTopProblems.length; i++) ...[
+      for (int i = 0; i < diag.problems.length; i++) ...[
         BussnStaggeredEnter(
           index: 3 + i,
           replayKey: _scoreReplayKey,
           child: ProblemCard(
-            problem: BussnDummy.homeTopProblems[i],
-            onConvertToAction: () => _showSnack(
-              '"${BussnDummy.homeTopProblems[i].title}" masuk ke daftar langkahmu.',
-            ),
+            problem: diag.problems[i],
+            onConvertToAction: () async {
+              final prob = diag.problems[i];
+              await ref
+                  .read(bussnAppProvider.notifier)
+                  .addActionFromProblem(prob);
+              if (!mounted) return;
+              _showSnack('"${prob.title}" ditambahkan ke Action Plan.');
+              context.push('/action-plan');
+            },
           ),
         ),
-        if (i < BussnDummy.homeTopProblems.length - 1)
+        if (i < diag.problems.length - 1)
           const SizedBox(height: BussnSpacing.md),
       ],
     ];
   }
 
   /// Beranda Versi Hari Pertama (Kosong) mengacu pada 201637.png & PRD 6.5.
-  List<Widget> _buildDayOneBody() {
+  List<Widget> _buildDayOneBody(BussnAppState appState) {
+    final completedSteps = appState.preferences.completedDayOneSteps;
     return [
       // Kartu Hero persis gaya 201637.png + Diagnosis Awal sementara
       BussnStaggeredEnter(
@@ -527,16 +562,9 @@ class _HomeScreenState extends State<HomeScreen> {
             for (int i = 0; i < BussnDummy.dayOneChecklist.length; i++) ...[
               _DayOneChecklistTile(
                 item: BussnDummy.dayOneChecklist[i],
-                done: _completedDayOneSteps.contains(i),
-                onTap: () {
-                  setState(() {
-                    if (_completedDayOneSteps.contains(i)) {
-                      _completedDayOneSteps.remove(i);
-                    } else {
-                      _completedDayOneSteps.add(i);
-                    }
-                  });
-                },
+                done: completedSteps.contains(i),
+                onTap: () =>
+                    ref.read(bussnAppProvider.notifier).toggleDayOneStep(i),
               ),
               const SizedBox(height: BussnSpacing.sm),
             ],

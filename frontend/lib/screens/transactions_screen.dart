@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -8,11 +10,12 @@ import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/money_field.dart';
 
-/// Layar Daftar Transaksi (TASK_3.md langkah 5):
-/// filter jenis & tag, geser ke kiri untuk hapus (+ urungkan), mode Tag Massal (PRD B2-05),
-/// dan keadaan kosong memakai EmptyState Task 1.
-class TransactionsScreen extends StatefulWidget {
+/// Layar Daftar Transaksi terhubung ke TransactionRepository via Riverpod:
+/// filter jenis & tag, ketuk untuk ubah/hapus transaksi, geser ke kiri untuk hapus (+ urungkan),
+/// mode Tag Massal (persisten lokal), dan keadaan kosong memakai EmptyState Task 1.
+class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({
     super.key,
     this.initialBulkMode = false,
@@ -21,11 +24,10 @@ class TransactionsScreen extends StatefulWidget {
   final bool initialBulkMode;
 
   @override
-  State<TransactionsScreen> createState() => _TransactionsScreenState();
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
-class _TransactionsScreenState extends State<TransactionsScreen> {
-  late List<TransactionListSample> _items;
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   String _activeFilter = 'Semua';
   bool _bulkMode = false;
   bool _previewEmpty = false;
@@ -44,10 +46,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   @override
   void initState() {
     super.initState();
-    _items = List<TransactionListSample>.from(BussnDummyData3B.transactions);
     _bulkMode = widget.initialBulkMode;
     if (_bulkMode) {
-      for (final item in _items) {
+      final items = ref.read(bussnAppProvider).transactions;
+      for (final item in items) {
         if (item.tag == 'belum_ditag') _selectedIds.add(item.id);
       }
     }
@@ -72,12 +74,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     super.dispose();
   }
 
-  int get _untaggedCount =>
-      _items.where((e) => e.tag == 'belum_ditag').length;
-
-  List<TransactionListSample> get _filteredItems {
+  List<AppTransaction> _filterItems(List<AppTransaction> items) {
     if (_previewEmpty) return const [];
-    return _items.where((item) {
+    return items.where((item) {
       switch (_activeFilter) {
         case 'Penjualan':
           return item.isIncome;
@@ -132,61 +131,268 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       );
   }
 
-  void _deleteItem(TransactionListSample item) {
-    final removedIdx = _items.indexWhere((e) => e.id == item.id);
-    if (removedIdx < 0) return;
-    setState(() {
-      _items.removeAt(removedIdx);
-      _selectedIds.remove(item.id);
-    });
+  Future<void> _deleteItem(AppTransaction item, int originalIndex) async {
+    setState(() => _selectedIds.remove(item.id));
+    await ref.read(bussnAppProvider.notifier).deleteTransaction(item.id);
+    if (!mounted) return;
     _showSnack(
       '"${item.title}" dihapus dari daftar.',
       onUndo: () {
-        if (!mounted) return;
-        setState(() {
-          _items.insert(removedIdx.clamp(0, _items.length), item);
-        });
+        ref
+            .read(bussnAppProvider.notifier)
+            .restoreTransaction(item, originalIndex);
       },
     );
   }
 
-  void _applyBulkTag(String targetTag, String label) {
+  Future<void> _applyBulkTag(String targetTag, String label) async {
     if (_selectedIds.isEmpty) return;
     BussnMotion.lightHaptic();
-    final changedCount = _selectedIds.length;
+    final ids = Set<String>.from(_selectedIds);
+    final changedCount =
+        await ref.read(bussnAppProvider.notifier).bulkUpdateTag(ids, targetTag);
+    if (!mounted) return;
     setState(() {
-      _items = _items.map((item) {
-        if (_selectedIds.contains(item.id)) {
-          return item.copyWith(tag: targetTag);
-        }
-        return item;
-      }).toList();
       _selectedIds.clear();
       _bulkMode = false;
     });
     _showSnack('$changedCount transaksi ditandai sebagai $label.');
   }
 
-  void _selectAllUntagged() {
+  void _selectAllUntagged(List<AppTransaction> items) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() {
       _bulkMode = true;
       _selectedIds
         ..clear()
         ..addAll(
-          _items.where((e) => e.tag == 'belum_ditag').map((e) => e.id),
+          items.where((e) => e.tag == 'belum_ditag').map((e) => e.id),
         );
     });
   }
 
+  Future<void> _openEditTransactionSheet(
+    AppTransaction item,
+    int originalIndex,
+  ) async {
+    final titleCtrl = TextEditingController(text: item.title);
+    final amountCtrl = TextEditingController(
+      text: formatRupiah(item.amount, withPrefix: false),
+    );
+    String selectedTag = item.tag;
+    String? errorMsg;
+
+    await showBussnSheet<void>(
+      context: context,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: BussnColors.bgWarm,
+                  borderRadius: BussnRadius.sheetTop,
+                ),
+                padding: const EdgeInsets.fromLTRB(
+                  BussnSpacing.page,
+                  BussnSpacing.md,
+                  BussnSpacing.page,
+                  BussnSpacing.xl,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: BussnColors.borderStrong,
+                            borderRadius: BussnRadius.pillAll,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: BussnSpacing.lg),
+                      Text('Ubah Transaksi', style: BussnTypography.h3_20),
+                      const SizedBox(height: BussnSpacing.xs),
+                      Text(
+                        '${item.sourceLabel} • ${item.dateText}',
+                        style: BussnTypography.caption12,
+                      ),
+                      const SizedBox(height: BussnSpacing.md),
+                      Text('Keterangan', style: BussnTypography.body14Medium),
+                      const SizedBox(height: BussnSpacing.xs),
+                      TextFormField(
+                        controller: titleCtrl,
+                        style: BussnTypography.body14Medium,
+                        decoration: const InputDecoration(
+                          hintText: 'Contoh: Belanja susu & gula',
+                        ),
+                      ),
+                      const SizedBox(height: BussnSpacing.md),
+                      MoneyField(
+                        label: 'Nominal transaksi',
+                        controller: amountCtrl,
+                      ),
+                      const SizedBox(height: BussnSpacing.md),
+                      Text('Tag transaksi', style: BussnTypography.body14Medium),
+                      const SizedBox(height: BussnSpacing.xs),
+                      Wrap(
+                        spacing: BussnSpacing.sm,
+                        runSpacing: BussnSpacing.xs,
+                        children: [
+                          TagChip(
+                            tag: TransactionTag.usaha,
+                            selected: selectedTag == 'usaha',
+                            onTap: () =>
+                                setSheetState(() => selectedTag = 'usaha'),
+                          ),
+                          TagChip(
+                            tag: TransactionTag.pribadi,
+                            selected: selectedTag == 'pribadi',
+                            onTap: () =>
+                                setSheetState(() => selectedTag = 'pribadi'),
+                          ),
+                          TagChip(
+                            tag: TransactionTag.belumDitag,
+                            selected: selectedTag == 'belum_ditag',
+                            onTap: () => setSheetState(
+                              () => selectedTag = 'belum_ditag',
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (errorMsg != null) ...[
+                        const SizedBox(height: BussnSpacing.sm),
+                        Text(
+                          errorMsg!,
+                          style: BussnTypography.caption12.copyWith(
+                            color: BussnColors.scoreRedText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: BussnSpacing.lg),
+                      BussnButton(
+                        label: 'Simpan Perubahan',
+                        leadingIcon: Icons.check_rounded,
+                        onPressed: () async {
+                          final cleanTitle = titleCtrl.text.trim();
+                          final parsedAmount = parseRupiah(amountCtrl.text);
+                          if (cleanTitle.isEmpty) {
+                            setSheetState(
+                              () => errorMsg = 'Isi keterangan transaksi dulu ya.',
+                            );
+                            return;
+                          }
+                          if (parsedAmount <= 0) {
+                            setSheetState(
+                              () => errorMsg = 'Nominal harus lebih dari Rp0.',
+                            );
+                            return;
+                          }
+                          final updated = item.copyWith(
+                            title: cleanTitle,
+                            amount: parsedAmount,
+                            tag: selectedTag,
+                          );
+                          await ref
+                              .read(bussnAppProvider.notifier)
+                              .updateTransaction(updated);
+                          if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
+                          if (mounted) {
+                            _showSnack('"${updated.title}" diperbarui.');
+                          }
+                        },
+                      ),
+                      const SizedBox(height: BussnSpacing.sm),
+                      BussnButton(
+                        label: 'Hapus Transaksi',
+                        variant: BussnButtonVariant.secondaryDark,
+                        leadingIcon: Icons.delete_outline_rounded,
+                        onPressed: () async {
+                          Navigator.of(sheetCtx).pop();
+                          await _deleteItem(item, originalIndex);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    titleCtrl.dispose();
+    amountCtrl.dispose();
+  }
+
+  void _openCatatSheet() {
+    showCatatPreviewSheet(
+      context,
+      onPickOption: (opt) {
+        if (!mounted) return;
+        switch (opt) {
+          case 'Foto Struk Belanja':
+            context.push('/catat/scan');
+          case 'Penjualan Cepat':
+            context.push('/catat/penjualan');
+          case 'Pengeluaran Manual':
+            context.push('/catat/pengeluaran');
+          case 'Rekap Harian':
+            context.push('/catat/rekap');
+          case 'Impor Mutasi CSV':
+            context.push('/catat/csv');
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final visible = _filteredItems;
+    final items = ref.watch(bussnAppProvider.select((s) => s.transactions));
+    final visible = _filterItems(items);
+    final untaggedCount = items.where((e) => e.tag == 'belum_ditag').length;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_bulkMode ? 'Tag Massal (${_selectedIds.length})' : 'Daftar Transaksi'),
+        leading: BussnPressable(
+          onTap: () =>
+              context.canPop() ? context.pop() : context.go('/beranda'),
+          semanticLabel: 'Kembali',
+          child: const SizedBox(
+            width: BussnSpacing.touchMin,
+            height: BussnSpacing.touchMin,
+            child: Icon(
+              Icons.arrow_back_rounded,
+              color: BussnColors.textPrimary,
+            ),
+          ),
+        ),
+        title: Text(
+          _bulkMode ? 'Tag Massal (${_selectedIds.length})' : 'Daftar Transaksi',
+        ),
         actions: [
+          BussnPressable(
+            onTap: _openCatatSheet,
+            semanticLabel: 'Tambah transaksi baru',
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: BussnSpacing.sm),
+              child: Center(
+                child: Icon(
+                  Icons.add_circle_outline_rounded,
+                  color: BussnColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
           BussnPressable(
             onTap: () => context.push('/catat/csv'),
             semanticLabel: 'Buka impor mutasi CSV',
@@ -228,7 +434,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       BussnChip(
                         label: _bulkMode
                             ? 'Selesai pilih'
-                            : 'Tag massal ($_untaggedCount belum ditag)',
+                            : 'Tag massal ($untaggedCount belum ditag)',
                         icon: Icons.checklist_rounded,
                         selected: _bulkMode,
                         onTap: () {
@@ -239,11 +445,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           });
                         },
                       ),
-                      if (_bulkMode && _untaggedCount > 0)
+                      if (_bulkMode && untaggedCount > 0)
                         BussnChip(
                           label: 'Pilih semua belum ditag',
                           icon: Icons.select_all_rounded,
-                          onTap: _selectAllUntagged,
+                          onTap: () => _selectAllUntagged(items),
                         ),
                       BussnChip(
                         label: _previewEmpty ? 'Tampilkan isi' : 'Cek kosong',
@@ -274,7 +480,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
             ),
 
-            // Petunjuk singkat geser hapus
+            // Petunjuk singkat geser hapus & ketuk ubah
             if (visible.isNotEmpty && !_bulkMode)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -293,7 +499,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     const SizedBox(width: BussnSpacing.xs),
                     Expanded(
                       child: Text(
-                        'Geser kartu ke kiri untuk menghapus catatan.',
+                        'Ketuk untuk ubah, atau geser ke kiri untuk menghapus.',
                         style: BussnTypography.caption12,
                       ),
                     ),
@@ -308,7 +514,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       padding: const EdgeInsets.all(BussnSpacing.page),
                       child: EmptyState(
                         title: 'Belum ada transaksi di sini',
-                        message: _previewEmpty || _items.isEmpty
+                        message: _previewEmpty || items.isEmpty
                             ? 'Catatan pemasukan dan pengeluaranmu akan muncul rapi begitu kamu mulai mencatat.'
                             : 'Tidak ada transaksi untuk filter "$_activeFilter".',
                         actionLabel: _previewEmpty
@@ -318,24 +524,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           if (_previewEmpty) {
                             setState(() => _previewEmpty = false);
                           } else {
-                            showCatatPreviewSheet(
-                              context,
-                              onPickOption: (opt) {
-                                if (!mounted) return;
-                                switch (opt) {
-                                  case 'Foto Struk Belanja':
-                                    context.push('/catat/scan');
-                                  case 'Penjualan Cepat':
-                                    context.push('/catat/penjualan');
-                                  case 'Pengeluaran Manual':
-                                    context.push('/catat/pengeluaran');
-                                  case 'Rekap Harian':
-                                    context.push('/catat/rekap');
-                                  case 'Impor Mutasi CSV':
-                                    context.push('/catat/csv');
-                                }
-                              },
-                            );
+                            _openCatatSheet();
                           }
                         },
                       ),
@@ -352,6 +541,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           const SizedBox(height: BussnSpacing.sm + 2),
                       itemBuilder: (context, index) {
                         final item = visible[index];
+                        final origIndex =
+                            items.indexWhere((e) => e.id == item.id);
                         final selected = _selectedIds.contains(item.id);
                         final card = BussnStaggeredEnter(
                           index: index,
@@ -370,8 +561,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                   }
                                 });
                               } else {
-                                _showSnack(
-                                  '${item.title} (${item.amountText}) • ${item.sourceLabel}',
+                                _openEditTransactionSheet(
+                                  item,
+                                  origIndex < 0 ? 0 : origIndex,
                                 );
                               }
                             },
@@ -383,7 +575,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         return Dismissible(
                           key: ValueKey('tx_dismiss_${item.id}'),
                           direction: DismissDirection.endToStart,
-                          onDismissed: (_) => _deleteItem(item),
+                          onDismissed: (_) =>
+                              _deleteItem(item, origIndex < 0 ? 0 : origIndex),
                           background: Container(
                             alignment: Alignment.centerRight,
                             padding: const EdgeInsets.symmetric(
@@ -430,32 +623,27 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   color: BussnColors.bg,
                   border: Border(top: BorderSide(color: BussnColors.border)),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: BussnButton(
-                            label: 'Tandai Usaha',
-                            leadingIcon: Icons.storefront_rounded,
-                            onPressed: _selectedIds.isEmpty
-                                ? null
-                                : () => _applyBulkTag('usaha', 'Usaha'),
-                          ),
-                        ),
-                        const SizedBox(width: BussnSpacing.md),
-                        Expanded(
-                          child: BussnButton(
-                            label: 'Tandai Pribadi',
-                            variant: BussnButtonVariant.secondaryDark,
-                            leadingIcon: Icons.person_outline_rounded,
-                            onPressed: _selectedIds.isEmpty
-                                ? null
-                                : () => _applyBulkTag('pribadi', 'Pribadi'),
-                          ),
-                        ),
-                      ],
+                    Expanded(
+                      child: BussnButton(
+                        label: 'Tandai Usaha',
+                        leadingIcon: Icons.storefront_rounded,
+                        onPressed: _selectedIds.isEmpty
+                            ? null
+                            : () => _applyBulkTag('usaha', 'Usaha'),
+                      ),
+                    ),
+                    const SizedBox(width: BussnSpacing.md),
+                    Expanded(
+                      child: BussnButton(
+                        label: 'Tandai Pribadi',
+                        variant: BussnButtonVariant.secondaryDark,
+                        leadingIcon: Icons.person_outline_rounded,
+                        onPressed: _selectedIds.isEmpty
+                            ? null
+                            : () => _applyBulkTag('pribadi', 'Pribadi'),
+                      ),
                     ),
                   ],
                 ),
@@ -476,7 +664,7 @@ class _TransactionTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final TransactionListSample item;
+  final AppTransaction item;
   final TransactionTag tag;
   final bool bulkMode;
   final bool selected;

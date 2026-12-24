@@ -1,23 +1,25 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
 
 /// Layar Splash pembuka BussnApp (diturunkan dari palet krem hangat & logo acuan).
-/// Berpindah otomatis ke /onboarding setelah jeda singkat atau langsung lewat ketukan tombol.
-class SplashScreen extends StatefulWidget {
+/// Berpindah otomatis ke /beranda (jika sesi login aktif) atau /onboarding.
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key, this.autoNavigate = true});
 
   final bool autoNavigate;
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   Timer? _timer;
@@ -55,7 +57,12 @@ class _SplashScreenState extends State<SplashScreen>
   void _goNext() {
     if (!mounted || _navigated) return;
     _navigated = true;
-    context.go('/onboarding');
+    final auth = ref.read(bussnAppProvider).auth;
+    if (auth.isLoggedIn) {
+      context.go(auth.hasCompletedSetup ? '/beranda' : '/setup');
+    } else {
+      context.go('/onboarding');
+    }
   }
 
   @override

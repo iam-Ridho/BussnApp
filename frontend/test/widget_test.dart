@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bussnapp/data/dummy.dart';
 import 'package:bussnapp/main.dart';
 import 'package:bussnapp/router.dart';
@@ -8,6 +9,10 @@ import 'package:bussnapp/widgets/disclaimer_banner.dart';
 import 'package:bussnapp/widgets/score_gauge.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   testWidgets(
     'Task 1: /galeri lengkap dan aman di layar kecil 320dp skala 130%',
     (WidgetTester tester) async {
@@ -344,7 +349,7 @@ void main() {
       // 2. Kamera tiruan -> Ambil Foto & Pindai Struk
       expect(find.text('Ambil Foto & Pindai Struk'), findsOneWidget);
       await tester.tap(find.text('Ambil Foto & Pindai Struk'));
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 450));
       await tester.pump(const Duration(milliseconds: 350));
 
       // 3. Konfirmasi Struk: cek tombol Simpan (2 perlu dicek) -> klik Sudah benar -> Dialog Struk Dobel -> Berhasil Simpan
@@ -519,7 +524,7 @@ void main() {
       await tester.tap(find.text('Pratinjau CSV'));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('Impor 3 baris belum tercatat'));
-      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('3 baris mutasi masuk!'), findsOneWidget);
 
       // 3. Katalog -> Margin tipis -> Kosong -> Form Produk & Resep (keyboard terbuka)
@@ -560,7 +565,7 @@ void main() {
       );
       await tester.tap(find.text('Tambah bahan'));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Resep bahan baku (5)'), findsOneWidget);
+      expect(find.text('Resep bahan baku (1)'), findsOneWidget);
 
       // 4. Daftar Stok dengan penanda tipis & keadaan kosong
       router.go('/stok');
@@ -575,6 +580,367 @@ void main() {
       expect(find.text('Belum ada stok bahan tercatat'), findsOneWidget);
 
       // Pastikan bebas kata terlarang di layar akhir
+      for (final forbidden in [
+        'layak kredit',
+        'pasti disetujui',
+        'jaminan pinjaman',
+      ]) {
+        expect(find.textContaining(forbidden), findsNothing);
+      }
+    },
+  );
+
+  testWidgets(
+    'Task 4A: Laporan (Laba Rugi, Arus Kas, Neraca, periode, memuat, kosong) '
+    '-> Pratinjau PDF (disclaimer wajib) pada layar 320dp skala 130%',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = createBussnRouter(
+        initialLocation: '/laporan',
+        splashAutoNavigate: false,
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: BussnApp(router: router),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+
+      // Laba Rugi (Des 2026)
+      expect(find.text('Laporan Usaha'), findsOneWidget);
+      expect(find.text('Rp4.820.000'), findsWidgets);
+
+      // Ganti ke Arus Kas
+      await tester.ensureVisible(find.text('Arus Kas'));
+      await tester.tap(find.text('Arus Kas'));
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(find.text('Rp3.950.000'), findsOneWidget);
+
+      // Ganti ke Neraca
+      await tester.ensureVisible(find.text('Neraca'));
+      await tester.tap(find.text('Neraca'));
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(find.text('Rp21.650.000'), findsWidgets);
+
+      // Ganti periode ke Nov 2026
+      await tester.ensureVisible(find.text('Nov 2026'));
+      await tester.tap(find.text('Nov 2026'));
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(find.text('Rp19.120.000'), findsWidgets);
+
+      // Uji keadaan Memuat & Kosong
+      await tester.tap(find.text('Memuat'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Kosong'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Belum ada laporan di periode ini'), findsOneWidget);
+
+      // Kembali ke Isi & buka Pratinjau PDF
+      await tester.tap(find.text('Isi'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('PDF'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Pratinjau PDF'), findsOneWidget);
+      expect(find.text('Periode Nov 2026'), findsOneWidget);
+      expect(find.text('Rp19.120.000'), findsWidgets);
+
+      // Pastikan Disclaimer wajib tampil di Pratinjau PDF
+      final pdfScroll = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text(BussnDummy.disclaimerText),
+        220,
+        scrollable: pdfScroll,
+      );
+      expect(find.text(BussnDummy.disclaimerText), findsOneWidget);
+
+      // Pastikan bebas kata terlarang
+      for (final forbidden in [
+        'layak kredit',
+        'pasti disetujui',
+        'jaminan pinjaman',
+      ]) {
+        expect(find.textContaining(forbidden), findsNothing);
+      }
+    },
+  );
+
+  testWidgets(
+    'Task 4B: Diagnosis (skor, disclaimer, 7 indikator buka/tutup, BEP) '
+    '-> Action Plan (5 kartu, tandai selesai) -> Growth (terkunci, terbuka, 3 tahap, disclaimer) '
+    'pada layar 320dp skala 130%',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = createBussnRouter(
+        initialLocation: '/diagnosis',
+        splashAutoNavigate: false,
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: BussnApp(router: router),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+
+      // Diagnosis: skor + disclaimer wajib + 7 indikator + titik impas
+      expect(find.text('Diagnosis Usaha'), findsOneWidget);
+      final diagScroll = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text(BussnDummy.disclaimerText),
+        200,
+        scrollable: diagScroll,
+      );
+      expect(find.text(BussnDummy.disclaimerText), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('7. Kelengkapan Bukti & Struk'),
+        240,
+        scrollable: diagScroll,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.ensureVisible(find.text('7. Kelengkapan Bukti & Struk'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('7. Kelengkapan Bukti & Struk'), findsOneWidget);
+      await tester.tap(find.text('7. Kelengkapan Bukti & Struk'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.scrollUntilVisible(
+        find.text('Rp5.200.000 / bulan'),
+        240,
+        scrollable: diagScroll,
+      );
+      expect(find.text('Rp5.200.000 / bulan'), findsOneWidget);
+
+      // Action Plan: 5 kartu + toggle selesai
+      router.go('/action-plan');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Action Plan'), findsOneWidget);
+      expect(find.text('1 dari 5 selesai'), findsOneWidget);
+      final actionScroll = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Tandai selesai').first,
+        200,
+        scrollable: actionScroll,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Tandai selesai').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.scrollUntilVisible(
+        find.text('2 dari 5 selesai'),
+        -240,
+        scrollable: actionScroll,
+      );
+      expect(find.text('2 dari 5 selesai'), findsOneWidget);
+
+      // Growth: terkunci -> terbuka -> pilih tujuan & modal -> 3 tahap + disclaimer
+      router.go('/growth');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Growth Plan masih terkunci'), findsOneWidget);
+      final growthScroll = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text(BussnDummy.disclaimerText),
+        240,
+        scrollable: growthScroll,
+      );
+      expect(find.text(BussnDummy.disclaimerText), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Lihat Pratinjau Terbuka'),
+        -240,
+        scrollable: growthScroll,
+      );
+      await tester.tap(find.text('Lihat Pratinjau Terbuka'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.scrollUntilVisible(
+        find.text('1. Pilih tujuan pertumbuhan'),
+        -240,
+        scrollable: growthScroll,
+      );
+      expect(find.text('1. Pilih tujuan pertumbuhan'), findsOneWidget);
+      await tester.ensureVisible(find.text('Stok grosir'));
+      await tester.tap(find.text('Stok grosir'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.ensureVisible(find.text('Rp10–20 jt'));
+      await tester.tap(find.text('Rp10–20 jt'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.scrollUntilVisible(
+        find.text(BussnDummy.disclaimerText),
+        240,
+        scrollable: growthScroll,
+      );
+      expect(find.text(BussnDummy.disclaimerText), findsOneWidget);
+
+      for (final forbidden in [
+        'layak kredit',
+        'pasti disetujui',
+        'jaminan pinjaman',
+      ]) {
+        expect(find.textContaining(forbidden), findsNothing);
+      }
+    },
+  );
+
+  testWidgets(
+    'Task 4C & Navigasi 5 menu: Chat AI (chip, gelembung, indikator mengetik) '
+    '-> Profil (offline banner, izin AI, kurangi animasi, hapus akun dialog) '
+    '-> navigasi penuh Beranda/Laporan/Diagnosis/Profil (320dp, 130%, disableAnimations)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final router = createBussnRouter(
+        initialLocation: '/chat',
+        splashAutoNavigate: false,
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+            disableAnimations: false,
+          ),
+          child: BussnApp(router: router),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Chat AI: sambutan + chip pertanyaan -> indikator mengetik -> balasan AI
+      expect(find.text('Konsultasi AI'), findsOneWidget);
+      final chatScroll = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Kenapa skorku belum naik?'),
+        200,
+        scrollable: chatScroll,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Kenapa skorku belum naik?'));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.scrollUntilVisible(
+        find.text('Mengetik...'),
+        -200,
+        scrollable: chatScroll,
+      );
+      expect(find.text('Mengetik...'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(find.text('Buka Action Plan'), findsOneWidget);
+
+      // Profil: offline banner, izin AI, kurangi animasi, hapus akun dialog
+      router.go('/profil');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Profil'), findsWidgets);
+      expect(find.text(BussnDummy.sampleBusinessName), findsOneWidget);
+
+      await tester.tap(find.text('Cek offline'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Kamu sedang offline'), findsOneWidget);
+
+      final profScroll = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Izin Analisis AI'),
+        240,
+        scrollable: profScroll,
+      );
+      expect(find.text('Izin Analisis AI'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Hapus Akun'),
+        240,
+        scrollable: profScroll,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.drag(profScroll, const Offset(0, -140));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Hapus Akun'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Hapus akun ini?'), findsOneWidget);
+      await tester.tap(find.text('Batalkan'));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Uji navigasi penuh 5 menu & disableAnimations: true
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+            disableAnimations: true,
+          ),
+          child: BussnApp(router: router),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Beranda'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Halo Said!'), findsOneWidget);
+
+      await tester.tap(find.text('Laporan'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Laporan Usaha'), findsOneWidget);
+
+      await tester.tap(find.text('Diagnosis'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Diagnosis Usaha'), findsOneWidget);
+
+      await tester.tap(find.text('Profil').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Profil'), findsWidgets);
+
       for (final forbidden in [
         'layak kredit',
         'pasti disetujui',

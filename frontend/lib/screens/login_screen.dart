@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -12,8 +14,8 @@ import '../widgets/error_banner_card.dart';
 enum LoginViewState { normal, galat, terkunci }
 
 /// Layar Masuk (Login) mengikuti 3 keadaan pada Screenshot 2026-12-23 195143.png:
-/// Normal, Galat, dan Akun Terkunci Sementara.
-class LoginScreen extends StatefulWidget {
+/// Normal, Galat, dan Akun Terkunci Sementara. Terhubung ke AuthProfileRepository via Riverpod.
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({
     super.key,
     this.initialState = LoginViewState.normal,
@@ -22,14 +24,16 @@ class LoginScreen extends StatefulWidget {
   final LoginViewState initialState;
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   late LoginViewState _viewState;
   late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
   bool _obscurePassword = true;
+  bool _submitting = false;
+  String? _errorDetail;
 
   @override
   void initState() {
@@ -46,22 +50,34 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _onSubmit() {
-    if (_viewState == LoginViewState.terkunci) return;
+  Future<void> _onSubmit() async {
+    if (_viewState == LoginViewState.terkunci || _submitting) return;
 
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
+    setState(() {
+      _submitting = true;
+      _errorDetail = null;
+    });
 
-    if (email.isEmpty || !email.contains('@') || password.length < 8) {
-      setState(() => _viewState = LoginViewState.galat);
+    final result = await ref.read(bussnAppProvider.notifier).login(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    if (!result.success) {
+      setState(() {
+        _viewState =
+            result.locked ? LoginViewState.terkunci : LoginViewState.galat;
+        _errorDetail =
+            result.errorMessage ?? 'Email atau kata sandi tidak sesuai';
+      });
       return;
     }
 
-    if (_viewState == LoginViewState.galat) {
-      setState(() => _viewState = LoginViewState.normal);
-    }
-
-    context.go('/setup');
+    setState(() => _viewState = LoginViewState.normal);
+    context.go(result.needsSetup ? '/setup' : '/beranda');
   }
 
   @override
@@ -259,7 +275,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const SizedBox(width: BussnSpacing.xs),
                                   Expanded(
                                     child: Text(
-                                      'Email atau kata sandi tidak sesuai',
+                                      _errorDetail ??
+                                          'Email atau kata sandi tidak sesuai',
                                       style: BussnTypography.body14Medium
                                           .copyWith(
                                             color: BussnColors.scoreRedText,
@@ -279,7 +296,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   : isError
                                       ? 'Coba masuk lagi'
                                       : 'Masuk',
-                              onPressed: isLocked ? null : _onSubmit,
+                              isLoading: _submitting,
+                              onPressed:
+                                  (isLocked || _submitting) ? null : _onSubmit,
                             ),
 
                             const SizedBox(height: BussnSpacing.md),
@@ -401,7 +420,9 @@ class AuthFloralHeader extends StatelessWidget {
                   children: [
                     if (showBack) ...[
                       BussnPressable(
-                        onTap: () => context.pop(),
+                        onTap: () => context.canPop()
+                            ? context.pop()
+                            : context.go('/login'),
                         semanticLabel: 'Kembali',
                         child: const SizedBox(
                           width: BussnSpacing.touchMin,

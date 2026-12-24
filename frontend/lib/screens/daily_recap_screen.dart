@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
+import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
@@ -9,16 +12,15 @@ import '../widgets/bussn_chip.dart';
 import '../widgets/money_field.dart';
 import '../widgets/receipt_card.dart';
 
-/// Layar Rekap Harian (PRD B2-02) untuk mencatat total omzet saat toko sedang ramai.
-/// Angka pratinjau anti-ganda bersifat statis dari BussnDummy (tanpa perhitungan bisnis).
-class DailyRecapScreen extends StatefulWidget {
+/// Layar Rekap Harian (PRD B2-02) terhubung ke TransactionRepository via Riverpod.
+class DailyRecapScreen extends ConsumerStatefulWidget {
   const DailyRecapScreen({super.key});
 
   @override
-  State<DailyRecapScreen> createState() => _DailyRecapScreenState();
+  ConsumerState<DailyRecapScreen> createState() => _DailyRecapScreenState();
 }
 
-class _DailyRecapScreenState extends State<DailyRecapScreen> {
+class _DailyRecapScreenState extends ConsumerState<DailyRecapScreen> {
   final TextEditingController _totalCtrl =
       TextEditingController(text: BussnDummy.recapDefaultInput);
   final TextEditingController _noteCtrl =
@@ -29,6 +31,7 @@ class _DailyRecapScreenState extends State<DailyRecapScreen> {
   String? _error;
   bool _saved = false;
   int _saveReplayKey = 0;
+  int _savedAddedAmount = 0;
 
   @override
   void dispose() {
@@ -37,22 +40,32 @@ class _DailyRecapScreenState extends State<DailyRecapScreen> {
     super.dispose();
   }
 
-  void _saveRecap() {
-    final cleaned = _totalCtrl.text.replaceAll('.', '').trim();
-    if (cleaned.isEmpty || cleaned == '0') {
+  Future<void> _saveRecap() async {
+    final entered = parseRupiah(_totalCtrl.text);
+    if (entered <= 0) {
       setState(() => _error = 'Masukkan total penjualan harian lebih dari Rp0.');
       return;
     }
     BussnMotion.lightHaptic();
+
+    final tx = await ref.read(bussnAppProvider.notifier).saveDailyRecap(
+          enteredTotal: entered,
+          dayLabel: BussnDummy.quickDateChoices[_selectedDayIdx],
+          channel: _selectedChannel,
+          note: _noteCtrl.text,
+        );
+    if (!mounted) return;
+
     setState(() {
       _error = null;
+      _savedAddedAmount = tx.amount;
       _saved = true;
       _saveReplayKey++;
     });
   }
 
   ReceiptSample get _savedReceipt {
-    final entered = 'Rp${_totalCtrl.text.trim()}';
+    final entered = formatRupiah(parseRupiah(_totalCtrl.text));
     return ReceiptSample(
       storeName: BussnDummy.dailyRecapSavedSample.storeName,
       dateTimeText: BussnDummy.quickDateChoices[_selectedDayIdx],
@@ -60,10 +73,10 @@ class _DailyRecapScreenState extends State<DailyRecapScreen> {
       categoryTag: 'Usaha',
       items: [
         ReceiptLine('Total omzet harian', '1x', entered),
-        const ReceiptLine(
-          'Selisih tambahan (contoh anti ganda)',
+        ReceiptLine(
+          'Selisih ditambahkan (anti ganda)',
           '1x',
-          BussnDummy.recapDifferencePreviewText,
+          '+${formatRupiah(_savedAddedAmount)}',
         ),
       ],
       totalText: entered,
@@ -161,68 +174,75 @@ class _DailyRecapScreenState extends State<DailyRecapScreen> {
                         errorText: _error,
                         helperText:
                             'Rekap hanya menambah selisih positif dari penjualan yang sudah dicatat hari ini.',
-                        onChanged: (_) {
-                          if (_error != null) setState(() => _error = null);
-                        },
+                        onChanged: (_) => setState(() => _error = null),
                       ),
                       const SizedBox(height: BussnSpacing.md),
 
-                      // Kartu info anti-hitung-ganda (angka statis tiruan dari dummy)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(BussnSpacing.md),
-                        decoration: BoxDecoration(
-                          color: BussnColors.surface,
-                          borderRadius: BussnRadius.inputAll,
-                          border: Border.all(color: BussnColors.border),
-                        ),
-                        child: Column(
-                          children: [
-                            Row(
+                      // Kartu info anti-hitung-ganda (terhubung ke omzet hari ini di state demo)
+                      Builder(
+                        builder: (context) {
+                          final recorded = ref.watch(
+                            bussnAppProvider.select((s) => s.todaySalesTotal),
+                          );
+                          final entered = parseRupiah(_totalCtrl.text);
+                          final diff = entered > recorded ? entered - recorded : 0;
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(BussnSpacing.md),
+                            decoration: BoxDecoration(
+                              color: BussnColors.surface,
+                              borderRadius: BussnRadius.inputAll,
+                              border: Border.all(color: BussnColors.border),
+                            ),
+                            child: Column(
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    'Sudah tercatat hari ini',
-                                    style: BussnTypography.caption12,
-                                  ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Sudah tercatat hari ini',
+                                        style: BussnTypography.caption12,
+                                      ),
+                                    ),
+                                    Text(
+                                      formatRupiah(recorded),
+                                      style: BussnTypography.tabular(
+                                        BussnTypography.body14Medium,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  BussnDummy.recapExistingSalesText,
-                                  style: BussnTypography.tabular(
-                                    BussnTypography.body14Medium,
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: BussnSpacing.sm,
                                   ),
+                                  child: Divider(),
+                                ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Selisih ditambahkan',
+                                        style: BussnTypography.caption12.copyWith(
+                                          color: BussnColors.scoreGreenText,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '+${formatRupiah(diff)}',
+                                      style: BussnTypography.tabular(
+                                        BussnTypography.body14Medium.copyWith(
+                                          color: BussnColors.scoreGreenText,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(
-                                vertical: BussnSpacing.sm,
-                              ),
-                              child: Divider(),
-                            ),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Contoh selisih ditambahkan',
-                                    style: BussnTypography.caption12.copyWith(
-                                      color: BussnColors.scoreGreenText,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  BussnDummy.recapDifferencePreviewText,
-                                  style: BussnTypography.tabular(
-                                    BussnTypography.body14Medium.copyWith(
-                                      color: BussnColors.scoreGreenText,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
 
                       const SizedBox(height: BussnSpacing.lg),
