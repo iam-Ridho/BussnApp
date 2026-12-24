@@ -425,6 +425,22 @@ class BussnAppController extends Notifier<BussnAppState> {
     await refreshAll();
   }
 
+  Future<CapitalProjectionResult> previewCapitalProjection({
+    required String goalId,
+    required int minInvestRp,
+    required int maxInvestRp,
+    required int workingCapitalMonths,
+    bool isMarginThinOrDeclining = false,
+  }) {
+    return ref.read(diagnosisRepositoryProvider).previewCapitalProjection(
+          goalId: goalId,
+          minInvestRp: minInvestRp,
+          maxInvestRp: maxInvestRp,
+          workingCapitalMonths: workingCapitalMonths,
+          isMarginThinOrDeclining: isMarginThinOrDeclining,
+        );
+  }
+
   // --- Chat AI ---
 
   Future<void> sendChatMessage(String prompt) async {
