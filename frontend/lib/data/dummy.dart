@@ -1628,7 +1628,7 @@ abstract final class BussnDummyData4C {
     actionRoute: '/diagnosis',
   );
 
-  static const String profileHandle = '@warungkopisenja';
+  static const String profileHandle = '@kedaiminumansaid';
   static const String profileBusinessType = 'Makanan & Minuman';
   static const String profileDuration = '1–2 Tahun';
   static const String profileMonthlyRevenue = 'Rp10–20 jt / bulan';

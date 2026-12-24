@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
+import 'celebration_burst.dart';
 
 /// Kartu bertepi sobekan struk (khusus struk dan ringkasan transaksi).
 /// Warna kertas krem hangat #FFFDF7 dengan border #E4D8BE diturunkan dari palet gambar acuan.
@@ -278,10 +279,6 @@ class _SaveSuccessReceiptBannerState extends State<SaveSuccessReceiptBanner>
   @override
   Widget build(BuildContext context) {
     final reduced = BussnMotion.isReduced(context);
-    final checkProgress = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
-    );
     final slideProgress = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.25, 1.0, curve: Curves.easeOutCubic),
@@ -302,26 +299,17 @@ class _SaveSuccessReceiptBannerState extends State<SaveSuccessReceiptBanner>
           ),
           child: Row(
             children: [
-              SizedBox(
-                width: 28,
-                height: 28,
-                child: AnimatedBuilder(
-                  animation: checkProgress,
-                  builder: (context, _) {
-                    return CustomPaint(
-                      painter: _DrawnCheckPainter(
-                        progress: reduced ? 1.0 : checkProgress.value,
-                      ),
-                    );
-                  },
-                ),
+              CelebrationBurst(
+                size: 42,
+                replayKey: widget.replayKey,
               ),
-              const SizedBox(width: BussnSpacing.md),
+              const SizedBox(width: BussnSpacing.sm),
               Expanded(
                 child: Text(
                   'Struk tersimpan rapi ke catatan usahamu',
                   style: BussnTypography.body14Medium.copyWith(
                     color: BussnColors.scoreGreenText,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -349,60 +337,6 @@ class _SaveSuccessReceiptBannerState extends State<SaveSuccessReceiptBanner>
       ],
     );
   }
-}
-
-class _DrawnCheckPainter extends CustomPainter {
-  const _DrawnCheckPainter({required this.progress});
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()..color = BussnColors.scoreGreen,
-    );
-
-    if (progress <= 0) return;
-
-    final p1 = Offset(size.width * 0.27, size.height * 0.52);
-    final p2 = Offset(size.width * 0.44, size.height * 0.68);
-    final p3 = Offset(size.width * 0.74, size.height * 0.34);
-
-    final path = Path()..moveTo(p1.dx, p1.dy);
-    if (progress < 0.45) {
-      final t = progress / 0.45;
-      path.lineTo(
-        p1.dx + (p2.dx - p1.dx) * t,
-        p1.dy + (p2.dy - p1.dy) * t,
-      );
-    } else {
-      final t = (progress - 0.45) / 0.55;
-      path
-        ..lineTo(p2.dx, p2.dy)
-        ..lineTo(
-          p2.dx + (p3.dx - p2.dx) * t,
-          p2.dy + (p3.dy - p2.dy) * t,
-        );
-    }
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = BussnColors.textOnDark
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _DrawnCheckPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
 
 class _DashedDivider extends StatelessWidget {

@@ -8,11 +8,16 @@ import '../widgets/bussn_background.dart';
 import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
 import '../widgets/bussn_skeleton.dart';
+import '../widgets/bussn_sunburst.dart';
+import '../widgets/celebration_burst.dart';
 import '../widgets/confidence_badge.dart';
+import '../widgets/demo_mode_bar.dart';
 import '../widgets/disclaimer_banner.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_banner_card.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/indicator_bar.dart';
 import '../widgets/money_field.dart';
 import '../widgets/problem_card.dart';
@@ -532,6 +537,114 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     subtitle:
                         'Skala 12 / 14 / 16 / 20 / 24 / 32 / 48 dengan angka tabular.',
                     child: _TokenShowcaseCard(),
+                  ),
+
+                  const SizedBox(height: BussnSpacing.xl),
+
+                  // 10. Komponen Poles Task 6 (Keycap, Sunburst, HairlineGroup, Celebration, Ilustrasi)
+                  _GallerySection(
+                    title: '10. Poles Visual Task 6 (Buku Kas Emas)',
+                    subtitle:
+                        'Keycap 3D, SunburstGlow, HairlineGroup, CelebrationBurst, DemoModeBar, & aset 3D clay/flat.',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            const SizedBox(
+                              width: 72,
+                              height: 72,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  SunburstGlow(
+                                    size: 72,
+                                    active: true,
+                                    animateOnMount: true,
+                                  ),
+                                  Icon(
+                                    Icons.home_rounded,
+                                    size: 28,
+                                    color: BussnColors.textPrimary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            CelebrationBurst(
+                              size: 64,
+                              replayKey: _replayKey,
+                            ),
+                            const BussnIllustration(
+                              art: BussnArt.store,
+                              size: 56,
+                              contactShadow: true,
+                            ),
+                            const BussnIllustration(
+                              art: BussnArt.robot,
+                              size: 56,
+                              contactShadow: true,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: BussnSpacing.md),
+                        DemoModeBar(
+                          label: 'Simulasi',
+                          options: const ['A', 'B', 'C'],
+                          selectedIndex: _replayKey % 3,
+                          onSelect: (_) => setState(() => _replayKey++),
+                        ),
+                        const SizedBox(height: BussnSpacing.md),
+                        const HairlineGroup(
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.all(BussnSpacing.md),
+                              child: Row(
+                                children: [
+                                  BussnIllustration(
+                                    art: BussnArt.aspectKeuangan,
+                                    size: 36,
+                                  ),
+                                  SizedBox(width: BussnSpacing.md),
+                                  Expanded(
+                                    child: Text(
+                                      'HairlineGroup baris 1',
+                                      style: BussnTypography.body14Medium,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Rp120.000',
+                                    style: BussnTypography.body14Medium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.all(BussnSpacing.md),
+                              child: Row(
+                                children: [
+                                  BussnIllustration(
+                                    art: BussnArt.aspectPertumbuhan,
+                                    size: 36,
+                                  ),
+                                  SizedBox(width: BussnSpacing.md),
+                                  Expanded(
+                                    child: Text(
+                                      'HairlineGroup baris 2',
+                                      style: BussnTypography.body14Medium,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Rp85.000',
+                                    style: BussnTypography.body14Medium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ]),
               ),

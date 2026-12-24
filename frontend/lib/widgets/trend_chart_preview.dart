@@ -4,8 +4,8 @@ import '../data/dummy.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 
-/// Pratinjau grafik batang fl_chart dengan gerak "tumbuh dari sumbu" selama 500 ms
-/// sesuai tabel gerak di 01_ATURAN_DESAIN.md.
+/// Grafik garis tren halus beranimasi kiri-ke-kanan (550 ms) dengan area gradasi emas
+/// transparan dan titik terakhir yang menonjol.
 class TrendChartPreview extends StatefulWidget {
   const TrendChartPreview({
     super.key,
@@ -71,13 +71,16 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
 
   @override
   Widget build(BuildContext context) {
+    final count = widget.bars.length;
+    final maxX = count > 1 ? (count - 1).toDouble() : 1.0;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(BussnSpacing.lg),
       decoration: BoxDecoration(
-        color: BussnColors.surfaceCard,
+        color: BussnColors.surface,
         borderRadius: BussnRadius.cardAll,
-        border: Border.all(color: BussnColors.border),
+        boxShadow: BussnShadows.soft,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,38 +93,73 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                   style: BussnTypography.title16,
                 ),
               ),
-              Text(
-                widget.unitLabel,
-                style: BussnTypography.tabular(BussnTypography.caption12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BussnSpacing.sm,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: BussnColors.bgWarm,
+                  borderRadius: BussnRadius.pillAll,
+                ),
+                child: Text(
+                  widget.unitLabel,
+                  style: BussnTypography.tabular(BussnTypography.caption12),
+                ),
               ),
             ],
           ),
           const SizedBox(height: BussnSpacing.lg),
           SizedBox(
-            height: 150,
+            height: 158,
             child: AnimatedBuilder(
               animation: _controller,
               builder: (context, _) {
                 final t = BussnMotion.isReduced(context)
                     ? 1.0
                     : BussnMotion.chartCurve.transform(_controller.value);
-                return BarChart(
+                final revealX = (t * maxX).clamp(0.0, maxX);
+
+                final spots = <FlSpot>[];
+                for (int i = 0; i < count; i++) {
+                  final x = i.toDouble();
+                  if (x <= revealX) {
+                    spots.add(FlSpot(x, widget.bars[i].value));
+                  } else if (i > 0) {
+                    final prevX = (i - 1).toDouble();
+                    final prevY = widget.bars[i - 1].value;
+                    final nextY = widget.bars[i].value;
+                    final frac = ((revealX - prevX) / (x - prevX)).clamp(0.0, 1.0);
+                    if (frac > 0) {
+                      spots.add(FlSpot(revealX, prevY + (nextY - prevY) * frac));
+                    }
+                    break;
+                  }
+                }
+                if (spots.isEmpty && count > 0) {
+                  spots.add(FlSpot(0, widget.bars.first.value));
+                }
+
+                return LineChart(
                   duration: Duration.zero,
-                  BarChartData(
-                    maxY: widget.maxY,
+                  LineChartData(
+                    minX: 0,
+                    maxX: maxX,
                     minY: 0,
+                    maxY: widget.maxY,
+                    clipData: const FlClipData.none(),
                     gridData: FlGridData(
                       show: true,
                       drawVerticalLine: false,
                       horizontalInterval: widget.maxY / 4,
                       getDrawingHorizontalLine: (_) => const FlLine(
-                        color: BussnColors.border,
+                        color: BussnColors.hairline,
                         strokeWidth: 1,
                         dashArray: [4, 4],
                       ),
                     ),
                     borderData: FlBorderData(show: false),
-                    barTouchData: BarTouchData(enabled: false),
+                    lineTouchData: const LineTouchData(enabled: false),
                     titlesData: FlTitlesData(
                       topTitles: const AxisTitles(
                         sideTitles: SideTitles(showTitles: false),
@@ -135,19 +173,27 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                       bottomTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
+                          interval: 1,
                           reservedSize: 28,
                           getTitlesWidget: (value, meta) {
-                            final idx = value.toInt();
-                            if (idx < 0 || idx >= widget.bars.length) {
+                            final idx = value.round();
+                            if ((value - idx).abs() > 0.01 ||
+                                idx < 0 ||
+                                idx >= count) {
                               return const SizedBox.shrink();
                             }
+                            final isLast = idx == count - 1;
                             return Padding(
-                              padding: const EdgeInsets.only(top: 6),
+                              padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                 widget.bars[idx].day,
                                 style: BussnTypography.caption12.copyWith(
-                                  color: BussnColors.textPrimary,
-                                  fontWeight: FontWeight.w600,
+                                  color: isLast
+                                      ? BussnColors.textPrimary
+                                      : BussnColors.textMuted,
+                                  fontWeight: isLast
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
                                 ),
                               ),
                             );
@@ -155,28 +201,47 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                         ),
                       ),
                     ),
-                    barGroups: [
-                      for (int i = 0; i < widget.bars.length; i++)
-                        BarChartGroupData(
-                          x: i,
-                          barRods: [
-                            BarChartRodData(
-                              toY: widget.bars[i].value * t,
-                              width: 18,
-                              color: i == 5
-                                  ? BussnColors.amberCard
-                                  : BussnColors.primary,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(8),
-                              ),
-                              backDrawRodData: BackgroundBarChartRodData(
-                                show: true,
-                                toY: widget.maxY,
-                                color: BussnColors.track,
-                              ),
-                            ),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: spots,
+                        isCurved: true,
+                        curveSmoothness: 0.32,
+                        barWidth: 3.5,
+                        isStrokeCapRound: true,
+                        gradient: const LinearGradient(
+                          colors: [
+                            BussnColors.primaryPressed,
+                            BussnColors.primary,
+                            BussnColors.amberCard,
                           ],
                         ),
+                        dotData: FlDotData(
+                          show: true,
+                          checkToShowDot: (spot, barData) {
+                            return spot == barData.spots.last;
+                          },
+                          getDotPainter: (spot, percent, barData, index) {
+                            return FlDotCirclePainter(
+                              radius: 6,
+                              color: BussnColors.amberCard,
+                              strokeWidth: 3,
+                              strokeColor: BussnColors.surface,
+                            );
+                          },
+                        ),
+                        belowBarData: BarAreaData(
+                          show: true,
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              BussnColors.primary.withValues(alpha: 0.32),
+                              BussnColors.primarySoft.withValues(alpha: 0.08),
+                              BussnColors.primarySoft.withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 );

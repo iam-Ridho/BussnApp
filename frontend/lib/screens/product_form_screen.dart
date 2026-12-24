@@ -9,9 +9,12 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/money_field.dart';
+import 'catalog_screen.dart' show productInitials;
 
-/// Form tambah/ubah/hapus produk dan resep bahan baku terhubung ke CatalogStockRepository via Riverpod.
+/// Form produk & resep dengan header monogram (penerima Hero dari Katalog),
+/// strip pratinjau margin live di atas, dan daftar resep dalam HairlineGroup.
 class ProductFormScreen extends ConsumerStatefulWidget {
   const ProductFormScreen({super.key, this.productId});
 
@@ -170,6 +173,23 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   @override
   Widget build(BuildContext context) {
     final preview = _buildPreviewModel();
+    final monogramTile = Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: BussnColors.primarySoft,
+        borderRadius: BussnRadius.tileAll,
+        boxShadow: BussnShadows.keycap(BussnColors.pastelLip, pressed: true),
+      ),
+      child: Center(
+        child: Text(
+          productInitials(
+            _nameCtrl.text.trim().isEmpty ? 'Produk Baru' : _nameCtrl.text,
+          ),
+          style: BussnTypography.h3_20.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ),
+    );
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -177,6 +197,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         title: const Text('Form Produk & Resep'),
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topLeft,
         child: Column(
           children: [
             Expanded(
@@ -185,38 +206,90 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
                   BussnSpacing.page,
-                  BussnSpacing.lg,
+                  BussnSpacing.md,
                   BussnSpacing.page,
                   BussnSpacing.xl,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Info dasar produk
+                    // Header monogram (Hero jika ubah produk) + strip pratinjau margin live
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(BussnSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: BussnColors.surface,
+                        borderRadius: BussnRadius.cardAll,
+                        boxShadow: BussnShadows.soft,
+                      ),
+                      child: Row(
+                        children: [
+                          if (widget.productId != null)
+                            Hero(
+                              tag: 'product-${widget.productId}',
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: monogramTile,
+                              ),
+                            )
+                          else
+                            monogramTile,
+                          const SizedBox(width: BussnSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _nameCtrl.text.trim().isEmpty
+                                      ? 'Produk baru'
+                                      : _nameCtrl.text.trim(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: BussnTypography.title16.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  preview.hasRecipe && preview.sellPrice > 0
+                                      ? 'HPP ${preview.hppText} • Margin ${preview.marginPercentText}'
+                                      : 'Isi harga jual & resep untuk estimasi margin',
+                                  style: BussnTypography.tabular(
+                                    BussnTypography.caption12.copyWith(
+                                      color: preview.hasRecipe &&
+                                              preview.sellPrice > 0
+                                          ? BussnColors.scoreGreenText
+                                          : BussnColors.textMuted,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: BussnSpacing.lg),
+
+                    // Info dasar produk dikelompokkan dalam kartu lembut
                     Container(
                       padding: const EdgeInsets.all(BussnSpacing.lg),
                       decoration: BoxDecoration(
                         color: BussnColors.surfaceCard,
                         borderRadius: BussnRadius.cardAll,
-                        border: Border.all(color: BussnColors.border),
-                        boxShadow: BussnShadows.card,
+                        boxShadow: BussnShadows.soft,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Nama produk',
-                            style: BussnTypography.body14Medium,
-                          ),
+                          Text('Nama produk', style: BussnTypography.body14Medium),
                           const SizedBox(height: BussnSpacing.sm),
                           TextFormField(
                             controller: _nameCtrl,
                             style: BussnTypography.body14Medium,
-                            onChanged: (_) {
-                              if (_nameError != null) {
-                                setState(() => _nameError = null);
-                              }
-                            },
+                            onChanged: (_) => setState(() => _nameError = null),
                             decoration: InputDecoration(
                               hintText: 'Contoh: Es Kopi Susu Gula Aren',
                               errorText: _nameError,
@@ -262,7 +335,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
                     const SizedBox(height: BussnSpacing.xl),
 
-                    // Resep bahan baku per porsi
                     SizedBox(
                       width: double.infinity,
                       child: Wrap(
@@ -284,7 +356,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: BussnSpacing.xs),
+                    const SizedBox(height: 2),
                     Text(
                       'Isi takaran bahan per 1 porsi agar HPP dan pengurangan stok otomatis.',
                       style: BussnTypography.caption12,
@@ -308,81 +380,81 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                         ),
                       )
                     else
-                      for (int i = 0; i < _ingredients.length; i++) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: BussnSpacing.md,
-                            vertical: BussnSpacing.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            color: BussnColors.surface,
-                            borderRadius: BussnRadius.inputAll,
-                            border: Border.all(color: BussnColors.border),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: BussnColors.primarySoft,
-                                  borderRadius: BussnRadius.chipAll,
-                                ),
-                                child: const Icon(
-                                  Icons.kitchen_rounded,
-                                  size: 18,
-                                  color: BussnColors.textPrimary,
-                                ),
+                      HairlineGroup(
+                        children: [
+                          for (int i = 0; i < _ingredients.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: BussnSpacing.md,
+                                vertical: BussnSpacing.sm,
                               ),
-                              const SizedBox(width: BussnSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _ingredients[i].name,
-                                      style: BussnTypography.body14Medium,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: BussnColors.primarySoft,
+                                      borderRadius: BussnRadius.chipAll,
                                     ),
-                                    Text(
-                                      'Takaran: ${_ingredients[i].qty} ${_ingredients[i].unit}',
-                                      style: BussnTypography.tabular(
-                                        BussnTypography.caption12,
+                                    child: const Icon(
+                                      Icons.kitchen_rounded,
+                                      size: 18,
+                                      color: BussnColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: BussnSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _ingredients[i].name,
+                                          style: BussnTypography.body14Medium,
+                                        ),
+                                        Text(
+                                          'Takaran: ${_ingredients[i].qty} ${_ingredients[i].unit}',
+                                          style: BussnTypography.tabular(
+                                            BussnTypography.caption12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  BussnPressable(
+                                    onTap: () =>
+                                        setState(() => _ingredients.removeAt(i)),
+                                    semanticLabel:
+                                        'Hapus bahan ${_ingredients[i].name}',
+                                    child: const SizedBox(
+                                      width: BussnSpacing.touchMin,
+                                      height: BussnSpacing.touchMin,
+                                      child: Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: BussnColors.scoreRedText,
+                                        size: 20,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              BussnPressable(
-                                onTap: () =>
-                                    setState(() => _ingredients.removeAt(i)),
-                                semanticLabel:
-                                    'Hapus bahan ${_ingredients[i].name}',
-                                child: const SizedBox(
-                                  width: BussnSpacing.touchMin,
-                                  height: BussnSpacing.touchMin,
-                                  child: Icon(
-                                    Icons.delete_outline_rounded,
-                                    color: BussnColors.scoreRedText,
-                                    size: 20,
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: BussnSpacing.sm),
-                      ],
+                            ),
+                        ],
+                      ),
 
                     const SizedBox(height: BussnSpacing.lg),
 
-                    // Kartu estimasi HPP & Margin live (DEMO: diganti server)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(BussnSpacing.lg),
                       decoration: BoxDecoration(
                         color: BussnColors.primarySoft,
                         borderRadius: BussnRadius.tileAll,
-                        border: Border.all(color: BussnColors.primaryPressed),
+                        boxShadow: BussnShadows.keycap(
+                          BussnColors.pastelLip,
+                          pressed: true,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,7 +496,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ),
               decoration: const BoxDecoration(
                 color: BussnColors.bg,
-                border: Border(top: BorderSide(color: BussnColors.border)),
+                border: Border(top: BorderSide(color: BussnColors.hairline)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

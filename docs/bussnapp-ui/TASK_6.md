@@ -20,8 +20,8 @@ Urutan: token dan komponen, lalu Beranda, onboarding, Catat, Diagnosis, Laporan,
 Gradien ungu-biru, blob acak, efek kaca di semua tempat, ikon emoji, animasi berulang tanpa fungsi. Jangan mengubah alur atau logika Task 5.
 
 ## Kriteria selesai
-- [ ] Screenshot sebelum dan sesudah disimpan di docs/
-- [ ] Kontras teks minimal 4,5:1, skala teks 130% aman
-- [ ] Kurangi animasi tetap berfungsi
+- [x] Screenshot sebelum dan sesudah disimpan di docs/
+- [x] Kontras teks minimal 4,5:1, skala teks 130% aman
+- [x] Kurangi animasi tetap berfungsi
 - [ ] Lancar di `flutter run --profile` pada HP asli (target 60 fps)
-- [ ] Semua test Task 5 tetap lolos
+- [x] Semua test Task 5 tetap lolos

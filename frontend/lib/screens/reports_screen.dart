@@ -8,16 +8,20 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
-import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
 import '../widgets/bussn_skeleton.dart';
+import '../widgets/demo_mode_bar.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/trend_chart_preview.dart';
 
 enum ReportTabType { labaRugi, arusKas, neraca }
 
 enum ReportViewState { isi, memuat, kosong }
 
-/// Layar Laporan Keuangan terhubung ke ReportRepository via Riverpod.
+/// Layar Laporan Keuangan: segmented control indikator emas geser (Laba Rugi/Arus Kas/Neraca),
+/// periode pil ringkas 1 baris Wrap, DemoModeBar ramping (hemat >=50% ruang atas),
+/// hero 32 sp w800 + art, grafik garis animasi, dan buku besar dalam HairlineGroup.
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
@@ -75,6 +79,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   Widget build(BuildContext context) {
     final periods = ref.watch(bussnAppProvider.select((s) => s.reports));
     final period = _activePeriod(periods);
+    final viewIdx = switch (_viewState) {
+      ReportViewState.isi => 0,
+      ReportViewState.memuat => 1,
+      ReportViewState.kosong => 2,
+    };
 
     return Scaffold(
       extendBody: true,
@@ -87,20 +96,33 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: BussnSpacing.md),
               child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.picture_as_pdf_outlined,
-                      size: 20,
-                      color: BussnColors.textPrimary,
-                    ),
-                    const SizedBox(width: BussnSpacing.xs),
-                    Text(
-                      'PDF',
-                      style: BussnTypography.body14Medium,
-                    ),
-                  ],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BussnSpacing.sm + 2,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: BussnColors.primarySoft,
+                    borderRadius: BussnRadius.pillAll,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.picture_as_pdf_outlined,
+                        size: 16,
+                        color: BussnColors.textPrimary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'PDF',
+                        style: BussnTypography.caption12.copyWith(
+                          color: BussnColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -108,84 +130,52 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         ],
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topLeft,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             BussnSpacing.page,
-            BussnSpacing.md,
+            BussnSpacing.sm,
             BussnSpacing.page,
             118,
           ),
           children: [
-            // Pengalih 3 tab laporan: Laba Rugi, Arus Kas, Neraca
-            Wrap(
-              spacing: BussnSpacing.xs + 2,
-              runSpacing: BussnSpacing.xs,
-              children: [
-                BussnChip(
-                  label: 'Laba Rugi',
-                  icon: Icons.trending_up_rounded,
-                  selected: _tab == ReportTabType.labaRugi,
-                  onTap: () => _selectTab(ReportTabType.labaRugi),
-                ),
-                BussnChip(
-                  label: 'Arus Kas',
-                  icon: Icons.account_balance_wallet_outlined,
-                  selected: _tab == ReportTabType.arusKas,
-                  onTap: () => _selectTab(ReportTabType.arusKas),
-                ),
-                BussnChip(
-                  label: 'Neraca',
-                  icon: Icons.balance_rounded,
-                  selected: _tab == ReportTabType.neraca,
-                  onTap: () => _selectTab(ReportTabType.neraca),
-                ),
-              ],
+            // 1. Segmented control indikator emas geser (Laba Rugi | Arus Kas | Neraca)
+            _SlidingReportTabs(
+              activeTab: _tab,
+              onSelect: _selectTab,
             ),
-            const SizedBox(height: BussnSpacing.md),
+            const SizedBox(height: BussnSpacing.sm + 2),
 
-            // Pemilih periode + pengalih pratinjau keadaan (Isi / Memuat / Kosong)
-            Text('Periode laporan', style: BussnTypography.caption12),
-            const SizedBox(height: BussnSpacing.xs),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (int i = 0; i < periods.length; i++) ...[
-                    BussnChip(
-                      label: periods[i].label,
-                      selected: _periodIndex == i,
-                      onTap: () => _selectPeriod(i),
-                    ),
-                    const SizedBox(width: BussnSpacing.xs + 2),
-                  ],
-                ],
-              ),
+            // 2. Periode pil ringkas 1 baris Wrap (tanpa horizontal ScrollView tambahan)
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (int i = 0; i < periods.length; i++)
+                  _CompactPeriodPill(
+                    label: periods[i].label,
+                    selected: _periodIndex == i,
+                    onTap: () => _selectPeriod(i),
+                  ),
+              ],
             ),
             const SizedBox(height: BussnSpacing.sm),
-            Wrap(
-              spacing: BussnSpacing.xs + 2,
-              runSpacing: BussnSpacing.xs,
-              children: [
-                BussnChip(
-                  label: 'Isi',
-                  selected: _viewState == ReportViewState.isi,
-                  onTap: () => setState(() => _viewState = ReportViewState.isi),
-                ),
-                BussnChip(
-                  label: 'Memuat',
-                  selected: _viewState == ReportViewState.memuat,
-                  onTap: () =>
-                      setState(() => _viewState = ReportViewState.memuat),
-                ),
-                BussnChip(
-                  label: 'Kosong',
-                  selected: _viewState == ReportViewState.kosong,
-                  onTap: () =>
-                      setState(() => _viewState = ReportViewState.kosong),
-                ),
-              ],
+
+            // 3. Bar mode ramping (Isi | Memuat | Kosong)
+            DemoModeBar(
+              label: 'Mode',
+              options: const ['Isi', 'Memuat', 'Kosong'],
+              selectedIndex: viewIdx,
+              onSelect: (idx) {
+                const states = [
+                  ReportViewState.isi,
+                  ReportViewState.memuat,
+                  ReportViewState.kosong,
+                ];
+                setState(() => _viewState = states[idx]);
+              },
             ),
-            const SizedBox(height: BussnSpacing.lg),
+            const SizedBox(height: BussnSpacing.md + 2),
 
             if (_viewState == ReportViewState.memuat) ...[
               const BussnSkeletonCard(),
@@ -193,6 +183,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               const BussnSkeletonCard(),
             ] else if (_viewState == ReportViewState.kosong) ...[
               EmptyState(
+                art: BussnArt.chartUp,
                 title: 'Belum ada laporan di periode ini',
                 message:
                     'Catat penjualan atau foto struk belanja terlebih dahulu agar ringkasan Laba Rugi, Arus Kas, dan Neraca otomatis tersusun.',
@@ -229,7 +220,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       String heroLabel,
       String heroValue,
       String heroCaption,
-      IconData heroIcon,
+      BussnArt heroArt,
       String sectionTitle,
       List<ReportLineSample> lines,
     ) = switch (_tab) {
@@ -237,7 +228,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         'Laba Bersih (${period.dateRange})',
         period.netProfitText,
         period.netProfitDelta,
-        Icons.trending_up_rounded,
+        BussnArt.chartUp,
         'Rincian Laba Rugi',
         period.profitLossLines,
       ),
@@ -245,7 +236,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         'Arus Kas Bersih (${period.dateRange})',
         period.netCashText,
         period.netCashDelta,
-        Icons.account_balance_wallet_outlined,
+        BussnArt.coin,
         'Rincian Arus Kas',
         period.cashFlowLines,
       ),
@@ -253,76 +244,76 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         'Total Aset Usaha (${period.dateRange})',
         period.totalAssetsText,
         period.balanceCheckText,
-        Icons.balance_rounded,
+        BussnArt.ledgerBook,
         'Rincian Neraca',
         period.balanceSheetLines,
       ),
     };
 
     return [
-      // Kartu sorotan amber organik — kontras tinggi #1F2430 di atas #FFAF2A (8,44:1)
+      // 1 OrganicAmberCard sorotan utama: angka 32 sp w800 + art 3D + pil delta
       BussnStaggeredEnter(
         index: 0,
         replayKey: _chartReplayKey,
         child: OrganicAmberCard(
           padding: const EdgeInsets.all(BussnSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: BussnColors.surface,
-                      borderRadius: BussnRadius.chipAll,
-                    ),
-                    child: Icon(
-                      heroIcon,
-                      size: 20,
-                      color: BussnColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: BussnSpacing.sm),
-                  Expanded(
-                    child: Text(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
                       heroLabel,
-                      style: BussnTypography.body14Medium.copyWith(
-                        color: BussnColors.textPrimary,
+                      style: BussnTypography.caption12.copyWith(
+                        color: BussnColors.textPrimary.withValues(alpha: 0.82),
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: BussnSpacing.md),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  heroValue,
-                  style: BussnTypography.tabular(
-                    BussnTypography.h1_32.copyWith(
-                      color: BussnColors.textPrimary,
+                    const SizedBox(height: BussnSpacing.xs),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        heroValue,
+                        style: BussnTypography.tabular(
+                          BussnTypography.h1_32.copyWith(
+                            color: BussnColors.textPrimary,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: BussnSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: BussnSpacing.sm + 2,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: BussnColors.surface.withValues(alpha: 0.88),
+                        borderRadius: BussnRadius.pillAll,
+                      ),
+                      child: Text(
+                        heroCaption,
+                        style: BussnTypography.caption12.copyWith(
+                          color: BussnColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: BussnSpacing.xs),
-              Text(
-                heroCaption,
-                style: BussnTypography.caption12.copyWith(
-                  color: BussnColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              const SizedBox(width: BussnSpacing.md),
+              BussnIllustration(art: heroArt, size: 68),
             ],
           ),
         ),
       ),
       const SizedBox(height: BussnSpacing.lg),
 
-      // Grafik tren beranimasi (fl_chart, 500 ms tumbuh dari sumbu)
+      // Grafik garis tren animasi kiri-ke-kanan
       BussnStaggeredEnter(
         index: 1,
         replayKey: _chartReplayKey,
@@ -336,49 +327,30 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       ),
       const SizedBox(height: BussnSpacing.lg),
 
-      // Tabel rincian laporan di atas kartu krem tenang
+      // Lembar buku besar rincian laporan dalam HairlineGroup bersih
       BussnStaggeredEnter(
         index: 2,
         replayKey: _chartReplayKey,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(BussnSpacing.lg),
-          decoration: BoxDecoration(
-            color: BussnColors.surfaceCard,
-            borderRadius: BussnRadius.cardAll,
-            border: Border.all(color: BussnColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(sectionTitle, style: BussnTypography.title16),
-              const SizedBox(height: BussnSpacing.xs),
-              Text(
-                'Angka contoh statis dari catatan usahamu.',
-                style: BussnTypography.caption12,
-              ),
-              const SizedBox(height: BussnSpacing.md),
-              for (int i = 0; i < lines.length; i++) ...[
-                if (i > 0)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: BussnSpacing.xs + 2,
-                    ),
-                    child: Divider(
-                      color: lines[i].isTotal
-                          ? BussnColors.borderStrong
-                          : BussnColors.border,
-                    ),
-                  ),
-                _ReportLineRow(line: lines[i]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(sectionTitle, style: BussnTypography.title16),
+            const SizedBox(height: 2),
+            Text(
+              'Ringkasan pembukuan otomatis dari catatan usahamu.',
+              style: BussnTypography.caption12,
+            ),
+            const SizedBox(height: BussnSpacing.sm + 2),
+            HairlineGroup(
+              children: [
+                for (final line in lines) _ReportLedgerRow(line: line),
               ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       const SizedBox(height: BussnSpacing.lg),
 
-      // Tombol menuju Pratinjau PDF (lengkap dengan DisclaimerBanner wajib)
       BussnStaggeredEnter(
         index: 3,
         replayKey: _chartReplayKey,
@@ -400,8 +372,154 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   }
 }
 
-class _ReportLineRow extends StatelessWidget {
-  const _ReportLineRow({required this.line});
+/// Segmented control 3 tab laporan dengan indikator emas yang bergeser mulus (`AnimatedAlign`).
+class _SlidingReportTabs extends StatelessWidget {
+  const _SlidingReportTabs({
+    required this.activeTab,
+    required this.onSelect,
+  });
+
+  final ReportTabType activeTab;
+  final ValueChanged<ReportTabType> onSelect;
+
+  static const _tabs = [
+    (ReportTabType.labaRugi, 'Laba Rugi'),
+    (ReportTabType.arusKas, 'Arus Kas'),
+    (ReportTabType.neraca, 'Neraca'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final idx = _tabs.indexWhere((t) => t.$1 == activeTab).clamp(0, 2);
+    final alignX = -1.0 + idx * 1.0;
+    final dur = BussnMotion.duration(context, const Duration(milliseconds: 220));
+
+    return Container(
+      height: 50,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: BussnColors.surfaceNav,
+        borderRadius: BussnRadius.pillAll,
+        border: Border.all(color: BussnColors.border),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            alignment: Alignment(alignX, 0),
+            duration: dur,
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 1 / 3,
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: BussnGradients.goldFace,
+                  borderRadius: BussnRadius.pillAll,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: BussnColors.primaryLip,
+                      offset: Offset(0, 2),
+                      blurRadius: 0,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final item in _tabs)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      BussnMotion.lightHaptic();
+                      onSelect(item.$1);
+                    },
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            item.$2,
+                            maxLines: 1,
+                            style: BussnTypography.caption12.copyWith(
+                              color: activeTab == item.$1
+                                  ? BussnColors.textPrimary
+                                  : BussnColors.textMuted,
+                              fontWeight: activeTab == item.$1
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactPeriodPill extends StatelessWidget {
+  const _CompactPeriodPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        BussnMotion.lightHaptic();
+        onTap();
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 38),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.md,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? BussnColors.darkAction : BussnColors.surface,
+            borderRadius: BussnRadius.pillAll,
+            border: Border.all(
+              color: selected ? BussnColors.darkAction : BussnColors.border,
+            ),
+          ),
+          child: Center(
+            widthFactor: 1.0,
+            child: Text(
+              label,
+              style: BussnTypography.caption12.copyWith(
+                color: selected
+                    ? BussnColors.textOnDark
+                    : BussnColors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Baris buku besar laporan: label kiri + nominal kanan sejajar tabular, baris total beraksen krem.
+class _ReportLedgerRow extends StatelessWidget {
+  const _ReportLedgerRow({required this.line});
 
   final ReportLineSample line;
 
@@ -413,38 +531,42 @@ class _ReportLineRow extends StatelessWidget {
             ? BussnColors.scoreRedText
             : BussnColors.textPrimary;
 
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: line.isTotal ? 4 : 2),
-      child: SizedBox(
-        width: double.infinity,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: BussnSpacing.sm,
-          runSpacing: 2,
-          children: [
-            Text(
+    return Container(
+      color: line.isTotal
+          ? BussnColors.bgWarm.withValues(alpha: 0.72)
+          : Colors.transparent,
+      padding: EdgeInsets.symmetric(
+        horizontal: BussnSpacing.lg,
+        vertical: line.isTotal ? BussnSpacing.md + 2 : BussnSpacing.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Text(
               line.label,
               style: line.isTotal
                   ? BussnTypography.body14Medium.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: BussnColors.textPrimary,
                     )
                   : BussnTypography.body14.copyWith(
                       color: BussnColors.textMuted,
                     ),
             ),
-            Text(
-              line.amountText,
-              style: BussnTypography.tabular(
-                BussnTypography.body14Medium.copyWith(
-                  fontWeight: line.isTotal ? FontWeight.w800 : FontWeight.w600,
-                  color: amountColor,
-                ),
+          ),
+          const SizedBox(width: BussnSpacing.sm),
+          Text(
+            line.amountText,
+            textAlign: TextAlign.end,
+            style: BussnTypography.tabular(
+              BussnTypography.body14Medium.copyWith(
+                fontWeight: line.isTotal ? FontWeight.w800 : FontWeight.w700,
+                color: amountColor,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
-/// Standar gerak BussnApp sesuai 01_ATURAN_DESAIN.md.
+/// Standar gerak BussnApp sesuai 01_ATURAN_DESAIN.md & brainstorming_poles.md.
 /// Seluruh animasi menghormati MediaQuery.disableAnimations dan berjalan di transform/opacity (60 fps).
 abstract final class BussnMotion {
   // Durasi standar dari tabel gerak 01_ATURAN_DESAIN.md
@@ -19,16 +19,18 @@ abstract final class BussnMotion {
   static const Duration sheetDuration = Duration(milliseconds: 300);
   static const Curve sheetCurve = Curves.easeOutBack;
 
-  static const Duration gaugeDuration = Duration(milliseconds: 600);
+  static const Duration gaugeDuration = Duration(milliseconds: 650);
   static const Curve gaugeCurve = Curves.easeOutCubic;
 
-  static const Duration chartDuration = Duration(milliseconds: 500);
+  static const Duration chartDuration = Duration(milliseconds: 550);
   static const Curve chartCurve = Curves.easeOutCubic;
 
-  static const Duration saveSuccessDuration = Duration(milliseconds: 600);
+  static const Duration saveSuccessDuration = Duration(milliseconds: 700);
 
   static const Duration navSlideDuration = Duration(milliseconds: 250);
   static const Curve navSlideCurve = Curves.easeOutCubic;
+
+  static const Duration sunburstDuration = Duration(milliseconds: 320);
 
   /// Cek apakah pengguna mengaktifkan kurangi animasi (sistem atau saklar aplikasi).
   static bool isReduced(BuildContext context) {
@@ -40,12 +42,18 @@ abstract final class BussnMotion {
     return isReduced(context) ? Duration.zero : normal;
   }
 
+  /// Helper durasi animasi satu kali (pop/bounce/sunburst).
+  static Duration oneShot(BuildContext context, [int milliseconds = 280]) {
+    return duration(context, Duration(milliseconds: milliseconds));
+  }
+
   /// Haptik ringan untuk respons tombol ditekan.
   static void lightHaptic() {
     HapticFeedback.lightImpact();
   }
 
-  /// Transisi pindah layar: geser halus dan pudar (250 ms), langsung tampil jika kurangi animasi aktif.
+  /// Transisi pindah layar: pudar + geser vertikal halus 0,02 + skala 0,985→1 (250 ms),
+  /// langsung tampil jika kurangi animasi aktif.
   static CustomTransitionPage<T> buildPage<T>({
     required LocalKey key,
     required Widget child,
@@ -66,10 +74,13 @@ abstract final class BussnMotion {
           opacity: curved,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(0.06, 0),
+              begin: const Offset(0, 0.02),
               end: Offset.zero,
             ).animate(curved),
-            child: child,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
+              child: child,
+            ),
           ),
         );
       },
@@ -96,7 +107,7 @@ class MotionPreferences extends InheritedNotifier<ValueNotifier<bool>> {
   }
 }
 
-/// Wrapper tekan tombol: skala 0,97 + haptik ringan dalam 100 ms.
+/// Wrapper tekan taktil: turun 2 px + skala 0,97 + haptik ringan dalam 100 ms.
 class BussnPressable extends StatefulWidget {
   const BussnPressable({
     super.key,
@@ -105,6 +116,7 @@ class BussnPressable extends StatefulWidget {
     this.enabled = true,
     this.enableHaptic = true,
     this.semanticLabel,
+    this.pressDepth = 2.0,
   });
 
   final Widget child;
@@ -112,6 +124,7 @@ class BussnPressable extends StatefulWidget {
   final bool enabled;
   final bool enableHaptic;
   final String? semanticLabel;
+  final double pressDepth;
 
   @override
   State<BussnPressable> createState() => _BussnPressableState();
@@ -130,7 +143,10 @@ class _BussnPressableState extends State<BussnPressable> {
   Widget build(BuildContext context) {
     final reduced = BussnMotion.isReduced(context);
     final active = widget.enabled && widget.onTap != null;
-    final targetScale = (_pressed && !reduced) ? BussnMotion.pressScale : 1.0;
+    final downNow = _pressed && !reduced;
+    final targetScale = downNow ? BussnMotion.pressScale : 1.0;
+    final targetY = downNow ? widget.pressDepth : 0.0;
+    final dur = BussnMotion.duration(context, BussnMotion.pressDuration);
 
     return Semantics(
       button: active,
@@ -147,11 +163,16 @@ class _BussnPressableState extends State<BussnPressable> {
         onTapUp: active ? (_) => _setPressed(false) : null,
         onTapCancel: active ? () => _setPressed(false) : null,
         onTap: active ? widget.onTap : null,
-        child: AnimatedScale(
-          scale: targetScale,
-          duration: BussnMotion.duration(context, BussnMotion.pressDuration),
+        child: AnimatedContainer(
+          duration: dur,
           curve: Curves.easeOut,
-          child: widget.child,
+          transform: Matrix4.translationValues(0, targetY, 0),
+          child: AnimatedScale(
+            scale: targetScale,
+            duration: dur,
+            curve: Curves.easeOut,
+            child: widget.child,
+          ),
         ),
       ),
     );
@@ -242,7 +263,7 @@ class _BussnStaggeredEnterState extends State<BussnStaggeredEnter>
         )
         .slideY(
           delay: delay,
-          begin: 0.06,
+          begin: 0.05,
           end: 0,
           duration: BussnMotion.cardEnterDuration,
           curve: Curves.easeOutCubic,

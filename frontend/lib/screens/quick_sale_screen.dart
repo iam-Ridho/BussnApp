@@ -11,8 +11,9 @@ import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/receipt_card.dart';
 
-/// Layar Penjualan Cepat dengan keypad besar responsif (skala 0,97 + haptik tiap sentuhan).
-/// Menyimpan penjualan ke TransactionRepository via Riverpod (muncul di Transaksi, Beranda, & Laporan).
+/// Layar Penjualan Cepat: jendela nominal krem besar (48 sp w800),
+/// preset 2×2 tile ringkas (Row+Expanded, tanpa Scrollable baru), keypad keycap krem,
+/// CTA keycap emas. Tetap memakai SingleChildScrollView.
 class QuickSaleScreen extends ConsumerStatefulWidget {
   const QuickSaleScreen({super.key});
 
@@ -127,6 +128,7 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
         title: Text(_saved ? 'Penjualan Tersimpan' : 'Penjualan Cepat'),
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topLeft,
         child: _saved ? _buildSavedView() : _buildKeypadView(),
       ),
     );
@@ -134,6 +136,7 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
 
   Widget _buildKeypadView() {
     final canSave = _digits.isNotEmpty && _digits != '0';
+    final presets = BussnDummy.quickSalePresets;
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -145,14 +148,13 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Layar nominal besar tabular
+          // Jendela nominal krem besar 48 sp w800
           Container(
             padding: const EdgeInsets.all(BussnSpacing.page),
             decoration: BoxDecoration(
               color: BussnColors.surfaceCard,
               borderRadius: BussnRadius.cardAll,
-              border: Border.all(color: BussnColors.border),
-              boxShadow: BussnShadows.card,
+              boxShadow: BussnShadows.soft,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,7 +192,7 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
                 ),
                 const SizedBox(height: BussnSpacing.xs),
                 SizedBox(
-                  height: 54,
+                  height: 58,
                   width: double.infinity,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -224,25 +226,39 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
 
           const SizedBox(height: BussnSpacing.md),
 
-          // Pilihan cepat produk tiruan
-          Text('Pilih cepat menu populer', style: BussnTypography.caption12),
-          const SizedBox(height: BussnSpacing.xs),
-          Wrap(
-            spacing: BussnSpacing.sm,
-            runSpacing: BussnSpacing.xs,
-            children: [
-              for (final preset in BussnDummy.quickSalePresets)
-                BussnChip(
-                  label: '${preset.label} • ${preset.displayText}',
-                  selected: _selectedPresetLabel == preset.label,
-                  onTap: () => _pickPreset(preset),
-                ),
-            ],
+          // 4 preset ringkas 2×2 tile (nama atas, harga bawah — tidak menumpuk 4 baris)
+          Text(
+            'Pilih cepat menu populer',
+            style: BussnTypography.caption12.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
+          const SizedBox(height: BussnSpacing.xs + 2),
+          for (int row = 0; row < (presets.length / 2).ceil(); row++) ...[
+            if (row > 0) const SizedBox(height: BussnSpacing.sm),
+            Row(
+              children: [
+                for (int col = 0; col < 2; col++) ...[
+                  if (col > 0) const SizedBox(width: BussnSpacing.sm),
+                  if (row * 2 + col < presets.length)
+                    Expanded(
+                      child: _PresetCompactTile(
+                        preset: presets[row * 2 + col],
+                        selected:
+                            _selectedPresetLabel == presets[row * 2 + col].label,
+                        onTap: () => _pickPreset(presets[row * 2 + col]),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                ],
+              ],
+            ),
+          ],
 
           const SizedBox(height: BussnSpacing.lg),
 
-          // Keypad besar 4x3 (setiap tombol >= 56 dp, skala 0,97 + haptik tiap tap)
+          // Keypad keycap krem 4×3
           _BigNumericKeypad(
             onKey: _appendKey,
             onBackspace: _backspace,
@@ -299,6 +315,76 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
   }
 }
 
+class _PresetCompactTile extends StatelessWidget {
+  const _PresetCompactTile({
+    required this.preset,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final QuickSalePreset preset;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return BussnPressable(
+      onTap: onTap,
+      semanticLabel: '${preset.label} ${preset.displayText}',
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 3),
+        child: AnimatedContainer(
+          duration: BussnMotion.duration(context, BussnMotion.pressDuration),
+          constraints: const BoxConstraints(minHeight: BussnSpacing.touchMin),
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.md,
+            vertical: BussnSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? BussnColors.primarySoft : BussnColors.surface,
+            borderRadius: BussnRadius.tileAll,
+            border: Border.all(
+              color: selected ? BussnColors.primaryPressed : BussnColors.hairline,
+              width: selected ? 1.5 : 1.0,
+            ),
+            boxShadow: BussnShadows.keycap(
+              selected ? BussnColors.pastelLip : BussnColors.creamLip,
+              pressed: !selected,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                preset.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: BussnTypography.caption12.copyWith(
+                  color: BussnColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                preset.displayText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: BussnTypography.tabular(
+                  BussnTypography.caption12.copyWith(
+                    color: BussnColors.textAccentLink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _BigNumericKeypad extends StatelessWidget {
   const _BigNumericKeypad({
     required this.onKey,
@@ -320,7 +406,7 @@ class _BigNumericKeypad extends StatelessWidget {
     return Column(
       children: [
         for (int r = 0; r < _rows.length; r++) ...[
-          if (r > 0) const SizedBox(height: BussnSpacing.sm + 2),
+          if (r > 0) const SizedBox(height: BussnSpacing.sm),
           Row(
             children: [
               for (int c = 0; c < _rows[r].length; c++) ...[
@@ -361,30 +447,34 @@ class _KeypadTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return BussnPressable(
       onTap: onTap,
+      pressDepth: 3.0,
       semanticLabel: isBackspace ? 'Hapus satu digit' : 'Angka $label',
-      child: Container(
-        height: 58,
-        decoration: BoxDecoration(
-          color: isBackspace ? BussnColors.surfaceInput : BussnColors.surface,
-          borderRadius: BussnRadius.tileAll,
-          border: Border.all(color: BussnColors.border, width: 1.2),
-          boxShadow: BussnShadows.tile,
-        ),
-        child: Center(
-          child: isBackspace
-              ? const Icon(
-                  Icons.backspace_outlined,
-                  size: 24,
-                  color: BussnColors.textPrimary,
-                )
-              : Text(
-                  label,
-                  style: BussnTypography.tabular(
-                    BussnTypography.h3_20.copyWith(
-                      fontWeight: FontWeight.w800,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Container(
+          height: 56,
+          decoration: BoxDecoration(
+            color: isBackspace ? BussnColors.surfaceInput : BussnColors.surface,
+            borderRadius: BussnRadius.tileAll,
+            border: Border.all(color: BussnColors.hairline),
+            boxShadow: BussnShadows.keycap(BussnColors.creamLip),
+          ),
+          child: Center(
+            child: isBackspace
+                ? const Icon(
+                    Icons.backspace_outlined,
+                    size: 24,
+                    color: BussnColors.textPrimary,
+                  )
+                : Text(
+                    label,
+                    style: BussnTypography.tabular(
+                      BussnTypography.h3_20.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                ),
+          ),
         ),
       ),
     );

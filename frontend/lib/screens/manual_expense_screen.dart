@@ -12,8 +12,8 @@ import '../widgets/bussn_chip.dart';
 import '../widgets/money_field.dart';
 import '../widgets/receipt_card.dart';
 
-/// Layar Pengeluaran Manual dengan 10 kategori resmi PRD 3.0.
-/// Menyimpan pengeluaran ke TransactionRepository via Riverpod.
+/// Layar Pengeluaran Manual dengan 10 kategori dalam grid 5×2 tile pastel,
+/// kategori terpilih memakai keycap emas + pantul halus 1 kali.
 class ManualExpenseScreen extends ConsumerStatefulWidget {
   const ManualExpenseScreen({super.key});
 
@@ -108,6 +108,7 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
         title: Text(_saved ? 'Pengeluaran Tersimpan' : 'Pengeluaran Manual'),
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topRight,
         child: _saved ? _buildSavedView() : _buildFormView(),
       ),
     );
@@ -128,14 +129,13 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Kartu input nominal
+                // Kartu input nominal lembut
                 Container(
                   padding: const EdgeInsets.all(BussnSpacing.lg),
                   decoration: BoxDecoration(
                     color: BussnColors.surfaceCard,
                     borderRadius: BussnRadius.cardAll,
-                    border: Border.all(color: BussnColors.border),
-                    boxShadow: BussnShadows.card,
+                    boxShadow: BussnShadows.soft,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +144,8 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
                         label: 'Nominal pengeluaran',
                         controller: _amountCtrl,
                         errorText: _amountError,
-                        helperText: 'Untuk belanja tanpa struk (mis. pasar tradisional).',
+                        helperText:
+                            'Untuk belanja tanpa struk (mis. pasar tradisional).',
                         onChanged: (_) {
                           if (_amountError != null) {
                             setState(() => _amountError = null);
@@ -175,7 +176,7 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
 
                 const SizedBox(height: BussnSpacing.xl),
 
-                // 10 Kategori Pengeluaran PRD 3.0
+                // 10 Kategori Pengeluaran grid 5×2 tile pastel (terpilih = keycap emas + pantul)
                 Text(
                   'Pilih kategori (10 kategori)',
                   style: BussnTypography.title16,
@@ -191,7 +192,7 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
                     final textScale =
                         MediaQuery.textScalerOf(context).scale(1.0);
                     final singleColumn =
-                        constraints.maxWidth < 280 || textScale > 1.25;
+                        constraints.maxWidth < 275 || textScale > 1.25;
                     final tileWidth = singleColumn
                         ? constraints.maxWidth
                         : (constraints.maxWidth - BussnSpacing.sm) / 2;
@@ -218,13 +219,13 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
 
                 const SizedBox(height: BussnSpacing.xl),
 
-                // Tag transaksi & catatan singkat
+                // Tag & catatan singkat dalam kartu lembut
                 Container(
                   padding: const EdgeInsets.all(BussnSpacing.lg),
                   decoration: BoxDecoration(
-                    color: BussnColors.surfaceCard,
+                    color: BussnColors.surface,
                     borderRadius: BussnRadius.cardAll,
-                    border: Border.all(color: BussnColors.border),
+                    boxShadow: BussnShadows.soft,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,7 +273,6 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
           ),
         ),
 
-        // Tombol simpan bawah
         Container(
           padding: EdgeInsets.fromLTRB(
             BussnSpacing.page,
@@ -282,7 +282,7 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
           ),
           decoration: const BoxDecoration(
             color: BussnColors.bg,
-            border: Border(top: BorderSide(color: BussnColors.border)),
+            border: Border(top: BorderSide(color: BussnColors.hairline)),
           ),
           child: BussnButton(
             label: 'Simpan Pengeluaran',
@@ -340,65 +340,80 @@ class _ExpenseCategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduced = BussnMotion.isReduced(context);
+
     return BussnPressable(
       onTap: onTap,
       semanticLabel: 'Kategori ${category.name}',
-      child: AnimatedContainer(
-        duration: BussnMotion.duration(context, BussnMotion.pressDuration),
-        constraints: const BoxConstraints(minHeight: 58),
-        padding: const EdgeInsets.symmetric(
-          horizontal: BussnSpacing.md,
-          vertical: BussnSpacing.sm + 2,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? BussnColors.primary : BussnColors.surfaceCard,
-          borderRadius: BussnRadius.tileAll,
-          border: Border.all(
-            color: selected ? BussnColors.textPrimary : BussnColors.border,
-            width: selected ? 1.6 : 1.0,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: AnimatedScale(
+          scale: selected && !reduced ? 1.025 : 1.0,
+          duration: BussnMotion.oneShot(context, 180),
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: BussnMotion.duration(context, BussnMotion.pressDuration),
+            constraints: const BoxConstraints(minHeight: 60),
+            padding: const EdgeInsets.symmetric(
+              horizontal: BussnSpacing.md,
+              vertical: BussnSpacing.sm + 2,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? null : BussnColors.primarySoft.withValues(alpha: 0.55),
+              gradient: selected ? BussnGradients.goldFace : null,
+              borderRadius: BussnRadius.tileAll,
+              border: Border.all(
+                color: selected ? BussnColors.textPrimary : BussnColors.pastelLip.withValues(alpha: 0.45),
+                width: selected ? 1.8 : 1.0,
+              ),
+              boxShadow: selected
+                  ? BussnShadows.keycap(BussnColors.primaryLip)
+                  : BussnShadows.keycap(BussnColors.creamLip, pressed: true),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? BussnColors.bgWarm
+                        : BussnColors.surface.withValues(alpha: 0.85),
+                    borderRadius: BussnRadius.chipAll,
+                  ),
+                  child: Icon(
+                    category.icon,
+                    size: 18,
+                    color: BussnColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: BussnSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        category.name,
+                        style: BussnTypography.caption12.copyWith(
+                          color: BussnColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        category.group,
+                        style: BussnTypography.caption12.copyWith(
+                          fontSize: 11,
+                          color: selected
+                              ? BussnColors.textPrimary.withValues(alpha: 0.8)
+                              : BussnColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          boxShadow: selected ? BussnShadows.tile : const [],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: selected ? BussnColors.bgWarm : BussnColors.primarySoft,
-                borderRadius: BussnRadius.chipAll,
-              ),
-              child: Icon(
-                category.icon,
-                size: 18,
-                color: BussnColors.textPrimary,
-              ),
-            ),
-            const SizedBox(width: BussnSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    category.name,
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    category.group,
-                    style: BussnTypography.caption12.copyWith(
-                      fontSize: 11,
-                      color: selected
-                          ? BussnColors.textPrimary
-                          : BussnColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

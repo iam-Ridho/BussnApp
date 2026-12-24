@@ -8,8 +8,8 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 
-/// Kamera tiruan berbingkai dengan animasi garis pindai (tanpa kamera asli).
-/// Memanggil ReceiptRepository.scanReceipt (OCR tiruan) lalu menuju /catat/konfirmasi.
+/// Kamera tiruan berbingkai sudut emas + mock struk besar (~70% lebar, miring -2°)
+/// dengan Hero('receipt-preview') ke Konfirmasi Struk. Tanpa tombol shutter bulat ganda.
 class ScanReceiptScreen extends ConsumerStatefulWidget {
   const ScanReceiptScreen({super.key});
 
@@ -108,8 +108,9 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                   ),
                   BussnPressable(
                     onTap: () => setState(() => _flashOn = !_flashOn),
-                    semanticLabel:
-                        _flashOn ? 'Matikan lampu kilat' : 'Nyalakan lampu kilat',
+                    semanticLabel: _flashOn
+                        ? 'Matikan lampu kilat'
+                        : 'Nyalakan lampu kilat',
                     child: Container(
                       width: BussnSpacing.touchMin,
                       height: BussnSpacing.touchMin,
@@ -134,7 +135,7 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
               ),
             ),
 
-            // Toggle simulasi pra-cek buram (PRD 6.7)
+            // Instruksi singkat + toggle simulasi buram
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: BussnSpacing.page),
               child: SizedBox(
@@ -146,7 +147,7 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      'Arahkan struk ke dalam bingkai',
+                      'Arahkan struk ke dalam bingkai emas',
                       style: BussnTypography.caption12.copyWith(
                         color: BussnColors.primarySoft,
                       ),
@@ -165,7 +166,7 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
 
             const SizedBox(height: BussnSpacing.md),
 
-            // Viewfinder kamera tiruan dengan bingkai sudut emas & garis pindai animasi
+            // Viewfinder kamera tinta gelap dengan mock struk ~70% lebar miring -2°
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -173,32 +174,45 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
+                    final paperWidth =
+                        (constraints.maxWidth * 0.74).clamp(180.0, 290.0);
                     return Stack(
                       alignment: Alignment.center,
                       children: [
-                        // Latar viewfinder hangat gelap
                         Container(
                           width: double.infinity,
                           height: double.infinity,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF151923),
+                            color: const Color(0xFF141822),
                             borderRadius: BussnRadius.cardAll,
                             border: Border.all(
                               color: BussnColors.textOnDark
-                                  .withValues(alpha: 0.12),
+                                  .withValues(alpha: 0.14),
                             ),
                           ),
                         ),
 
-                        // Kertas struk tiruan di dalam bingkai kamera
+                        // Kertas struk tiruan miring -2° dengan Hero ke layar konfirmasi
                         Padding(
-                          padding: const EdgeInsets.all(BussnSpacing.xl),
-                          child: _MockReceiptPaperPreview(
-                            blurry: _simulateBlurry,
+                          padding: const EdgeInsets.all(BussnSpacing.lg),
+                          child: Transform.rotate(
+                            angle: -0.035,
+                            child: Hero(
+                              tag: 'receipt-preview',
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: SizedBox(
+                                  width: paperWidth,
+                                  child: _MockReceiptPaperPreview(
+                                    blurry: _simulateBlurry,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
 
-                        // Bingkai sudut emas + garis pindai bergerak naik-turun
+                        // Bingkai sudut bracket emas + garis pindai emas berpendar
                         Positioned.fill(
                           child: Padding(
                             padding: const EdgeInsets.all(BussnSpacing.lg),
@@ -218,7 +232,6 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                           ),
                         ),
 
-                        // Overlay status saat memindai
                         if (_isCapturing)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -227,11 +240,11 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                             ),
                             decoration: BoxDecoration(
                               color: BussnColors.darkAction
-                                  .withValues(alpha: 0.92),
+                                  .withValues(alpha: 0.94),
                               borderRadius: BussnRadius.pillAll,
                               border: Border.all(
                                 color: BussnColors.primary,
-                                width: 1.4,
+                                width: 1.5,
                               ),
                             ),
                             child: Row(
@@ -265,7 +278,6 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
               ),
             ),
 
-            // Peringatan pra-cek struk buram (PRD 6.7: tetap boleh lanjut)
             if (_simulateBlurry)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -307,7 +319,7 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                 ),
               ),
 
-            // Panel kontrol bawah kamera (Galeri • Rana • Isi Manual)
+            // Panel bawah rapi tanpa shutter bulat ganda: satu CTA keycap utama + 2 aksi sekunder
             Container(
               width: double.infinity,
               margin: const EdgeInsets.only(top: BussnSpacing.md),
@@ -324,51 +336,6 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _CameraSideAction(
-                          icon: Icons.photo_library_outlined,
-                          label: 'Galeri',
-                          onTap: _captureReceipt,
-                        ),
-                      ),
-                      const SizedBox(width: BussnSpacing.sm),
-                      // Tombol rana utama
-                      BussnPressable(
-                        onTap: _isCapturing ? null : _captureReceipt,
-                        enabled: !_isCapturing,
-                        semanticLabel: 'Potret struk sekarang',
-                        child: Container(
-                          width: 70,
-                          height: 70,
-                          decoration: BoxDecoration(
-                            color: BussnColors.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: BussnColors.textPrimary,
-                              width: 4,
-                            ),
-                            boxShadow: BussnShadows.button,
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            size: 30,
-                            color: BussnColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: BussnSpacing.sm),
-                      Expanded(
-                        child: _CameraSideAction(
-                          icon: Icons.edit_note_rounded,
-                          label: 'Isi manual',
-                          onTap: () => context.push('/catat/pengeluaran'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: BussnSpacing.md),
                   BussnButton(
                     label: _isCapturing
                         ? 'Memindai struk...'
@@ -376,6 +343,28 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                     isLoading: _isCapturing,
                     leadingIcon: Icons.document_scanner_rounded,
                     onPressed: _isCapturing ? null : _captureReceipt,
+                  ),
+                  const SizedBox(height: BussnSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: BussnButton(
+                          label: 'Pilih Galeri',
+                          variant: BussnButtonVariant.secondaryCream,
+                          leadingIcon: Icons.photo_library_outlined,
+                          onPressed: _isCapturing ? null : _captureReceipt,
+                        ),
+                      ),
+                      const SizedBox(width: BussnSpacing.sm),
+                      Expanded(
+                        child: BussnButton(
+                          label: 'Isi manual',
+                          variant: BussnButtonVariant.secondaryCream,
+                          leadingIcon: Icons.edit_note_rounded,
+                          onPressed: () => context.push('/catat/pengeluaran'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -387,60 +376,7 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
   }
 }
 
-class _CameraSideAction extends StatelessWidget {
-  const _CameraSideAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return BussnPressable(
-      onTap: onTap,
-      semanticLabel: label,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: 72,
-          minHeight: BussnSpacing.touchMin,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: BussnColors.surfaceInput,
-                borderRadius: BussnRadius.inputAll,
-                border: Border.all(color: BussnColors.border),
-              ),
-              child: Icon(icon, size: 22, color: BussnColors.textPrimary),
-            ),
-            const SizedBox(height: BussnSpacing.xs),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: BussnTypography.caption12.copyWith(
-                  color: BussnColors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Pratinjau kertas struk tiruan di dalam jendela kamera.
+/// Pratinjau kertas struk thermal tiruan di dalam jendela kamera.
 class _MockReceiptPaperPreview extends StatelessWidget {
   const _MockReceiptPaperPreview({required this.blurry});
 
@@ -452,34 +388,64 @@ class _MockReceiptPaperPreview extends StatelessWidget {
 
     return AnimatedOpacity(
       duration: BussnMotion.duration(context, const Duration(milliseconds: 200)),
-      opacity: blurry ? 0.55 : 0.96,
+      opacity: blurry ? 0.55 : 0.98,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 260),
         padding: const EdgeInsets.all(BussnSpacing.lg),
         decoration: BoxDecoration(
           color: BussnColors.bg,
-          borderRadius: BussnRadius.inputAll,
+          borderRadius: BussnRadius.tileAll,
           border: Border.all(color: BussnColors.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x4D000000),
+              blurRadius: 20,
+              offset: Offset(0, 10),
+            ),
+          ],
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: SizedBox(
-            width: 340,
+            width: 300,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  sample.storeName,
-                  style: BussnTypography.body14Medium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        sample.storeName,
+                        style: BussnTypography.title16,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: BussnColors.primarySoft,
+                        borderRadius: BussnRadius.pillAll,
+                      ),
+                      child: Text(
+                        'STRUK',
+                        style: BussnTypography.caption12.copyWith(
+                          color: BussnColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 Text(sample.dateTimeText, style: BussnTypography.caption12),
                 const SizedBox(height: BussnSpacing.sm),
-                const Divider(),
-                const SizedBox(height: BussnSpacing.xs),
+                Container(height: 1, color: BussnColors.hairline),
+                const SizedBox(height: BussnSpacing.sm),
                 for (final line in sample.items) ...[
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
                         Expanded(
@@ -506,9 +472,9 @@ class _MockReceiptPaperPreview extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: BussnSpacing.xs),
-                const Divider(),
-                const SizedBox(height: BussnSpacing.xs),
+                const SizedBox(height: BussnSpacing.sm),
+                Container(height: 1, color: BussnColors.hairline),
+                const SizedBox(height: BussnSpacing.sm),
                 Row(
                   children: [
                     Expanded(
@@ -517,7 +483,7 @@ class _MockReceiptPaperPreview extends StatelessWidget {
                     const SizedBox(width: BussnSpacing.sm),
                     Text(
                       sample.totalText,
-                      style: BussnTypography.tabular(BussnTypography.title16),
+                      style: BussnTypography.tabular(BussnTypography.h3_20),
                     ),
                   ],
                 ),
@@ -530,7 +496,7 @@ class _MockReceiptPaperPreview extends StatelessWidget {
   }
 }
 
-/// Melukis 4 sudut bingkai kamera emas + animasi garis pindai bercahaya.
+/// Melukis 4 sudut bracket kamera emas + animasi garis pindai emas berpendar.
 class _ScanFramePainter extends CustomPainter {
   const _ScanFramePainter({
     required this.scanFraction,
@@ -545,14 +511,13 @@ class _ScanFramePainter extends CustomPainter {
     final cornerPaint = Paint()
       ..color = isCapturing ? BussnColors.brandLeafGreen : BussnColors.primary
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.0
+      ..strokeWidth = 4.2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    const len = 28.0;
-    const r = 10.0;
+    const len = 30.0;
+    const r = 12.0;
 
-    // Kiri atas
     canvas.drawPath(
       Path()
         ..moveTo(0, len)
@@ -561,7 +526,6 @@ class _ScanFramePainter extends CustomPainter {
         ..lineTo(len, 0),
       cornerPaint,
     );
-    // Kanan atas
     canvas.drawPath(
       Path()
         ..moveTo(size.width - len, 0)
@@ -570,7 +534,6 @@ class _ScanFramePainter extends CustomPainter {
         ..lineTo(size.width, len),
       cornerPaint,
     );
-    // Kiri bawah
     canvas.drawPath(
       Path()
         ..moveTo(0, size.height - len)
@@ -579,7 +542,6 @@ class _ScanFramePainter extends CustomPainter {
         ..lineTo(len, size.height),
       cornerPaint,
     );
-    // Kanan bawah
     canvas.drawPath(
       Path()
         ..moveTo(size.width - len, size.height)
@@ -594,24 +556,25 @@ class _ScanFramePainter extends CustomPainter {
       cornerPaint,
     );
 
-    // Garis pindai emas + pendaran lembut
     final y = 14 + (size.height - 28) * scanFraction.clamp(0.0, 1.0);
-    final glowRect = Rect.fromLTWH(8, y - 16, size.width - 16, 32);
+    final glowRect = Rect.fromLTWH(8, y - 20, size.width - 16, 40);
     final glowPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
           BussnColors.primary.withValues(alpha: 0.0),
-          BussnColors.primary.withValues(alpha: 0.35),
+          BussnColors.primary.withValues(alpha: 0.45),
           BussnColors.primary.withValues(alpha: 0.0),
         ],
       ).createShader(glowRect);
     canvas.drawRect(glowRect, glowPaint);
 
     final linePaint = Paint()
-      ..color = isCapturing ? BussnColors.brandLeafGreen : BussnColors.primary
-      ..strokeWidth = 3.0
+      ..color = isCapturing
+          ? BussnColors.brandLeafGreen
+          : BussnColors.primaryHighlight
+      ..strokeWidth = 3.2
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(10, y), Offset(size.width - 10, y), linePaint);
   }

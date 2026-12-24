@@ -10,11 +10,13 @@ import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/error_banner_card.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/receipt_card.dart';
 import '../widgets/yellow_field.dart';
 
-/// Layar Konfirmasi Struk hasil baca OCR tiruan (TASK_3.md & TASK_5.md).
-/// Menyimpan pengeluaran ke TransactionRepository & otomatis menambah stok bahan baku!
+/// Layar Konfirmasi Struk hasil baca OCR tiruan (tetap SingleChildScrollView).
+/// Menerima Hero('receipt-preview') dari Scan Struk, menghapus chip duplikat atas,
+/// dan menampilkan CelebrationBurst saat tersimpan.
 class ReceiptConfirmScreen extends ConsumerStatefulWidget {
   const ReceiptConfirmScreen({super.key, this.ocrResult});
 
@@ -26,7 +28,6 @@ class ReceiptConfirmScreen extends ConsumerStatefulWidget {
 }
 
 class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
-  // 2 kolom berstatus ragu sesuai TASK_3.md ("Simpan (2 perlu dicek)")
   late YellowFieldStatus _storeStatus;
   late YellowFieldStatus _dateStatus;
   late YellowFieldStatus _totalStatus;
@@ -39,7 +40,6 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
   String _selectedCategory = BussnDummy.expenseCategories.first.name;
   TransactionTag _selectedTag = TransactionTag.usaha;
 
-  bool _simulateDuplicate = false;
   bool _isSaved = false;
   bool _saving = false;
   int _saveReplayKey = 0;
@@ -53,14 +53,17 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
     final fallback = BussnDummy.receiptSample;
     _storeName = ocr?.storeName ?? fallback.storeName;
     _dateText = ocr?.dateText ?? '23 Desember 2026';
-    _totalText = ocr != null ? formatRupiah(ocr.totalAmount) : fallback.totalText;
+    _totalText =
+        ocr != null ? formatRupiah(ocr.totalAmount) : fallback.totalText;
     _items = ocr?.items ?? fallback.items;
-    _storeStatus =
-        (ocr?.storeRagu ?? false) ? YellowFieldStatus.ragu : YellowFieldStatus.ok;
+    _storeStatus = (ocr?.storeRagu ?? false)
+        ? YellowFieldStatus.ragu
+        : YellowFieldStatus.ok;
     _dateStatus =
         (ocr?.dateRagu ?? true) ? YellowFieldStatus.ragu : YellowFieldStatus.ok;
-    _totalStatus =
-        (ocr?.totalRagu ?? true) ? YellowFieldStatus.ragu : YellowFieldStatus.ok;
+    _totalStatus = (ocr?.totalRagu ?? true)
+        ? YellowFieldStatus.ragu
+        : YellowFieldStatus.ok;
   }
 
   int get _raguCount {
@@ -79,16 +82,9 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
   Future<void> _handleSaveTap() async {
     if (_saving) return;
 
-    // 1. Jika masih ada kolom ragu, ingatkan dulu (PRD 6.4)
     if (_raguCount > 0) {
       final proceed = await _showUncheckedWarningDialog(_raguCount);
       if (proceed != true || !mounted) return;
-    }
-
-    // 2. Jika mode struk dobel aktif, tampilkan Dialog Struk Dobel (PRD B1-03)
-    if (_simulateDuplicate) {
-      final forceSave = await _showDuplicateReceiptDialog();
-      if (forceSave != true || !mounted) return;
     }
 
     await _completeSave();
@@ -224,7 +220,7 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                   decoration: BoxDecoration(
                     color: BussnColors.surface,
                     borderRadius: BussnRadius.inputAll,
-                    border: Border.all(color: BussnColors.border),
+                    border: Border.all(color: BussnColors.hairline),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +259,6 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                   ),
                 ),
                 const SizedBox(height: BussnSpacing.lg),
-                // Batalkan sebagai default (PRD B1-03)
                 BussnButton(
                   label: 'Batalkan',
                   variant: BussnButtonVariant.secondaryDark,
@@ -293,12 +288,23 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
         title: Text(_isSaved ? 'Struk Tersimpan' : 'Konfirmasi Struk'),
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.bottomRight,
         child: _isSaved ? _buildSuccessView(sample) : _buildConfirmForm(sample),
       ),
     );
   }
 
   Widget _buildConfirmForm(ReceiptSample sample) {
+    final previewReceipt = ReceiptSample(
+      storeName: _storeName,
+      dateTimeText: _dateText,
+      receiptCode: sample.receiptCode,
+      categoryTag: _selectedTag.label,
+      items: _items,
+      totalText: _totalText,
+      paymentMethod: sample.paymentMethod,
+    );
+
     return Column(
       children: [
         Expanded(
@@ -306,87 +312,83 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(
               BussnSpacing.page,
-              BussnSpacing.lg,
+              BussnSpacing.md,
               BussnSpacing.page,
               BussnSpacing.xl,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Status ringkas hasil baca OCR + pengalih uji struk dobel
-                Wrap(
-                  spacing: BussnSpacing.sm,
-                  runSpacing: BussnSpacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: BussnSpacing.md,
-                        vertical: BussnSpacing.xs + 2,
-                      ),
-                      decoration: BoxDecoration(
+                // Status ringkas hasil baca OCR (tanpa chip uji duplikat di atas)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BussnSpacing.md,
+                    vertical: BussnSpacing.xs + 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _raguCount > 0
+                        ? BussnColors.yellowFieldBg
+                        : BussnColors.scoreGreenBg,
+                    borderRadius: BussnRadius.pillAll,
+                    border: Border.all(
+                      color: _raguCount > 0
+                          ? BussnColors.yellowFieldBorder
+                          : BussnColors.scoreGreen,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _raguCount > 0
+                            ? Icons.warning_amber_rounded
+                            : Icons.check_circle_rounded,
+                        size: 16,
                         color: _raguCount > 0
-                            ? BussnColors.yellowFieldBg
-                            : BussnColors.scoreGreenBg,
-                        borderRadius: BussnRadius.pillAll,
-                        border: Border.all(
-                          color: _raguCount > 0
-                              ? BussnColors.yellowFieldBorder
-                              : BussnColors.scoreGreen,
-                        ),
+                            ? BussnColors.yellowFieldText
+                            : BussnColors.scoreGreenText,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _raguCount > 0
-                                ? Icons.warning_amber_rounded
-                                : Icons.check_circle_rounded,
-                            size: 16,
+                      const SizedBox(width: BussnSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          _raguCount > 0
+                              ? '$_raguCount kolom kuning perlu dicek'
+                              : 'Semua kolom sudah dicek',
+                          style: BussnTypography.caption12.copyWith(
                             color: _raguCount > 0
                                 ? BussnColors.yellowFieldText
                                 : BussnColors.scoreGreenText,
+                            fontWeight: FontWeight.w700,
                           ),
-                          const SizedBox(width: BussnSpacing.xs),
-                          Flexible(
-                            child: Text(
-                              _raguCount > 0
-                                  ? '$_raguCount kolom kuning perlu dicek'
-                                  : 'Semua kolom sudah dicek',
-                              style: BussnTypography.caption12.copyWith(
-                                color: _raguCount > 0
-                                    ? BussnColors.yellowFieldText
-                                    : BussnColors.scoreGreenText,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                    BussnChip(
-                      label: _simulateDuplicate
-                          ? 'Struk dobel: Aktif'
-                          : 'Uji struk dobel',
-                      icon: Icons.copy_all_rounded,
-                      selected: _simulateDuplicate,
-                      onTap: () => setState(
-                        () => _simulateDuplicate = !_simulateDuplicate,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
 
                 const SizedBox(height: BussnSpacing.md),
 
-                // Form hasil baca OCR memakai YellowField dari Task 1
+                // Penerima Hero('receipt-preview') dari kamera pindai struk
+                Hero(
+                  tag: 'receipt-preview',
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: ReceiptCard(
+                      receipt: previewReceipt,
+                      footerNote: 'Pratinjau hasil baca struk — cek kolom kuning di bawah.',
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: BussnSpacing.lg),
+
+                // Form hasil baca OCR memakai YellowField
                 Container(
                   padding: const EdgeInsets.all(BussnSpacing.lg),
                   decoration: BoxDecoration(
                     color: BussnColors.surfaceCard,
                     borderRadius: BussnRadius.cardAll,
-                    border: Border.all(color: BussnColors.border),
-                    boxShadow: BussnShadows.card,
+                    boxShadow: BussnShadows.soft,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,7 +397,7 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                         label: 'Nama toko',
                         initialValue: _storeName,
                         status: _storeStatus,
-                        onChanged: (v) => _storeName = v,
+                        onChanged: (v) => setState(() => _storeName = v),
                         onStatusChanged: (s) =>
                             setState(() => _storeStatus = s),
                       ),
@@ -406,7 +408,7 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                         status: _dateStatus,
                         helperRagu:
                             'Tanggal di foto agak terlipat. Pastikan sudah sesuai.',
-                        onChanged: (v) => _dateText = v,
+                        onChanged: (v) => setState(() => _dateText = v),
                         onStatusChanged: (s) =>
                             setState(() => _dateStatus = s),
                       ),
@@ -417,15 +419,13 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                         status: _totalStatus,
                         helperRagu:
                             'Angka total kurang tajam. Cek ulang dengan struk aslinya.',
-                        onChanged: (v) => _totalText = v,
+                        onChanged: (v) => setState(() => _totalText = v),
                         onStatusChanged: (s) =>
                             setState(() => _totalStatus = s),
                       ),
                       const SizedBox(height: BussnSpacing.lg),
-                      const Divider(),
+                      Container(height: 1, color: BussnColors.hairline),
                       const SizedBox(height: BussnSpacing.md),
-
-                      // Kategori usulan
                       Text(
                         'Kategori pengeluaran',
                         style: BussnTypography.body14Medium,
@@ -448,8 +448,6 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                         ],
                       ),
                       const SizedBox(height: BussnSpacing.md),
-
-                      // Tag transaksi memakai TagChip Task 1
                       Text('Tag transaksi', style: BussnTypography.body14Medium),
                       const SizedBox(height: BussnSpacing.xs),
                       Wrap(
@@ -478,33 +476,23 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
 
                 const SizedBox(height: BussnSpacing.lg),
 
-                // Ringkasan barang terbaca dari struk (statis dari dummy.dart)
                 Text('Item terbaca dari struk', style: BussnTypography.title16),
                 const SizedBox(height: BussnSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.all(BussnSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: BussnColors.surface,
-                    borderRadius: BussnRadius.tileAll,
-                    border: Border.all(color: BussnColors.border),
-                  ),
-                  child: Column(
-                    children: [
-                      for (int i = 0; i < sample.items.length; i++) ...[
-                        if (i > 0)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(
-                              vertical: BussnSpacing.sm,
-                            ),
-                            child: Divider(),
-                          ),
-                        Row(
+                HairlineGroup(
+                  children: [
+                    for (final item in _items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: BussnSpacing.lg,
+                          vertical: BussnSpacing.md,
+                        ),
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             SizedBox(
                               width: 34,
                               child: Text(
-                                sample.items[i].qty,
+                                item.qty,
                                 style: BussnTypography.tabular(
                                   BussnTypography.body14Medium.copyWith(
                                     color: BussnColors.textMuted,
@@ -514,29 +502,30 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                             ),
                             Expanded(
                               child: Text(
-                                sample.items[i].name,
+                                item.name,
                                 style: BussnTypography.body14,
                               ),
                             ),
                             const SizedBox(width: BussnSpacing.sm),
                             Text(
-                              sample.items[i].priceText,
+                              item.priceText,
                               style: BussnTypography.tabular(
-                                BussnTypography.body14Medium,
+                                BussnTypography.body14Medium.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
 
-        // Bilah tombol simpan bawah
+        // Bilah tombol simpan bawah (sisakan 1 tombol Coba dialog struk dobel)
         Container(
           padding: EdgeInsets.fromLTRB(
             BussnSpacing.page,
@@ -546,7 +535,7 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
           ),
           decoration: const BoxDecoration(
             color: BussnColors.bg,
-            border: Border(top: BorderSide(color: BussnColors.border)),
+            border: Border(top: BorderSide(color: BussnColors.hairline)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -557,7 +546,7 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
                 leadingIcon: Icons.check_circle_outline_rounded,
                 onPressed: _saving ? null : _handleSaveTap,
               ),
-              const SizedBox(height: BussnSpacing.sm),
+              const SizedBox(height: BussnSpacing.xs + 2),
               BussnButton(
                 label: 'Coba dialog struk dobel',
                 variant: BussnButtonVariant.secondaryCream,
@@ -576,7 +565,6 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
     );
   }
 
-  /// Keadaan berhasil simpan memakai SaveSuccessReceiptBanner (600 ms: centang + struk meluncur).
   Widget _buildSuccessView(ReceiptSample sample) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(

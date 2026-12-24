@@ -179,10 +179,20 @@ class ConfidenceBadge extends StatelessWidget {
     );
   }
 
+  String _cleanedReason(String label) {
+    final trimmed = sample.shortReason.trim();
+    final prefix = '$label:';
+    if (trimmed.toLowerCase().startsWith(prefix.toLowerCase())) {
+      return trimmed.substring(prefix.length).trim();
+    }
+    return trimmed;
+  }
+
   @override
   Widget build(BuildContext context) {
     final visual = _visual(sample.level);
-    final labelText = '${visual.label}: ${sample.shortReason}';
+    final reason = _cleanedReason(visual.label);
+    final labelText = '${visual.label}: $reason';
 
     return BussnPressable(
       onTap: onTap ?? () => _openDetailSheet(context),

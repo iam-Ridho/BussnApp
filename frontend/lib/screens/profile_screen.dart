@@ -9,11 +9,13 @@ import '../widgets/bussn_background.dart';
 import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
+import '../widgets/hairline_group.dart';
 
-/// Layar Profil Usaha & Pengaturan terhubung ke AuthProfileRepository via Riverpod.
-/// Memuat label "Mode demo", pemilih 3 skenario skor, tombol "Reset data demo",
-/// saklar Izin Analisis AI (menyembunyikan fitur AI saat mati), Kurangi Animasi,
-/// Ekspor Data, spanduk offline, Keluar, dan Hapus Akun.
+/// Layar Profil Usaha & Pengaturan (tetap ListView) meniru 201715.png:
+/// avatar bulat 112 dp (avatar_said) cincin tinta 3 px, nama w800, handle konsisten,
+/// tombol Edit keycap emas, pembatas tinta 1 px, 1 OrganicAmberCard 4 baris ber-art 3D,
+/// serta pengaturan dalam HairlineGroup.
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -101,15 +103,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: BussnColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BussnRadius.cardAll),
-        title: Text(
-          'Hapus akun ini?',
-          style: BussnTypography.title16,
-        ),
+        title: Text('Hapus akun ini?', style: BussnTypography.title16),
         content: Text(
           'Seluruh catatan transaksi, struk, produk, dan pengaturan lokal di mode demo akan dihapus dan kamu akan keluar ke layar Masuk.',
-          style: BussnTypography.body14.copyWith(
-            color: BussnColors.textMuted,
-          ),
+          style: BussnTypography.body14.copyWith(color: BussnColors.textMuted),
         ),
         actions: [
           BussnButton(
@@ -170,10 +167,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topLeft,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             BussnSpacing.page,
-            BussnSpacing.md,
+            BussnSpacing.sm,
             BussnSpacing.page,
             118,
           ),
@@ -186,16 +184,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   vertical: BussnSpacing.xs + 2,
                 ),
                 decoration: BoxDecoration(
-                  color: BussnColors.surfaceInput,
+                  color: BussnColors.surface,
                   borderRadius: BussnRadius.pillAll,
-                  border: Border.all(color: BussnColors.primaryPressed),
+                  border: Border.all(color: BussnColors.border),
+                  boxShadow: BussnShadows.tile,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
                       Icons.science_outlined,
-                      size: 16,
+                      size: 15,
                       color: BussnColors.yellowFieldText,
                     ),
                     const SizedBox(width: BussnSpacing.xs),
@@ -214,14 +213,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             const SizedBox(height: BussnSpacing.md),
 
-            // Spanduk Offline
+            // Spanduk Offline rapi
             if (prefs.offlinePreview) ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(BussnSpacing.md),
                 decoration: BoxDecoration(
                   color: BussnColors.scoreOrangeBg,
-                  borderRadius: BussnRadius.inputAll,
+                  borderRadius: BussnRadius.tileAll,
                   border: Border.all(color: BussnColors.scoreOrange),
                 ),
                 child: Row(
@@ -244,6 +243,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             'Kamu sedang offline',
                             style: BussnTypography.body14Medium.copyWith(
                               color: BussnColors.scoreOrangeText,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           Text(
@@ -261,26 +261,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: BussnSpacing.lg),
             ],
 
-            // Header avatar & nama usaha (mengacu 201715.png)
+            // Header avatar bulat 112 dp cincin tinta 3 px + nama w800 + handle konsisten (persis 201715.png)
             BussnStaggeredEnter(
               index: 0,
               child: Column(
                 children: [
                   Container(
-                    width: 100,
-                    height: 100,
+                    width: 112,
+                    height: 112,
+                    padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       color: BussnColors.primarySoft,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: BussnColors.textPrimary,
-                        width: 2,
+                        width: 3,
                       ),
+                      boxShadow: BussnShadows.soft,
                     ),
-                    child: const Icon(
-                      Icons.storefront_rounded,
-                      size: 48,
-                      color: BussnColors.textPrimary,
+                    child: const ClipOval(
+                      child: ColoredBox(
+                        color: Color(0xFF263352),
+                        child: BussnIllustration(
+                          art: BussnArt.avatarSaid,
+                          size: 104,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: BussnSpacing.md),
@@ -294,6 +301,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     '${auth.name} • ${profile.handle}',
                     style: BussnTypography.body14.copyWith(
                       color: BussnColors.textMuted,
+                      fontWeight: FontWeight.w500,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -306,40 +314,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: BussnSpacing.lg),
-              child: Divider(color: BussnColors.borderStrong),
+
+            // Garis pembatas tinta 1 px persis 201715.png
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: BussnSpacing.lg),
+              child: Container(
+                height: 1.2,
+                color: BussnColors.textPrimary.withValues(alpha: 0.72),
+              ),
             ),
 
-            // Kartu Ringkasan Usaha amber organik persis 201715.png
+            // 1 OrganicAmberCard 4 baris ber-art 3D clay (persis 201715.png!)
             BussnStaggeredEnter(
               index: 1,
               child: OrganicAmberCard(
-                padding: const EdgeInsets.all(BussnSpacing.lg),
+                padding: const EdgeInsets.all(BussnSpacing.lg + 2),
                 child: Column(
                   children: [
-                    _ProfileAmberRow(
-                      icon: Icons.storefront_outlined,
+                    OrganicAmberRow(
+                      art: BussnArt.store,
                       label: 'Jenis Usaha',
                       value: profile.category,
                     ),
-                    const _AmberDivider(),
-                    _ProfileAmberRow(
-                      icon: Icons.calendar_today_outlined,
+                    OrganicAmberRow(
+                      art: BussnArt.calendar,
                       label: 'Lama Berjalan',
                       value: profile.duration,
+                      showDivider: true,
                     ),
-                    const _AmberDivider(),
-                    _ProfileAmberRow(
-                      icon: Icons.payments_outlined,
+                    OrganicAmberRow(
+                      art: BussnArt.coin,
                       label: 'Omzet per bulan',
                       value: profile.monthlyRevenueLabel,
+                      showDivider: true,
                     ),
-                    const _AmberDivider(),
-                    _ProfileAmberRow(
-                      icon: Icons.receipt_long_outlined,
+                    OrganicAmberRow(
+                      art: BussnArt.ledgerBook,
                       label: 'Pencatatan keuangan',
                       value: profile.separationStatus,
+                      showDivider: true,
                     ),
                   ],
                 ),
@@ -347,9 +360,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             const SizedBox(height: BussnSpacing.xl),
 
-            // Pemilih 3 Skenario Demo (Hari pertama / Minggu 3 / Bulan 3) — TASK_5.md
+            // Pemilih 3 Skenario Demo (Hari pertama / Minggu 3 / Bulan 3)
             Text('Skenario Skor Demo', style: BussnTypography.title16),
-            const SizedBox(height: BussnSpacing.xs),
+            const SizedBox(height: 2),
             Text(
               'Ganti skenario untuk melihat perubahan skor, 7 indikator, masalah, dan status Growth Plan.',
               style: BussnTypography.caption12,
@@ -357,11 +370,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: BussnSpacing.md),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(BussnSpacing.md),
+              padding: const EdgeInsets.all(BussnSpacing.lg),
               decoration: BoxDecoration(
-                color: BussnColors.surfaceCard,
+                color: BussnColors.surface,
                 borderRadius: BussnRadius.cardAll,
-                border: Border.all(color: BussnColors.border),
+                boxShadow: BussnShadows.soft,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,116 +411,104 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             const SizedBox(height: BussnSpacing.xl),
 
-            // Pengaturan, Izin AI, Ekspor, dan Aksesibilitas
+            // Pengaturan, Izin AI, Ekspor, dan Aksesibilitas dalam HairlineGroup
             Text('Pengaturan & Privasi', style: BussnTypography.title16),
             const SizedBox(height: BussnSpacing.md),
-            Material(
-              color: BussnColors.surfaceCard,
-              shape: RoundedRectangleBorder(
-                borderRadius: BussnRadius.cardAll,
-                side: const BorderSide(color: BussnColors.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    value: prefs.aiConsentEnabled,
-                    activeThumbColor: BussnColors.textPrimary,
-                    activeTrackColor: BussnColors.primary,
-                    title: Text(
-                      'Izin Analisis AI',
-                      style: BussnTypography.body14Medium,
-                    ),
-                    subtitle: Text(
-                      prefs.aiConsentEnabled
-                          ? 'Izinkan asisten AI membaca ringkasan catatan untuk memberi saran.'
-                          : 'Izin AI dimatikan — fitur Konsultasi AI disembunyikan.',
-                      style: BussnTypography.caption12,
-                    ),
-                    onChanged: (v) async {
-                      await ref
-                          .read(bussnAppProvider.notifier)
-                          .setAiConsent(v);
-                      _showSnack(
-                        v
-                            ? 'Izin analisis AI diaktifkan.'
-                            : 'Izin analisis AI dimatikan. Fitur AI disembunyikan.',
-                      );
-                    },
+            HairlineGroup(
+              children: [
+                SwitchListTile(
+                  value: prefs.aiConsentEnabled,
+                  activeThumbColor: BussnColors.textPrimary,
+                  activeTrackColor: BussnColors.primary,
+                  title: Text(
+                    'Izin Analisis AI',
+                    style: BussnTypography.body14Medium,
                   ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    value: reducedMotion,
-                    activeThumbColor: BussnColors.textPrimary,
-                    activeTrackColor: BussnColors.primary,
-                    title: Text(
-                      'Kurangi Animasi',
-                      style: BussnTypography.body14Medium,
-                    ),
-                    subtitle: Text(
-                      'Tampilan langsung ke keadaan akhir tanpa transisi bergerak.',
-                      style: BussnTypography.caption12,
-                    ),
-                    onChanged: (v) async {
-                      motionNotifier?.value = v;
-                      await ref
-                          .read(bussnAppProvider.notifier)
-                          .setReduceMotion(v);
-                      _showSnack(
-                        v
-                            ? 'Mode kurangi animasi aktif.'
-                            : 'Animasi standar aktif kembali.',
-                      );
-                    },
+                  subtitle: Text(
+                    prefs.aiConsentEnabled
+                        ? 'Izinkan asisten AI membaca ringkasan catatan untuk memberi saran.'
+                        : 'Izin AI dimatikan — fitur Konsultasi AI disembunyikan.',
+                    style: BussnTypography.caption12,
                   ),
-                  if (prefs.aiConsentEnabled) ...[
-                    const Divider(height: 1),
-                    _ProfileMenuTile(
-                      icon: Icons.smart_toy_outlined,
-                      title: 'Konsultasi AI',
-                      subtitle: 'Tanya soal skor, margin, atau rencana cabang',
-                      onTap: () => context.push('/chat'),
-                    ),
-                  ],
-                  const Divider(height: 1),
+                  onChanged: (v) async {
+                    await ref.read(bussnAppProvider.notifier).setAiConsent(v);
+                    _showSnack(
+                      v
+                          ? 'Izin analisis AI diaktifkan.'
+                          : 'Izin analisis AI dimatikan. Fitur AI disembunyikan.',
+                    );
+                  },
+                ),
+                SwitchListTile(
+                  value: reducedMotion,
+                  activeThumbColor: BussnColors.textPrimary,
+                  activeTrackColor: BussnColors.primary,
+                  title: Text(
+                    'Kurangi Animasi',
+                    style: BussnTypography.body14Medium,
+                  ),
+                  subtitle: Text(
+                    'Tampilan langsung ke keadaan akhir tanpa transisi bergerak.',
+                    style: BussnTypography.caption12,
+                  ),
+                  onChanged: (v) async {
+                    motionNotifier?.value = v;
+                    await ref
+                        .read(bussnAppProvider.notifier)
+                        .setReduceMotion(v);
+                    _showSnack(
+                      v
+                          ? 'Mode kurangi animasi aktif.'
+                          : 'Animasi standar aktif kembali.',
+                    );
+                  },
+                ),
+                if (prefs.aiConsentEnabled)
                   _ProfileMenuTile(
-                    icon: Icons.download_outlined,
-                    title: 'Ekspor Data Usaha',
-                    subtitle: 'Pratinjau laporan PDF atau salinan catatan',
-                    onTap: () => context.push('/laporan/pdf'),
+                    icon: Icons.smart_toy_outlined,
+                    title: 'Konsultasi AI',
+                    subtitle: 'Tanya soal skor, margin, atau rencana cabang',
+                    onTap: () => context.push('/chat'),
                   ),
-                  const Divider(height: 1),
-                  _ProfileMenuTile(
-                    icon: Icons.widgets_outlined,
-                    title: 'Galeri Komponen',
-                    subtitle: 'Lihat fondasi desain dan status komponen',
-                    onTap: () => context.push('/galeri'),
-                  ),
-                ],
-              ),
+                _ProfileMenuTile(
+                  icon: Icons.download_outlined,
+                  title: 'Ekspor Data Usaha',
+                  subtitle: 'Pratinjau laporan PDF atau salinan catatan',
+                  onTap: () => context.push('/laporan/pdf'),
+                ),
+                _ProfileMenuTile(
+                  icon: Icons.widgets_outlined,
+                  title: 'Galeri Komponen',
+                  subtitle: 'Lihat fondasi desain dan status komponen',
+                  onTap: () => context.push('/galeri'),
+                ),
+              ],
             ),
-            const SizedBox(height: BussnSpacing.xl),
+            const SizedBox(height: BussnSpacing.lg),
 
-            // Tombol Reset data demo (wajib TASK_5.md)
-            BussnButton(
-              label: 'Reset data demo',
-              variant: BussnButtonVariant.outline,
-              leadingIcon: Icons.restart_alt_rounded,
-              onPressed: _confirmResetDemo,
-            ),
-            const SizedBox(height: BussnSpacing.sm),
-            BussnButton(
-              label: 'Keluar dari Akun',
-              variant: BussnButtonVariant.secondaryCream,
-              leadingIcon: Icons.logout_rounded,
-              onPressed: _logout,
-            ),
-            const SizedBox(height: BussnSpacing.sm),
-            BussnButton(
-              label: 'Hapus Akun',
-              variant: BussnButtonVariant.secondaryDark,
-              leadingIcon: Icons.delete_outline_rounded,
-              onPressed: _confirmDeleteAccount,
+            // Grup aksi akun dalam HairlineGroup (Hapus Akun teks merah tegas)
+            HairlineGroup(
+              children: [
+                _ProfileMenuTile(
+                  icon: Icons.restart_alt_rounded,
+                  title: 'Reset data demo',
+                  subtitle: 'Kembalikan seluruh catatan ke kondisi awal demo',
+                  onTap: _confirmResetDemo,
+                ),
+                _ProfileMenuTile(
+                  icon: Icons.logout_rounded,
+                  title: 'Keluar dari Akun',
+                  subtitle: 'Kembali ke layar Masuk BussnApp',
+                  onTap: _logout,
+                ),
+                _ProfileMenuTile(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Hapus Akun',
+                  subtitle: 'Hapus seluruh data lokal demo di perangkat ini',
+                  danger: true,
+                  onTap: _confirmDeleteAccount,
+                ),
+              ],
             ),
           ],
         ),
@@ -532,86 +533,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-class _ProfileAmberRow extends StatelessWidget {
-  const _ProfileAmberRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: BussnColors.surface,
-            borderRadius: BussnRadius.chipAll,
-          ),
-          child: Icon(icon, size: 20, color: BussnColors.textPrimary),
-        ),
-        const SizedBox(width: BussnSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: BussnTypography.caption12.copyWith(
-                  color: BussnColors.textPrimary,
-                ),
-              ),
-              Text(
-                value,
-                style: BussnTypography.body14Medium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: BussnColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AmberDivider extends StatelessWidget {
-  const _AmberDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: BussnSpacing.md),
-      child: Divider(
-        height: 1,
-        color: BussnColors.textPrimary.withValues(alpha: 0.16),
-      ),
-    );
-  }
-}
-
 class _ProfileMenuTile extends StatelessWidget {
   const _ProfileMenuTile({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.danger = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
+    final fg = danger ? BussnColors.scoreRedText : BussnColors.textPrimary;
+    final badgeBg = danger ? BussnColors.scoreRedBg : BussnColors.primarySoft;
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(
         horizontal: BussnSpacing.lg,
@@ -621,17 +562,20 @@ class _ProfileMenuTile extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: BussnColors.primarySoft,
+          color: badgeBg,
           borderRadius: BussnRadius.chipAll,
         ),
-        child: Icon(icon, size: 20, color: BussnColors.textPrimary),
+        child: Icon(icon, size: 20, color: fg),
       ),
-      title: Text(title, style: BussnTypography.body14Medium),
+      title: Text(
+        title,
+        style: BussnTypography.body14Medium.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
       subtitle: Text(subtitle, style: BussnTypography.caption12),
-      trailing: const Icon(
-        Icons.chevron_right_rounded,
-        color: BussnColors.textPrimary,
-      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: fg),
       onTap: onTap,
     );
   }

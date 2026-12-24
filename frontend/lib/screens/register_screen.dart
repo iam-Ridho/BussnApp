@@ -350,17 +350,23 @@ class _ConsentTile extends StatelessWidget {
         BussnMotion.lightHaptic();
         onChanged(!checked);
       },
-      child: Container(
-        constraints: const BoxConstraints(minHeight: BussnSpacing.touchMin),
-        padding: const EdgeInsets.all(BussnSpacing.md),
-        decoration: BoxDecoration(
-          color: checked ? BussnColors.surface : BussnColors.surfaceCard,
-          borderRadius: BussnRadius.inputAll,
-          border: Border.all(
-            color: checked ? BussnColors.primaryPressed : BussnColors.border,
-            width: checked ? 1.5 : 1.0,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 3),
+        child: AnimatedContainer(
+          duration: BussnMotion.duration(context, BussnMotion.pressDuration),
+          constraints: const BoxConstraints(minHeight: BussnSpacing.touchMin),
+          padding: const EdgeInsets.all(BussnSpacing.md),
+          decoration: BoxDecoration(
+            color: checked ? BussnColors.surface : BussnColors.surfaceCard,
+            borderRadius: BussnRadius.tileAll,
+            border: Border.all(
+              color: checked ? BussnColors.primaryPressed : BussnColors.border,
+              width: checked ? 1.6 : 1.0,
+            ),
+            boxShadow: checked
+                ? BussnShadows.keycap(BussnColors.creamLip, pressed: true)
+                : const [],
           ),
-        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -421,6 +427,7 @@ class _ConsentTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

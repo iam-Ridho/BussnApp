@@ -9,9 +9,11 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
 import '../widgets/empty_state.dart';
 
-/// Layar Katalog Produk & HPP terhubung ke CatalogStockRepository via Riverpod.
+/// Layar Katalog Produk & HPP: tanpa aksi Stok ganda di AppBar (sisakan Cek Stok bawah),
+/// kartu produk dengan tile monogram `#FFE093` (Hero ke Form Produk) + pil margin.
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
 
@@ -148,12 +150,15 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     decoration: BoxDecoration(
                       color: BussnColors.surface,
                       borderRadius: BussnRadius.tileAll,
-                      border: Border.all(color: BussnColors.border),
+                      border: Border.all(color: BussnColors.hairline),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Takaran resep per porsi', style: BussnTypography.body14Medium),
+                        Text(
+                          'Takaran resep per porsi',
+                          style: BussnTypography.body14Medium,
+                        ),
                         const SizedBox(height: BussnSpacing.sm),
                         for (int i = 0; i < product.ingredients.length; i++) ...[
                           if (i > 0)
@@ -217,75 +222,44 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final products = _filterProducts(allProducts);
 
     return Scaffold(
+      // Hapus tombol Stok ganda di AppBar (sisakan Cek Stok di bilah bawah)
       appBar: AppBar(
         title: const Text('Katalog & Resep'),
-        actions: [
-          BussnPressable(
-            onTap: () => context.push('/stok'),
-            semanticLabel: 'Buka daftar stok bahan',
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: BussnSpacing.md),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.inventory_2_outlined,
-                      size: 20,
-                      color: BussnColors.textPrimary,
-                    ),
-                    const SizedBox(width: BussnSpacing.xs),
-                    Text(
-                      'Stok',
-                      style: BussnTypography.body14Medium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.bottomRight,
         child: Column(
           children: [
-            // Bar filter + pintasan stok & tambah produk
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(
                 BussnSpacing.page,
-                BussnSpacing.md,
+                BussnSpacing.sm + 2,
                 BussnSpacing.page,
                 BussnSpacing.md,
               ),
               decoration: const BoxDecoration(
                 color: BussnColors.surfaceNav,
-                border: Border(bottom: BorderSide(color: BussnColors.border)),
+                border: Border(bottom: BorderSide(color: BussnColors.hairline)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Wrap(
+                spacing: BussnSpacing.sm,
+                runSpacing: BussnSpacing.xs,
                 children: [
-                  Wrap(
-                    spacing: BussnSpacing.sm,
-                    runSpacing: BussnSpacing.xs,
-                    children: [
-                      for (final f in _filters)
-                        BussnChip(
-                          label: f,
-                          selected: !_previewEmpty && _filter == f,
-                          onTap: () => setState(() {
-                            _previewEmpty = false;
-                            _filter = f;
-                          }),
-                        ),
-                      BussnChip(
-                        label: _previewEmpty ? 'Tampilkan isi' : 'Cek kosong',
-                        icon: Icons.inbox_outlined,
-                        selected: _previewEmpty,
-                        onTap: () =>
-                            setState(() => _previewEmpty = !_previewEmpty),
-                      ),
-                    ],
+                  for (final f in _filters)
+                    BussnChip(
+                      label: f,
+                      selected: !_previewEmpty && _filter == f,
+                      onTap: () => setState(() {
+                        _previewEmpty = false;
+                        _filter = f;
+                      }),
+                    ),
+                  BussnChip(
+                    label: _previewEmpty ? 'Tampilkan isi' : 'Cek kosong',
+                    icon: Icons.inbox_outlined,
+                    selected: _previewEmpty,
+                    onTap: () => setState(() => _previewEmpty = !_previewEmpty),
                   ),
                 ],
               ),
@@ -296,6 +270,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   ? SingleChildScrollView(
                       padding: const EdgeInsets.all(BussnSpacing.page),
                       child: EmptyState(
+                        art: BussnArt.boxes,
                         title: 'Belum ada produk di katalog',
                         message:
                             'Tambahkan produk pertama agar margin dan HPP usahamu terlihat jelas.',
@@ -318,6 +293,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         return BussnStaggeredEnter(
                           index: index,
                           child: _ProductCatalogCard(
+                            productId: p.id,
                             product: p.toCatalogSample(),
                             onTap: () => _openRecipeSheet(p),
                           ),
@@ -335,7 +311,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               ),
               decoration: const BoxDecoration(
                 color: BussnColors.bg,
-                border: Border(top: BorderSide(color: BussnColors.border)),
+                border: Border(top: BorderSide(color: BussnColors.hairline)),
               ),
               child: Row(
                 children: [
@@ -367,22 +343,33 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 }
 
+String productInitials(String name) {
+  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return 'PR';
+  if (words.length == 1) {
+    return words.first.substring(0, words.first.length.clamp(1, 2)).toUpperCase();
+  }
+  return '${words[0][0]}${words[1][0]}'.toUpperCase();
+}
+
 class _ProductCatalogCard extends StatelessWidget {
   const _ProductCatalogCard({
+    required this.productId,
     required this.product,
     required this.onTap,
   });
 
+  final String productId;
   final ProductCatalogSample product;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final borderColor = product.isLowMargin
-        ? BussnColors.scoreRed
+        ? BussnColors.scoreRed.withValues(alpha: 0.7)
         : !product.hasRecipe
             ? BussnColors.yellowFieldBorder
-            : BussnColors.border;
+            : BussnColors.hairline;
 
     return BussnPressable(
       onTap: onTap,
@@ -391,74 +378,116 @@ class _ProductCatalogCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(BussnSpacing.lg),
         decoration: BoxDecoration(
-          color: BussnColors.surfaceCard,
-          borderRadius: BussnRadius.tileAll,
+          color: BussnColors.surface,
+          borderRadius: BussnRadius.cardAll,
           border: Border.all(
             color: borderColor,
-            width: product.isLowMargin || !product.hasRecipe ? 1.4 : 1.0,
+            width: product.isLowMargin || !product.hasRecipe ? 1.5 : 1.0,
           ),
-          boxShadow: BussnShadows.tile,
+          boxShadow: BussnShadows.soft,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                spacing: BussnSpacing.sm,
-                runSpacing: BussnSpacing.xs,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(product.name, style: BussnTypography.title16),
-                  Text(
-                    product.sellPriceText,
-                    style: BussnTypography.tabular(
-                      BussnTypography.title16.copyWith(
-                        fontWeight: FontWeight.w800,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Hero(
+                  tag: 'product-$productId',
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: BussnColors.primarySoft,
+                        borderRadius: BussnRadius.tileAll,
+                        boxShadow: BussnShadows.keycap(
+                          BussnColors.pastelLip,
+                          pressed: true,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          productInitials(product.name),
+                          style: BussnTypography.title16.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: BussnSpacing.xs),
-            Wrap(
-              spacing: BussnSpacing.sm,
-              runSpacing: BussnSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(product.category, style: BussnTypography.caption12),
-                if (product.isLowMargin)
-                  _MarginBadge(
-                    label: 'Margin tipis (${product.marginPercentText})',
-                    bg: BussnColors.scoreRedBg,
-                    fg: BussnColors.scoreRedText,
-                    icon: Icons.warning_amber_rounded,
-                  )
-                else if (!product.hasRecipe)
-                  const _MarginBadge(
-                    label: 'Belum ada resep',
-                    bg: BussnColors.yellowFieldBg,
-                    fg: BussnColors.yellowFieldText,
-                    icon: Icons.help_outline_rounded,
-                  )
-                else
-                  _MarginBadge(
-                    label: 'Margin ${product.marginPercentText}',
-                    bg: BussnColors.scoreGreenBg,
-                    fg: BussnColors.scoreGreenText,
-                    icon: Icons.check_circle_outline_rounded,
+                ),
+                const SizedBox(width: BussnSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: BussnTypography.title16,
+                            ),
+                          ),
+                          const SizedBox(width: BussnSpacing.sm),
+                          Text(
+                            product.sellPriceText,
+                            style: BussnTypography.tabular(
+                              BussnTypography.title16.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: BussnSpacing.sm,
+                        runSpacing: BussnSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(product.category, style: BussnTypography.caption12),
+                          if (product.isLowMargin)
+                            _MarginBadge(
+                              label: 'Margin tipis (${product.marginPercentText})',
+                              bg: BussnColors.scoreRedBg,
+                              fg: BussnColors.scoreRedText,
+                              icon: Icons.warning_amber_rounded,
+                            )
+                          else if (!product.hasRecipe)
+                            const _MarginBadge(
+                              label: 'Belum ada resep',
+                              bg: BussnColors.yellowFieldBg,
+                              fg: BussnColors.yellowFieldText,
+                              icon: Icons.help_outline_rounded,
+                            )
+                          else
+                            _MarginBadge(
+                              label: 'Margin ${product.marginPercentText}',
+                              bg: BussnColors.scoreGreenBg,
+                              fg: BussnColors.scoreGreenText,
+                              icon: Icons.check_circle_outline_rounded,
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
+                ),
               ],
             ),
             const SizedBox(height: BussnSpacing.md),
-            const Divider(),
+            Container(height: 1, color: BussnColors.hairline),
             const SizedBox(height: BussnSpacing.sm),
             SizedBox(
               width: double.infinity,
               child: Wrap(
-                spacing: BussnSpacing.lg,
+                spacing: BussnSpacing.md,
                 runSpacing: BussnSpacing.xs,
                 alignment: WrapAlignment.spaceBetween,
                 children: [

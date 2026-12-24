@@ -8,10 +8,12 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
 import '../widgets/empty_state.dart';
 
-/// Layar Konsultasi / Chat AI terhubung ke AiChatRepository via Riverpod.
-/// Jika Izin Analisis AI dimatikan di Profil, fitur chat AI disembunyikan dan tampil layar izin.
+/// Layar Konsultasi AI mengacu 201445.png:
+/// latar `aiGlow`, maskot robot 3D 96 dp dalam lingkaran emas (pop 1 kali),
+/// gelembung chat berekor radius 18/6, dan chip keycap krem.
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
 
@@ -66,16 +68,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final aiEnabled = appState.preferences.aiConsentEnabled;
     final messages = appState.chatMessages;
     final isTyping = appState.isTypingChat;
+    final reduced = BussnMotion.isReduced(context);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Konsultasi AI'),
-        backgroundColor: BussnColors.primarySoft,
+        backgroundColor: BussnColors.bg,
         elevation: 0,
         actions: [
           if (aiEnabled && messages.isNotEmpty)
             BussnPressable(
-              onTap: () => ref.read(bussnAppProvider.notifier).clearChatHistory(),
+              onTap: () =>
+                  ref.read(bussnAppProvider.notifier).clearChatHistory(),
               semanticLabel: 'Bersihkan riwayat chat',
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: BussnSpacing.md),
@@ -91,23 +95,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              BussnColors.primarySoft,
-              Color(0xFFFFF3D1),
-              BussnColors.bg,
-              BussnColors.bgWarm,
-            ],
-            stops: [0.0, 0.25, 0.60, 1.0],
-          ),
+          gradient: BussnGradients.aiGlow,
         ),
         child: !aiEnabled
             ? Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(BussnSpacing.page),
                   child: EmptyState(
+                    art: BussnArt.robot,
                     title: 'Fitur AI sedang nonaktif',
                     message:
                         'Kamu mematikan Izin Analisis AI di Profil. Laporan, skor kesiapan, dan Action Plan tetap berjalan normal tanpa AI.',
@@ -130,18 +125,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       children: [
                         if (messages.isEmpty) ...[
                           const SizedBox(height: BussnSpacing.sm),
+                          // Maskot robot 3D 96 dp di dalam lingkaran emas (pop 1 kali)
                           Center(
-                            child: Container(
-                              width: 108,
-                              height: 108,
-                              decoration: const BoxDecoration(
-                                color: BussnColors.primaryPressed,
-                                shape: BoxShape.circle,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(
+                                begin: reduced ? 1.0 : 0.84,
+                                end: 1.0,
                               ),
-                              child: const Icon(
-                                Icons.smart_toy_rounded,
-                                size: 56,
-                                color: BussnColors.surface,
+                              duration: BussnMotion.oneShot(context, 340),
+                              curve: Curves.easeOutBack,
+                              builder: (context, s, child) =>
+                                  Transform.scale(scale: s, child: child),
+                              child: Container(
+                                width: 120,
+                                height: 120,
+                                decoration: BoxDecoration(
+                                  gradient: BussnGradients.goldFace,
+                                  shape: BoxShape.circle,
+                                  boxShadow: BussnShadows.keycap(
+                                    BussnColors.primaryLip,
+                                  ),
+                                ),
+                                child: const Center(
+                                  child: BussnIllustration(
+                                    art: BussnArt.robot,
+                                    size: 94,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -153,7 +163,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ),
                           const SizedBox(height: BussnSpacing.xs),
                           Text(
-                            'Tanyakan kondisi skor, margin menu, atau rencana pertumbuhan. Mode demo menggunakan jawaban tiruan lokal.',
+                            'Dari analisis kondisi, insight, rekomendasi, hingga rencana pertumbuhan usahamu.',
                             style: BussnTypography.body14.copyWith(
                               color: BussnColors.textMuted,
                             ),
@@ -163,8 +173,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           BussnButton(
                             label: 'Analisis Kondisi Usahaku',
                             leadingIcon: Icons.analytics_outlined,
-                            onPressed: () =>
-                                _sendMessage(BussnDummyData4C.quickPrompts.first),
+                            onPressed: () => _sendMessage(
+                              BussnDummyData4C.quickPrompts.first,
+                            ),
                           ),
                           const SizedBox(height: BussnSpacing.lg),
                           Row(
@@ -187,27 +198,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ],
                           ),
                           const SizedBox(height: BussnSpacing.md),
-                          for (final prompt in BussnDummyData4C.quickPrompts) ...[
+                          for (final prompt
+                              in BussnDummyData4C.quickPrompts) ...[
                             BussnPressable(
                               onTap: () => _sendMessage(prompt),
                               semanticLabel: prompt,
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: BussnSpacing.lg,
-                                  vertical: BussnSpacing.md,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: BussnColors.surfaceCard,
-                                  borderRadius: BussnRadius.inputAll,
-                                  border: Border.all(
-                                    color: BussnColors.borderStrong,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: BussnSpacing.lg,
+                                    vertical: BussnSpacing.md,
                                   ),
-                                ),
-                                child: Text(
-                                  prompt,
-                                  style: BussnTypography.body14Medium,
-                                  textAlign: TextAlign.center,
+                                  decoration: BoxDecoration(
+                                    color: BussnColors.surfaceCard,
+                                    borderRadius: BussnRadius.tileAll,
+                                    border: Border.all(
+                                      color: BussnColors.border,
+                                    ),
+                                    boxShadow: BussnShadows.keycap(
+                                      BussnColors.creamLip,
+                                      pressed: true,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    prompt,
+                                    style: BussnTypography.body14Medium.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                               ),
                             ),
@@ -227,26 +248,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             const _TypingIndicatorBubble(),
                             const SizedBox(height: BussnSpacing.md),
                           ],
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final prompt
-                                    in BussnDummyData4C.quickPrompts) ...[
-                                  BussnChip(
-                                    label: prompt,
-                                    onTap: () => _sendMessage(prompt),
-                                  ),
-                                  const SizedBox(width: BussnSpacing.xs + 2),
-                                ],
-                              ],
-                            ),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final prompt
+                                  in BussnDummyData4C.quickPrompts)
+                                BussnChip(
+                                  label: prompt,
+                                  onTap: () => _sendMessage(prompt),
+                                ),
+                            ],
                           ),
                         ],
                       ],
                     ),
                   ),
 
+                  // Input kapsul lembut bergaya 201445.png
                   Container(
                     padding: EdgeInsets.fromLTRB(
                       BussnSpacing.page,
@@ -254,9 +273,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       BussnSpacing.page,
                       MediaQuery.paddingOf(context).bottom + BussnSpacing.md,
                     ),
-                    decoration: const BoxDecoration(
-                      color: BussnColors.bgWarm,
-                      border: Border(top: BorderSide(color: BussnColors.border)),
+                    decoration: BoxDecoration(
+                      color: BussnColors.bgWarm.withValues(alpha: 0.92),
+                      border: const Border(
+                        top: BorderSide(color: BussnColors.hairline),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -269,20 +290,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             decoration: InputDecoration(
                               hintText: 'Tulis pertanyaan...',
                               filled: true,
-                              fillColor: BussnColors.surfaceSubtle,
+                              fillColor: BussnColors.surface,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(
                                   BussnRadius.chatInput,
                                 ),
-                                borderSide:
-                                    const BorderSide(color: BussnColors.border),
+                                borderSide: const BorderSide(
+                                  color: BussnColors.border,
+                                ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(
                                   BussnRadius.chatInput,
                                 ),
-                                borderSide:
-                                    const BorderSide(color: BussnColors.border),
+                                borderSide: const BorderSide(
+                                  color: BussnColors.border,
+                                ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(
@@ -290,7 +313,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 ),
                                 borderSide: const BorderSide(
                                   color: BussnColors.primaryPressed,
-                                  width: 1.5,
+                                  width: 1.8,
                                 ),
                               ),
                               contentPadding: const EdgeInsets.symmetric(
@@ -304,18 +327,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         BussnPressable(
                           onTap: () => _sendMessage(_inputCtrl.text),
                           semanticLabel: 'Kirim pertanyaan',
-                          child: Container(
-                            width: BussnSpacing.touchMin,
-                            height: BussnSpacing.touchMin,
-                            decoration: const BoxDecoration(
-                              color: BussnColors.primary,
-                              shape: BoxShape.circle,
-                              boxShadow: BussnShadows.button,
-                            ),
-                            child: const Icon(
-                              Icons.send_rounded,
-                              color: BussnColors.textPrimary,
-                              size: 20,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Container(
+                              width: BussnSpacing.touchMin,
+                              height: BussnSpacing.touchMin,
+                              decoration: BoxDecoration(
+                                gradient: BussnGradients.goldFace,
+                                shape: BoxShape.circle,
+                                boxShadow: BussnShadows.keycap(
+                                  BussnColors.primaryLip,
+                                  pressed: true,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.send_rounded,
+                                color: BussnColors.textPrimary,
+                                size: 20,
+                              ),
                             ),
                           ),
                         ),
@@ -348,18 +377,20 @@ class _ChatBubble extends StatelessWidget {
           maxWidth: MediaQuery.sizeOf(context).width * 0.82,
         ),
         child: Container(
-          padding: const EdgeInsets.all(BussnSpacing.md),
+          padding: const EdgeInsets.all(BussnSpacing.md + 2),
           decoration: BoxDecoration(
-            color: isUser ? BussnColors.primary : BussnColors.surface,
+            color: isUser ? null : BussnColors.surface,
+            gradient: isUser ? BussnGradients.goldFace : null,
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16),
-              topRight: const Radius.circular(16),
-              bottomLeft: Radius.circular(isUser ? 16 : 4),
-              bottomRight: Radius.circular(isUser ? 4 : 16),
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(isUser ? 18 : 6),
+              bottomRight: Radius.circular(isUser ? 6 : 18),
             ),
-            border: Border.all(
-              color: isUser ? BussnColors.primaryPressed : BussnColors.border,
-            ),
+            border: isUser ? null : Border.all(color: BussnColors.hairline),
+            boxShadow: isUser
+                ? BussnShadows.keycap(BussnColors.primaryLip, pressed: true)
+                : BussnShadows.soft,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,7 +402,7 @@ class _ChatBubble extends StatelessWidget {
                 ),
               ),
               if (message.actionLabel != null && onActionTap != null) ...[
-                const SizedBox(height: BussnSpacing.sm),
+                const SizedBox(height: BussnSpacing.sm + 2),
                 BussnButton(
                   label: message.actionLabel!,
                   trailingIcon: Icons.arrow_forward_rounded,
@@ -437,12 +468,12 @@ class _TypingIndicatorBubbleState extends State<_TypingIndicatorBubble>
           decoration: BoxDecoration(
             color: BussnColors.surface,
             borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(16),
-              topRight: Radius.circular(16),
-              bottomRight: Radius.circular(16),
-              bottomLeft: Radius.circular(4),
+              topLeft: Radius.circular(18),
+              topRight: Radius.circular(18),
+              bottomRight: Radius.circular(18),
+              bottomLeft: Radius.circular(6),
             ),
-            border: Border.all(color: BussnColors.border),
+            border: Border.all(color: BussnColors.hairline),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -479,10 +510,7 @@ class _TypingIndicatorBubbleState extends State<_TypingIndicatorBubble>
                 },
               ),
               const SizedBox(width: BussnSpacing.sm),
-              Text(
-                'Mengetik...',
-                style: BussnTypography.caption12,
-              ),
+              Text('Mengetik...', style: BussnTypography.caption12),
             ],
           ),
         ),

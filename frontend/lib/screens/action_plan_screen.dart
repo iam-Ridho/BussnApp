@@ -8,10 +8,12 @@ import '../theme/tokens.dart';
 import '../widgets/action_card.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/celebration_burst.dart';
 import '../widgets/empty_state.dart';
 
-/// Layar Action Plan terhubung ke DiagnosisRepository via Riverpod.
-/// Status setiap kartu tersimpan lokal; ketuk kartu untuk ganti status atau ketuk "Tandai selesai".
+/// Layar Action Plan (tetap ListView): kartu progres animatif, hanya tugas belum selesai
+/// pertama yang memakai OrganicAmberCard (`emphasis: true`), sisanya kartu krem keycap,
+/// serta CelebrationBurst saat menandai selesai.
 class ActionPlanScreen extends ConsumerStatefulWidget {
   const ActionPlanScreen({super.key});
 
@@ -21,6 +23,8 @@ class ActionPlanScreen extends ConsumerStatefulWidget {
 
 class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
   String _filter = 'Semua';
+  int _celebrationKey = 0;
+  bool _showCelebration = false;
 
   static const _filters = [
     'Semua',
@@ -50,6 +54,13 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
         .read(bussnAppProvider.notifier)
         .updateActionStatus(current.id, nextStatus);
     if (!mounted) return;
+
+    if (nextStatus == ActionStatus.selesai) {
+      setState(() {
+        _showCelebration = true;
+        _celebrationKey++;
+      });
+    }
 
     final statusLabel = switch (nextStatus) {
       ActionStatus.belumMulai => 'Belum mulai',
@@ -101,11 +112,21 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
         items.where((e) => e.status == ActionStatus.selesai).length;
     final progress = items.isEmpty ? 0.0 : doneCount / items.length;
 
+    // Cari ID tugas belum selesai pertama untuk mendapat emphasis: true (maks 1 amber!)
+    String? primaryFocusId;
+    for (final item in visible) {
+      if (item.status != ActionStatus.selesai) {
+        primaryFocusId = item.id;
+        break;
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Action Plan'),
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topLeft,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             BussnSpacing.page,
@@ -114,12 +135,13 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
             BussnSpacing.xxl,
           ),
           children: [
+            // Kartu progres langkah dengan bar animatif + perayaan singkat saat selesai
             Container(
               padding: const EdgeInsets.all(BussnSpacing.lg),
               decoration: BoxDecoration(
-                color: BussnColors.surfaceCard,
+                color: BussnColors.surface,
                 borderRadius: BussnRadius.cardAll,
-                border: Border.all(color: BussnColors.border),
+                boxShadow: BussnShadows.soft,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,19 +154,37 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
                       spacing: BussnSpacing.sm,
                       runSpacing: BussnSpacing.xs,
                       children: [
-                        Text('Progres Langkah', style: BussnTypography.title16),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_showCelebration) ...[
+                              CelebrationBurst(
+                                size: 36,
+                                replayKey: _celebrationKey,
+                              ),
+                              const SizedBox(width: BussnSpacing.xs),
+                            ],
+                            Flexible(
+                              child: Text(
+                                'Progres Langkah',
+                                style: BussnTypography.title16,
+                              ),
+                            ),
+                          ],
+                        ),
                         Text(
                           '$doneCount dari ${items.length} selesai',
                           style: BussnTypography.tabular(
                             BussnTypography.body14Medium.copyWith(
                               color: BussnColors.scoreGreenText,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: BussnSpacing.sm),
+                  const SizedBox(height: BussnSpacing.sm + 2),
                   ClipRRect(
                     borderRadius: BussnRadius.pillAll,
                     child: TweenAnimationBuilder<double>(
@@ -158,7 +198,7 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
                         return LinearProgressIndicator(
                           value: value,
                           minHeight: 10,
-                          backgroundColor: BussnColors.track,
+                          backgroundColor: BussnColors.surfaceNav,
                           valueColor: const AlwaysStoppedAnimation<Color>(
                             BussnColors.scoreGreen,
                           ),
@@ -199,6 +239,7 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
                   index: i,
                   child: ActionCard(
                     action: visible[i].toActionSample(),
+                    emphasis: visible[i].id == primaryFocusId,
                     onTap: () => _cycleStatus(visible[i]),
                     onToggleComplete: () => _toggleComplete(visible[i]),
                   ),

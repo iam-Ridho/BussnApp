@@ -8,12 +8,17 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
+import '../widgets/celebration_burst.dart';
+import '../widgets/demo_mode_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_banner_card.dart';
+import '../widgets/hairline_group.dart';
 
 enum CsvPreviewState { normal, galatFormat, kosong, tersimpan }
 
-/// Layar Pratinjau Impor Mutasi CSV terhubung ke TransactionRepository via Riverpod.
+/// Layar Pratinjau Impor Mutasi CSV dengan baris HairlineGroup, titik status,
+/// pil ringkasan, dan DemoModeBar ramping.
 class CsvImportScreen extends ConsumerStatefulWidget {
   const CsvImportScreen({super.key});
 
@@ -41,47 +46,36 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final modeIdx = switch (_state) {
+      CsvPreviewState.normal || CsvPreviewState.tersimpan => 0,
+      CsvPreviewState.galatFormat => 1,
+      CsvPreviewState.kosong => 2,
+    };
+
     return Scaffold(
       appBar: AppBar(title: const Text('Impor Mutasi CSV')),
       body: BussnWarmCanvas(
+        rays: BussnRays.topLeft,
         child: Column(
           children: [
-            // Pengalih keadaan tampilan (Normal / Galat CSV / Kosong)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: BussnSpacing.page,
-                vertical: BussnSpacing.md,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                BussnSpacing.page,
+                BussnSpacing.sm,
+                BussnSpacing.page,
+                BussnSpacing.sm,
               ),
-              decoration: const BoxDecoration(
-                color: BussnColors.surfaceNav,
-                border: Border(bottom: BorderSide(color: BussnColors.border)),
-              ),
-              child: Wrap(
-                spacing: BussnSpacing.sm,
-                runSpacing: BussnSpacing.xs,
-                children: [
-                  BussnChip(
-                    label: 'Pratinjau CSV',
-                    selected: _state == CsvPreviewState.normal,
-                    onTap: () =>
-                        setState(() => _state = CsvPreviewState.normal),
-                  ),
-                  BussnChip(
-                    label: 'Galat format',
-                    icon: Icons.error_outline_rounded,
-                    selected: _state == CsvPreviewState.galatFormat,
-                    onTap: () =>
-                        setState(() => _state = CsvPreviewState.galatFormat),
-                  ),
-                  BussnChip(
-                    label: 'Kosong',
-                    icon: Icons.inbox_outlined,
-                    selected: _state == CsvPreviewState.kosong,
-                    onTap: () =>
-                        setState(() => _state = CsvPreviewState.kosong),
-                  ),
-                ],
+              child: DemoModeBar(
+                options: const ['Pratinjau CSV', 'Galat format', 'Kosong'],
+                selectedIndex: modeIdx,
+                onSelect: (i) {
+                  const states = [
+                    CsvPreviewState.normal,
+                    CsvPreviewState.galatFormat,
+                    CsvPreviewState.kosong,
+                  ];
+                  setState(() => _state = states[i]);
+                },
               ),
             ),
 
@@ -89,7 +83,7 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(
                   BussnSpacing.page,
-                  BussnSpacing.lg,
+                  BussnSpacing.md,
                   BussnSpacing.page,
                   BussnSpacing.xl,
                 ),
@@ -107,7 +101,7 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
                 ),
                 decoration: const BoxDecoration(
                   color: BussnColors.bg,
-                  border: Border(top: BorderSide(color: BussnColors.border)),
+                  border: Border(top: BorderSide(color: BussnColors.hairline)),
                 ),
                 child: BussnButton(
                   label: 'Impor 3 baris belum tercatat',
@@ -126,6 +120,7 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
     switch (_state) {
       case CsvPreviewState.kosong:
         return EmptyState(
+          art: BussnArt.spreadsheet,
           title: 'Belum ada file mutasi dipilih',
           message:
               'Pilih file mutasi rekening berformat CSV UTF-8 (maks 5 MB) agar transaksi non-tunai masuk otomatis.',
@@ -134,48 +129,30 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
         );
 
       case CsvPreviewState.galatFormat:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ErrorBannerCard(
-              title: 'Format CSV belum sesuai',
-              message:
-                  'Kolom wajib "debit" dan "kredit" tidak ditemukan di file mutasi_bank_lama.csv. Tidak ada data yang disimpan.',
-              emphasisText:
-                  'Pastikan file memakai UTF-8 dengan kolom tanggal, deskripsi, debit, dan kredit.',
-              retryLabel: 'Pilih file CSV lain',
-              onRetry: () => setState(() => _state = CsvPreviewState.normal),
-            ),
-          ],
+        return ErrorBannerCard(
+          title: 'Format CSV belum sesuai',
+          message:
+              'Kolom wajib "debit" dan "kredit" tidak ditemukan di file mutasi_bank_lama.csv. Tidak ada data yang disimpan.',
+          emphasisText:
+              'Pastikan file memakai UTF-8 dengan kolom tanggal, deskripsi, debit, dan kredit.',
+          retryLabel: 'Pilih file CSV lain',
+          onRetry: () => setState(() => _state = CsvPreviewState.normal),
         );
 
       case CsvPreviewState.tersimpan:
         return Container(
           padding: const EdgeInsets.all(BussnSpacing.page),
           decoration: BoxDecoration(
-            color: BussnColors.surfaceCard,
+            color: BussnColors.surface,
             borderRadius: BussnRadius.cardAll,
-            border: Border.all(color: BussnColors.scoreGreen, width: 1.4),
-            boxShadow: BussnShadows.card,
+            boxShadow: BussnShadows.soft,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: BussnColors.scoreGreenBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_circle_rounded,
-                      color: BussnColors.scoreGreenText,
-                      size: 26,
-                    ),
-                  ),
+                  const CelebrationBurst(size: 52),
                   const SizedBox(width: BussnSpacing.md),
                   Expanded(
                     child: Column(
@@ -214,27 +191,18 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Info file CSV terpilih
             Container(
               padding: const EdgeInsets.all(BussnSpacing.lg),
               decoration: BoxDecoration(
                 color: BussnColors.surfaceCard,
-                borderRadius: BussnRadius.tileAll,
-                border: Border.all(color: BussnColors.border),
+                borderRadius: BussnRadius.cardAll,
+                boxShadow: BussnShadows.soft,
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: BussnColors.primarySoft,
-                      borderRadius: BussnRadius.chipAll,
-                    ),
-                    child: const Icon(
-                      Icons.table_chart_outlined,
-                      color: BussnColors.textPrimary,
-                    ),
+                  const BussnIllustration(
+                    art: BussnArt.spreadsheet,
+                    size: 48,
                   ),
                   const SizedBox(width: BussnSpacing.md),
                   Expanded(
@@ -243,7 +211,9 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
                       children: [
                         Text(
                           BussnDummyData3B.csvFileName,
-                          style: BussnTypography.body14Medium,
+                          style: BussnTypography.body14Medium.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         Text(
                           BussnDummyData3B.csvFileMeta,
@@ -258,48 +228,47 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
 
             const SizedBox(height: BussnSpacing.md),
 
-            // Ringkasan 3 status baris (statis dari dummy)
-            Wrap(
+            const Wrap(
               spacing: BussnSpacing.sm,
               runSpacing: BussnSpacing.xs,
-              children: const [
+              children: [
                 _CsvStatusSummaryPill(
                   label: '1 Cocok',
                   bg: BussnColors.scoreGreenBg,
                   fg: BussnColors.scoreGreenText,
-                  icon: Icons.check_circle_outline_rounded,
+                  dotColor: BussnColors.scoreGreen,
                 ),
                 _CsvStatusSummaryPill(
                   label: '3 Belum tercatat',
                   bg: BussnColors.scoreYellowBg,
                   fg: BussnColors.scoreYellowText,
-                  icon: Icons.fiber_new_rounded,
+                  dotColor: BussnColors.primaryPressed,
                 ),
                 _CsvStatusSummaryPill(
                   label: '1 Duplikat',
                   bg: BussnColors.scoreRedBg,
                   fg: BussnColors.scoreRedText,
-                  icon: Icons.copy_all_rounded,
+                  dotColor: BussnColors.scoreRed,
                 ),
               ],
             ),
 
             const SizedBox(height: BussnSpacing.lg),
             Text('Pratinjau baris mutasi', style: BussnTypography.title16),
-            const SizedBox(height: BussnSpacing.xs),
+            const SizedBox(height: 2),
             Text(
-              'Hanya baris "Belum tercatat" yang akan ditambahkan sebagai Belum ditag.',
+              'Hanya baris "Belum tercatat" yang ditambahkan sebagai Belum ditag.',
               style: BussnTypography.caption12,
             ),
             const SizedBox(height: BussnSpacing.md),
 
-            for (int i = 0; i < BussnDummyData3B.csvRows.length; i++) ...[
-              BussnStaggeredEnter(
-                index: i,
-                child: _CsvPreviewRowCard(row: BussnDummyData3B.csvRows[i]),
-              ),
-              const SizedBox(height: BussnSpacing.sm),
-            ],
+            // Baris pratinjau CSV rapi dalam satu HairlineGroup
+            HairlineGroup(
+              children: [
+                for (final row in BussnDummyData3B.csvRows)
+                  _CsvPreviewLedgerRow(row: row),
+              ],
+            ),
           ],
         );
     }
@@ -311,13 +280,13 @@ class _CsvStatusSummaryPill extends StatelessWidget {
     required this.label,
     required this.bg,
     required this.fg,
-    required this.icon,
+    required this.dotColor,
   });
 
   final String label;
   final Color bg;
   final Color fg;
-  final IconData icon;
+  final Color dotColor;
 
   @override
   Widget build(BuildContext context) {
@@ -333,8 +302,15 @@ class _CsvStatusSummaryPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: fg),
-          const SizedBox(width: BussnSpacing.xs),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: BussnSpacing.xs + 2),
           Flexible(
             child: Text(
               label,
@@ -350,91 +326,107 @@ class _CsvStatusSummaryPill extends StatelessWidget {
   }
 }
 
-class _CsvPreviewRowCard extends StatelessWidget {
-  const _CsvPreviewRowCard({required this.row});
+class _CsvPreviewLedgerRow extends StatelessWidget {
+  const _CsvPreviewLedgerRow({required this.row});
 
   final CsvRowSample row;
 
   @override
   Widget build(BuildContext context) {
-    final (String label, Color bg, Color fg, IconData icon) = switch (row.status) {
+    final (String label, Color bg, Color fg, Color dot) = switch (row.status) {
       CsvRowStatus.cocok => (
         'Cocok (sudah ada)',
         BussnColors.scoreGreenBg,
         BussnColors.scoreGreenText,
-        Icons.check_circle_rounded,
+        BussnColors.scoreGreen,
       ),
       CsvRowStatus.belumTercatat => (
         'Belum tercatat',
         BussnColors.scoreYellowBg,
         BussnColors.scoreYellowText,
-        Icons.add_circle_outline_rounded,
+        BussnColors.primaryPressed,
       ),
       CsvRowStatus.duplikat => (
         'Duplikat (dilewati)',
         BussnColors.scoreRedBg,
         BussnColors.scoreRedText,
-        Icons.block_rounded,
+        BussnColors.scoreRed,
       ),
     };
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BussnSpacing.md),
-      decoration: BoxDecoration(
-        color: row.status == CsvRowStatus.belumTercatat
-            ? BussnColors.surface
-            : BussnColors.surfaceCard,
-        borderRadius: BussnRadius.tileAll,
-        border: Border.all(
-          color: row.status == CsvRowStatus.belumTercatat
-              ? BussnColors.primaryPressed
-              : BussnColors.border,
-        ),
+      color: row.status == CsvRowStatus.belumTercatat
+          ? BussnColors.yellowFieldBg.withValues(alpha: 0.25)
+          : null,
+      padding: const EdgeInsets.symmetric(
+        horizontal: BussnSpacing.lg,
+        vertical: BussnSpacing.md,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: double.infinity,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: dot,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              const SizedBox(width: BussnSpacing.sm + 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.description,
+                      style: BussnTypography.body14Medium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(row.dateText, style: BussnTypography.caption12),
+                  ],
+                ),
+              ),
+              const SizedBox(width: BussnSpacing.sm),
+              Text(
+                row.amountText,
+                style: BussnTypography.tabular(
+                  BussnTypography.body14Medium.copyWith(
+                    color: row.isCredit
+                        ? BussnColors.scoreGreenText
+                        : BussnColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: BussnSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.only(left: 19),
             child: Wrap(
               spacing: BussnSpacing.sm,
               runSpacing: BussnSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(row.dateText, style: BussnTypography.caption12),
-                Text(
-                  row.amountText,
-                  style: BussnTypography.tabular(
-                    BussnTypography.body14Medium.copyWith(
-                      color: row.isCredit
-                          ? BussnColors.scoreGreenText
-                          : BussnColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                _CsvStatusSummaryPill(
+                  label: label,
+                  bg: bg,
+                  fg: fg,
+                  dotColor: dot,
                 ),
+                if (row.status == CsvRowStatus.belumTercatat)
+                  const TagChip(tag: TransactionTag.belumDitag),
               ],
             ),
-          ),
-          const SizedBox(height: BussnSpacing.xs),
-          Text(row.description, style: BussnTypography.body14Medium),
-          const SizedBox(height: BussnSpacing.sm),
-          Wrap(
-            spacing: BussnSpacing.sm,
-            runSpacing: BussnSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _CsvStatusSummaryPill(
-                label: label,
-                bg: bg,
-                fg: fg,
-                icon: icon,
-              ),
-              if (row.status == CsvRowStatus.belumTercatat)
-                const TagChip(tag: TransactionTag.belumDitag),
-            ],
           ),
         ],
       ),

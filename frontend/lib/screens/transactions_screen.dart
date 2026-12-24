@@ -9,12 +9,13 @@ import '../widgets/bussn_background.dart';
 import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/money_field.dart';
 
-/// Layar Daftar Transaksi terhubung ke TransactionRepository via Riverpod:
-/// filter jenis & tag, ketuk untuk ubah/hapus transaksi, geser ke kiri untuk hapus (+ urungkan),
-/// mode Tag Massal (persisten lokal), dan keadaan kosong memakai EmptyState Task 1.
+/// Layar Daftar Transaksi: baris dalam HairlineGroup dikelompokkan per tanggal,
+/// nominal kanan sejajar `Row(Expanded, nominal)` tanpa turun baris, geser-hapus merah lembut.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({
     super.key,
@@ -92,6 +93,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           return true;
       }
     }).toList();
+  }
+
+  String _dateGroupKey(AppTransaction item) {
+    if (item.isToday || item.dateText.toLowerCase().contains('hari ini')) {
+      return 'Hari ini';
+    }
+    final parts = item.dateText.split('•');
+    return parts.first.trim().isEmpty ? 'Lainnya' : parts.first.trim();
   }
 
   TransactionTag _toTag(String raw) {
@@ -286,7 +295,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           final parsedAmount = parseRupiah(amountCtrl.text);
                           if (cleanTitle.isEmpty) {
                             setSheetState(
-                              () => errorMsg = 'Isi keterangan transaksi dulu ya.',
+                              () =>
+                                  errorMsg = 'Isi keterangan transaksi dulu ya.',
                             );
                             return;
                           }
@@ -361,6 +371,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final visible = _filterItems(items);
     final untaggedCount = items.where((e) => e.tag == 'belum_ditag').length;
 
+    // Kelompokkan transaksi berurutan per tanggal untuk HairlineGroup
+    final grouped = <String, List<AppTransaction>>{};
+    for (final tx in visible) {
+      final key = _dateGroupKey(tx);
+      grouped.putIfAbsent(key, () => <AppTransaction>[]).add(tx);
+    }
+    final groupEntries = grouped.entries.toList();
+
     return Scaffold(
       appBar: AppBar(
         leading: BussnPressable(
@@ -377,7 +395,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         ),
         title: Text(
-          _bulkMode ? 'Tag Massal (${_selectedIds.length})' : 'Daftar Transaksi',
+          _bulkMode
+              ? 'Tag Massal (${_selectedIds.length})'
+              : 'Daftar Transaksi',
         ),
         actions: [
           BussnPressable(
@@ -409,20 +429,21 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ],
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topRight,
         child: Column(
           children: [
-            // Bar atas: tombol Tag Massal + pengalih pratinjau kosong + filter chip
+            // Bar atas ringkas: Tag massal + Cek kosong + filter
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(
                 BussnSpacing.page,
-                BussnSpacing.md,
+                BussnSpacing.sm + 2,
                 BussnSpacing.page,
                 BussnSpacing.md,
               ),
               decoration: const BoxDecoration(
                 color: BussnColors.surfaceNav,
-                border: Border(bottom: BorderSide(color: BussnColors.border)),
+                border: Border(bottom: BorderSide(color: BussnColors.hairline)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,26 +482,50 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     ],
                   ),
                   const SizedBox(height: BussnSpacing.sm),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final f in _filters) ...[
-                          BussnChip(
-                            label: f,
-                            selected: _activeFilter == f,
-                            onTap: () => setState(() => _activeFilter = f),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final f in _filters)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            BussnMotion.lightHaptic();
+                            setState(() => _activeFilter = f);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: BussnSpacing.md,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _activeFilter == f
+                                  ? BussnColors.darkAction
+                                  : BussnColors.surface,
+                              borderRadius: BussnRadius.pillAll,
+                              border: Border.all(
+                                color: _activeFilter == f
+                                    ? BussnColors.darkAction
+                                    : BussnColors.border,
+                              ),
+                            ),
+                            child: Text(
+                              f,
+                              style: BussnTypography.caption12.copyWith(
+                                color: _activeFilter == f
+                                    ? BussnColors.textOnDark
+                                    : BussnColors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: BussnSpacing.xs + 2),
-                        ],
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
 
-            // Petunjuk singkat geser hapus & ketuk ubah
             if (visible.isNotEmpty && !_bulkMode)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -499,7 +544,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     const SizedBox(width: BussnSpacing.xs),
                     Expanded(
                       child: Text(
-                        'Ketuk untuk ubah, atau geser ke kiri untuk menghapus.',
+                        'Ketuk baris untuk ubah, atau geser ke kiri untuk menghapus.',
                         style: BussnTypography.caption12,
                       ),
                     ),
@@ -507,12 +552,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
               ),
 
-            // Daftar transaksi atau EmptyState
             Expanded(
               child: visible.isEmpty
                   ? SingleChildScrollView(
                       padding: const EdgeInsets.all(BussnSpacing.page),
                       child: EmptyState(
+                        art: BussnArt.ledgerBook,
                         title: 'Belum ada transaksi di sini',
                         message: _previewEmpty || items.isEmpty
                             ? 'Catatan pemasukan dan pengeluaranmu akan muncul rapi begitu kamu mulai mencatat.'
@@ -536,81 +581,43 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                         BussnSpacing.page,
                         BussnSpacing.xl,
                       ),
-                      itemCount: visible.length,
+                      itemCount: groupEntries.length,
                       separatorBuilder: (_, _) =>
-                          const SizedBox(height: BussnSpacing.sm + 2),
-                      itemBuilder: (context, index) {
-                        final item = visible[index];
-                        final origIndex =
-                            items.indexWhere((e) => e.id == item.id);
-                        final selected = _selectedIds.contains(item.id);
-                        final card = BussnStaggeredEnter(
-                          index: index,
-                          child: _TransactionTile(
-                            item: item,
-                            tag: _toTag(item.tag),
-                            bulkMode: _bulkMode,
-                            selected: selected,
-                            onTap: () {
-                              if (_bulkMode) {
-                                setState(() {
-                                  if (selected) {
-                                    _selectedIds.remove(item.id);
-                                  } else {
-                                    _selectedIds.add(item.id);
-                                  }
-                                });
-                              } else {
-                                _openEditTransactionSheet(
-                                  item,
-                                  origIndex < 0 ? 0 : origIndex,
-                                );
-                              }
-                            },
-                          ),
-                        );
-
-                        if (_bulkMode) return card;
-
-                        return Dismissible(
-                          key: ValueKey('tx_dismiss_${item.id}'),
-                          direction: DismissDirection.endToStart,
-                          onDismissed: (_) =>
-                              _deleteItem(item, origIndex < 0 ? 0 : origIndex),
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: BussnSpacing.lg,
+                          const SizedBox(height: BussnSpacing.lg),
+                      itemBuilder: (context, gIdx) {
+                        final group = groupEntries[gIdx];
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 4,
+                                bottom: BussnSpacing.sm,
+                              ),
+                              child: Text(
+                                group.key,
+                                style: BussnTypography.caption12.copyWith(
+                                  color: BussnColors.textMuted,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
                             ),
-                            decoration: BoxDecoration(
-                              color: BussnColors.scoreRedBg,
-                              borderRadius: BussnRadius.tileAll,
-                              border: Border.all(color: BussnColors.scoreRed),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            HairlineGroup(
                               children: [
-                                const Icon(
-                                  Icons.delete_outline_rounded,
-                                  color: BussnColors.scoreRedText,
-                                ),
-                                const SizedBox(width: BussnSpacing.xs),
-                                Text(
-                                  'Hapus',
-                                  style: BussnTypography.body14Medium.copyWith(
-                                    color: BussnColors.scoreRedText,
+                                for (final item in group.value)
+                                  _buildLedgerRow(
+                                    item,
+                                    items.indexWhere((e) => e.id == item.id),
                                   ),
-                                ),
                               ],
                             ),
-                          ),
-                          child: card,
+                          ],
                         );
                       },
                     ),
             ),
 
-            // Bilah aksi bawah saat mode Tag Massal aktif
             if (_bulkMode)
               Container(
                 padding: EdgeInsets.fromLTRB(
@@ -621,7 +628,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 decoration: const BoxDecoration(
                   color: BussnColors.bg,
-                  border: Border(top: BorderSide(color: BussnColors.border)),
+                  border: Border(top: BorderSide(color: BussnColors.hairline)),
                 ),
                 child: Row(
                   children: [
@@ -653,10 +660,65 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       ),
     );
   }
+
+  Widget _buildLedgerRow(AppTransaction item, int origIndex) {
+    final selected = _selectedIds.contains(item.id);
+    final row = _TransactionLedgerRow(
+      item: item,
+      tag: _toTag(item.tag),
+      bulkMode: _bulkMode,
+      selected: selected,
+      onTap: () {
+        if (_bulkMode) {
+          setState(() {
+            if (selected) {
+              _selectedIds.remove(item.id);
+            } else {
+              _selectedIds.add(item.id);
+            }
+          });
+        } else {
+          _openEditTransactionSheet(item, origIndex < 0 ? 0 : origIndex);
+        }
+      },
+    );
+
+    if (_bulkMode) return row;
+
+    return Dismissible(
+      key: ValueKey('tx_dismiss_${item.id}'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => _deleteItem(item, origIndex < 0 ? 0 : origIndex),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: BussnSpacing.lg),
+        color: BussnColors.scoreRedBg,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.delete_outline_rounded,
+              color: BussnColors.scoreRedText,
+            ),
+            const SizedBox(width: BussnSpacing.xs),
+            Text(
+              'Hapus',
+              style: BussnTypography.body14Medium.copyWith(
+                color: BussnColors.scoreRedText,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: row,
+    );
+  }
 }
 
-class _TransactionTile extends StatelessWidget {
-  const _TransactionTile({
+/// Baris transaksi sejajar presisi: `Row(Expanded(info), nominal kanan)` — tidak pernah jatuh ke baris 2!
+class _TransactionLedgerRow extends StatelessWidget {
+  const _TransactionLedgerRow({
     required this.item,
     required this.tag,
     required this.bulkMode,
@@ -674,16 +736,13 @@ class _TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return BussnPressable(
       onTap: onTap,
+      pressDepth: 1.0,
       semanticLabel: '${item.title}, ${item.amountText}, tag ${tag.label}',
       child: Container(
-        padding: const EdgeInsets.all(BussnSpacing.md),
-        decoration: BoxDecoration(
-          color: selected ? BussnColors.primarySoft : BussnColors.surfaceCard,
-          borderRadius: BussnRadius.tileAll,
-          border: Border.all(
-            color: selected ? BussnColors.primaryPressed : BussnColors.border,
-            width: selected ? 1.6 : 1.0,
-          ),
+        color: selected ? BussnColors.primarySoft.withValues(alpha: 0.45) : null,
+        padding: const EdgeInsets.symmetric(
+          horizontal: BussnSpacing.lg,
+          vertical: BussnSpacing.md,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -700,8 +759,8 @@ class _TransactionTile extends StatelessWidget {
               ),
             ] else ...[
               Container(
-                width: 40,
-                height: 40,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: item.isIncome
                       ? BussnColors.scoreGreenBg
@@ -712,7 +771,7 @@ class _TransactionTile extends StatelessWidget {
                   item.isIncome
                       ? Icons.arrow_downward_rounded
                       : Icons.arrow_upward_rounded,
-                  size: 20,
+                  size: 19,
                   color: item.isIncome
                       ? BussnColors.scoreGreenText
                       : BussnColors.textPrimary,
@@ -724,38 +783,40 @@ class _TransactionTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: Wrap(
-                      spacing: BussnSpacing.sm,
-                      runSpacing: BussnSpacing.xs,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
                           item.title,
-                          style: BussnTypography.body14Medium,
-                        ),
-                        Text(
-                          item.amountText,
-                          style: BussnTypography.tabular(
-                            BussnTypography.body14Medium.copyWith(
-                              color: item.isIncome
-                                  ? BussnColors.scoreGreenText
-                                  : BussnColors.textPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: BussnTypography.body14Medium.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: BussnSpacing.sm),
+                      Text(
+                        item.amountText,
+                        textAlign: TextAlign.end,
+                        style: BussnTypography.tabular(
+                          BussnTypography.body14Medium.copyWith(
+                            color: item.isIncome
+                                ? BussnColors.scoreGreenText
+                                : BussnColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${item.subtitle} • ${item.dateText}',
                     style: BussnTypography.caption12,
                   ),
-                  const SizedBox(height: BussnSpacing.sm),
+                  const SizedBox(height: BussnSpacing.xs + 2),
                   Wrap(
                     spacing: BussnSpacing.xs + 2,
                     runSpacing: BussnSpacing.xs,
@@ -765,12 +826,11 @@ class _TransactionTile extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: BussnSpacing.sm,
-                          vertical: 4,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: BussnColors.surface,
+                          color: BussnColors.bgWarm,
                           borderRadius: BussnRadius.pillAll,
-                          border: Border.all(color: BussnColors.border),
                         ),
                         child: Text(
                           item.sourceLabel,

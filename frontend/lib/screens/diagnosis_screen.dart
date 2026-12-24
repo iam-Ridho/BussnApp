@@ -8,14 +8,18 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
+import '../widgets/bussn_illustration.dart';
 import '../widgets/confidence_badge.dart';
 import '../widgets/disclaimer_banner.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/indicator_bar.dart';
 import '../widgets/problem_card.dart';
 import '../widgets/score_gauge.dart';
 
-/// Layar Diagnosis Kesiapan Usaha terhubung ke DiagnosisRepository (3 skenario tetap) via Riverpod.
-/// Menyembunyikan tombol Konsultasi AI ketika Izin Analisis AI dimatikan di Profil.
+/// Layar Diagnosis Kesiapan Usaha mengacu pada Hasil Readiness Check (201423.png).
+/// Tetap memakai ListView (kompatibel test Task 5) dengan ScrollController untuk
+/// menyusutkan header intro saat digulir, grid 4 aspek flat, 7 indikator dalam satu
+/// HairlineGroup tanpa border ganda, strip titik impas, dan ProblemCard #1 amber.
 class DiagnosisScreen extends ConsumerStatefulWidget {
   const DiagnosisScreen({super.key});
 
@@ -24,8 +28,15 @@ class DiagnosisScreen extends ConsumerStatefulWidget {
 }
 
 class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
+  final ScrollController _scrollController = ScrollController();
   final Set<int> _expandedIndices = <int>{0};
   int _replayKey = 0;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   void _openCatatSheet() {
     showCatatPreviewSheet(
@@ -54,10 +65,54 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
     final diag = appState.diagnosis;
     final aiEnabled = appState.preferences.aiConsentEnabled;
 
+    // 4 ringkasan aspek bergaya 201423.png diambil dari indikator skenario aktif
+    final ind = diag.indicators;
+    final aspek1 = ind.isNotEmpty ? (ind[0].indicator.score ?? 48) : diag.score;
+    final aspek2 = ind.length > 5 ? (ind[5].indicator.score ?? 55) : 60;
+    final aspek3 = ind.length > 3 ? (ind[3].indicator.score ?? 50) : 50;
+    final aspek4 = ind.length > 4 ? (ind[4].indicator.score ?? 65) : 70;
+
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        title: const Text('Diagnosis Usaha'),
+        title: AnimatedBuilder(
+          animation: _scrollController,
+          builder: (context, _) {
+            final offset =
+                _scrollController.hasClients ? _scrollController.offset : 0.0;
+            final scrolled = offset > 40;
+            return Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Diagnosis Usaha',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (scrolled)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: BussnSpacing.sm + 2,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: BussnColors.primary,
+                      borderRadius: BussnRadius.pillAll,
+                    ),
+                    child: Text(
+                      'Skor ${diag.score}',
+                      style: BussnTypography.tabular(
+                        BussnTypography.caption12.copyWith(
+                          color: BussnColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
         actions: [
           BussnPressable(
             onTap: () => setState(() => _replayKey++),
@@ -75,26 +130,58 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
         ],
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.topRight,
         child: ListView(
+          controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(
             BussnSpacing.page,
-            BussnSpacing.md,
+            BussnSpacing.sm,
             BussnSpacing.page,
             118,
           ),
           children: [
-            // Kartu Skor Utama + ConfidenceBadge (mengacu 201423.png)
+            // Sub-header editorial yang memudar halus saat digulir
+            AnimatedBuilder(
+              animation: _scrollController,
+              builder: (context, child) {
+                final offset = _scrollController.hasClients
+                    ? _scrollController.offset
+                    : 0.0;
+                final fade = (1.0 - (offset / 72.0)).clamp(0.0, 1.0);
+                return Opacity(opacity: fade, child: child);
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: BussnSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hasil Kesiapan Usaha',
+                      style: BussnTypography.h2_24,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Skenario aktif: ${diag.scenario.label}',
+                      style: BussnTypography.caption12.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Kartu Skor Utama krem lebar berbayangan soft (persis 201423.png)
             BussnStaggeredEnter(
               index: 0,
               replayKey: _replayKey,
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(BussnSpacing.lg),
+                padding: const EdgeInsets.all(BussnSpacing.lg + 2),
                 decoration: BoxDecoration(
                   color: BussnColors.surfaceCard,
                   borderRadius: BussnRadius.cardAll,
-                  border: Border.all(color: BussnColors.border),
-                  boxShadow: BussnShadows.card,
+                  boxShadow: BussnShadows.soft,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,8 +195,8 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
 
                         final gauge = ScoreGauge(
                           score: diag.score,
-                          size: stackVertical ? 140 : 120,
-                          strokeWidth: 11,
+                          size: stackVertical ? 142 : 124,
+                          strokeWidth: 13,
                           replayKey: _replayKey,
                         );
 
@@ -120,7 +207,9 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
                           children: [
                             Text(
                               'Skor Kesiapan Usaha',
-                              style: BussnTypography.title16,
+                              style: BussnTypography.title16.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                               textAlign: stackVertical
                                   ? TextAlign.center
                                   : TextAlign.start,
@@ -136,9 +225,7 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
                                   : TextAlign.start,
                             ),
                             const SizedBox(height: BussnSpacing.sm),
-                            ConfidenceBadge(
-                              sample: diag.confidence,
-                            ),
+                            ConfidenceBadge(sample: diag.confidence),
                           ],
                         );
 
@@ -167,145 +254,208 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
             ),
             const SizedBox(height: BussnSpacing.md),
 
-            // Disclaimer wajib di layar skor
             const DisclaimerBanner(),
-            const SizedBox(height: BussnSpacing.lg),
-
-            // Pintasan cepat ke Action Plan & Growth
-            Row(
-              children: [
-                Expanded(
-                  child: BussnButton(
-                    label: 'Action Plan',
-                    leadingIcon: Icons.checklist_rounded,
-                    onPressed: () => context.push('/action-plan'),
-                  ),
-                ),
-                const SizedBox(width: BussnSpacing.md),
-                Expanded(
-                  child: BussnButton(
-                    label: 'Growth Plan',
-                    variant: BussnButtonVariant.secondaryCream,
-                    leadingIcon: Icons.rocket_launch_outlined,
-                    onPressed: () => context.push('/growth'),
-                  ),
-                ),
-              ],
-            ),
-            if (aiEnabled) ...[
-              const SizedBox(height: BussnSpacing.sm),
-              BussnButton(
-                label: 'Tanya Konsultasi AI',
-                variant: BussnButtonVariant.secondaryDark,
-                leadingIcon: Icons.smart_toy_outlined,
-                trailingIcon: Icons.arrow_forward_rounded,
-                onPressed: () => context.push('/chat'),
-              ),
-            ],
             const SizedBox(height: BussnSpacing.xl),
 
-            // 7 Indikator yang bisa dibuka (accordion)
-            Text('7 Indikator Kesiapan', style: BussnTypography.title16),
-            const SizedBox(height: BussnSpacing.xs),
-            Text(
-              'Skenario aktif: ${diag.scenario.label}. Ketuk indikator untuk melihat penjelasan.',
-              style: BussnTypography.caption12,
-            ),
+            // Ringkasan 4 Aspek 2×2 bergaya persis 201423.png
+            Text('Ringkasan Asesmen', style: BussnTypography.title16),
             const SizedBox(height: BussnSpacing.md),
-            for (int i = 0; i < diag.indicators.length; i++) ...[
-              _ExpandableIndicatorTile(
-                detail: diag.indicators[i],
-                expanded: _expandedIndices.contains(i),
-                replayKey: _replayKey,
-                onToggle: () {
-                  setState(() {
-                    if (_expandedIndices.contains(i)) {
-                      _expandedIndices.remove(i);
-                    } else {
-                      _expandedIndices.add(i);
-                    }
-                  });
-                },
-              ),
-              const SizedBox(height: BussnSpacing.sm),
-            ],
-            const SizedBox(height: BussnSpacing.xl),
-
-            // Kartu Titik Impas (Break-even point)
-            Text('Titik Impas Usaha (Contoh)', style: BussnTypography.title16),
-            const SizedBox(height: BussnSpacing.xs),
-            Text(
-              'Batas minimal penjualan agar seluruh biaya rutin bulanan tertutup.',
-              style: BussnTypography.caption12,
-            ),
-            const SizedBox(height: BussnSpacing.md),
-            OrganicAmberCard(
+            Container(
               padding: const EdgeInsets.all(BussnSpacing.lg),
+              decoration: BoxDecoration(
+                color: BussnColors.surfaceCard,
+                borderRadius: BussnRadius.cardAll,
+                boxShadow: BussnShadows.soft,
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: BussnColors.surface,
-                          borderRadius: BussnRadius.chipAll,
-                        ),
-                        child: const Icon(
-                          Icons.balance_rounded,
-                          size: 20,
-                          color: BussnColors.textPrimary,
+                      Expanded(
+                        child: _AspectScoreTile(
+                          label: 'Keuangan',
+                          score: aspek1,
+                          art: BussnArt.aspectKeuangan,
                         ),
                       ),
-                      const SizedBox(width: BussnSpacing.sm),
+                      const SizedBox(width: BussnSpacing.md),
                       Expanded(
-                        child: Text(
-                          'Omzet Titik Impas',
-                          style: BussnTypography.body14Medium.copyWith(
-                            color: BussnColors.textPrimary,
-                          ),
+                        child: _AspectScoreTile(
+                          label: 'Administrasi',
+                          score: aspek2,
+                          art: BussnArt.aspectAdministrasi,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: BussnSpacing.md),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      diag.bepRevenueText,
-                      style: BussnTypography.tabular(
-                        BussnTypography.h2_24.copyWith(
-                          color: BussnColors.textPrimary,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _AspectScoreTile(
+                          label: 'Operasional',
+                          score: aspek3,
+                          art: BussnArt.aspectPemisahan,
                         ),
                       ),
-                    ),
+                      const SizedBox(width: BussnSpacing.md),
+                      Expanded(
+                        child: _AspectScoreTile(
+                          label: 'Pertumbuhan',
+                          score: aspek4,
+                          art: BussnArt.aspectPertumbuhan,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: BussnSpacing.xs),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: BussnSpacing.md),
+
+            // Pintasan ke Action Plan (bergaya kartu pastel 201423.png) + Growth Plan + AI
+            _DiagnosisActionBanner(
+              onTap: () => context.push('/action-plan'),
+            ),
+            const SizedBox(height: BussnSpacing.md),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                final stackBtns =
+                    constraints.maxWidth < 300 || textScale > 1.22;
+                final growthBtn = BussnButton(
+                  label: 'Growth Plan',
+                  variant: BussnButtonVariant.secondaryCream,
+                  leadingIcon: Icons.rocket_launch_outlined,
+                  onPressed: () => context.push('/growth'),
+                );
+                final aiBtn = BussnButton(
+                  label: 'Tanya Konsultasi AI',
+                  variant: BussnButtonVariant.secondaryDark,
+                  leadingIcon: Icons.smart_toy_outlined,
+                  onPressed: () => context.push('/chat'),
+                );
+                if (!aiEnabled) return growthBtn;
+                if (stackBtns) {
+                  return Column(
+                    children: [
+                      growthBtn,
+                      const SizedBox(height: BussnSpacing.sm),
+                      aiBtn,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: growthBtn),
+                    const SizedBox(width: BussnSpacing.sm),
+                    Expanded(child: aiBtn),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: BussnSpacing.xl),
+
+            // 7 Indikator dalam SATU HairlineGroup (ZERO kotak ganda konsentris!)
+            Text('7 Indikator Kesiapan', style: BussnTypography.title16),
+            const SizedBox(height: 2),
+            Text(
+              'Ketuk indikator untuk membuka penjelasan dan saran praktis.',
+              style: BussnTypography.caption12,
+            ),
+            const SizedBox(height: BussnSpacing.md),
+            HairlineGroup(
+              children: [
+                for (int i = 0; i < diag.indicators.length; i++)
+                  _ExpandableIndicatorRow(
+                    detail: diag.indicators[i],
+                    expanded: _expandedIndices.contains(i),
+                    replayKey: _replayKey,
+                    onToggle: () {
+                      setState(() {
+                        if (_expandedIndices.contains(i)) {
+                          _expandedIndices.remove(i);
+                        } else {
+                          _expandedIndices.add(i);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: BussnSpacing.xl),
+
+            // Titik Impas sebagai strip editorial krem-putih (menyisakan amber untuk Masalah #1)
+            Text('Titik Impas Usaha (Contoh)', style: BussnTypography.title16),
+            const SizedBox(height: 2),
+            Text(
+              'Batas minimal penjualan agar seluruh biaya rutin bulanan tertutup.',
+              style: BussnTypography.caption12,
+            ),
+            const SizedBox(height: BussnSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(BussnSpacing.lg),
+              decoration: BoxDecoration(
+                color: BussnColors.surface,
+                borderRadius: BussnRadius.cardAll,
+                boxShadow: BussnShadows.soft,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const BussnIllustration(art: BussnArt.coin, size: 46),
+                      const SizedBox(width: BussnSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Omzet Titik Impas',
+                              style: BussnTypography.caption12.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                diag.bepRevenueText,
+                                style: BussnTypography.tabular(
+                                  BussnTypography.h2_24,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: BussnSpacing.md),
+                  Container(height: 1, color: BussnColors.hairline),
+                  const SizedBox(height: BussnSpacing.sm + 2),
                   Text(
                     diag.bepUnitsText,
                     style: BussnTypography.body14Medium.copyWith(
-                      color: BussnColors.textPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: BussnSpacing.xs),
+                  const SizedBox(height: 2),
                   Text(
                     diag.bepNote,
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textPrimary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: BussnTypography.caption12,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: BussnSpacing.xl),
 
-            // Kartu Masalah memakai ProblemCard Task 1 -> benar-benar menambah langkah ke Action Plan!
+            // Kartu Masalah: hanya #1 pakai OrganicAmberCard, sisanya krem keycap
             Text('Masalah Terdeteksi', style: BussnTypography.title16),
-            const SizedBox(height: BussnSpacing.xs),
+            const SizedBox(height: 2),
             Text(
               'Ubah masalah paling penting menjadi langkah di Action Plan.',
               style: BussnTypography.caption12,
@@ -314,6 +464,7 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
             for (int i = 0; i < diag.problems.length; i++) ...[
               ProblemCard(
                 problem: diag.problems[i],
+                emphasis: i == 0,
                 onConvertToAction: () async {
                   final prob = diag.problems[i];
                   await ref
@@ -366,8 +517,170 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
   }
 }
 
-class _ExpandableIndicatorTile extends StatelessWidget {
-  const _ExpandableIndicatorTile({
+/// Tile skor 1 aspek mengacu pada 201423.png: latar pastel keycap, art Gaya B,
+/// angka 20 sp w800, pil "Baik" hijau #1F7A1D / "Cukup" putih.
+class _AspectScoreTile extends StatelessWidget {
+  const _AspectScoreTile({
+    required this.label,
+    required this.score,
+    required this.art,
+  });
+
+  final String label;
+  final int score;
+  final BussnArt art;
+
+  @override
+  Widget build(BuildContext context) {
+    final isStrong = score >= 75;
+    final badgeLabel = score >= 70 ? 'Baik' : 'Cukup';
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Container(
+            padding: const EdgeInsets.all(BussnSpacing.sm + 2),
+            decoration: BoxDecoration(
+              color: BussnColors.primarySoft,
+              borderRadius: BussnRadius.tileAll,
+              boxShadow: BussnShadows.keycap(BussnColors.pastelLip),
+            ),
+            child: Row(
+              children: [
+                BussnIllustration(art: art, size: 46),
+                const SizedBox(width: BussnSpacing.xs + 2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$score%',
+                          style: BussnTypography.tabular(
+                            BussnTypography.h3_20.copyWith(
+                              fontWeight: FontWeight.w800,
+                              height: 1.05,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: BussnSpacing.sm,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isStrong
+                                ? BussnColors.scoreGreen
+                                : BussnColors.surface,
+                            borderRadius: BussnRadius.pillAll,
+                            border: isStrong
+                                ? null
+                                : Border.all(
+                                    color: BussnColors.textPrimary
+                                        .withValues(alpha: 0.3),
+                                  ),
+                          ),
+                          child: Text(
+                            badgeLabel,
+                            style: BussnTypography.caption12.copyWith(
+                              fontSize: 11,
+                              color: isStrong
+                                  ? BussnColors.textOnDark
+                                  : BussnColors.textPrimary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: BussnTypography.caption12.copyWith(
+            color: BussnColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kartu CTA Action Plan bergaya bagian bawah 201423.png (mempertahankan teks 'Action Plan').
+class _DiagnosisActionBanner extends StatelessWidget {
+  const _DiagnosisActionBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return BussnPressable(
+      onTap: onTap,
+      semanticLabel: 'Buka Action Plan',
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.lg,
+            vertical: BussnSpacing.md + 2,
+          ),
+          decoration: BoxDecoration(
+            gradient: BussnGradients.goldFace,
+            borderRadius: BussnRadius.tileAll,
+            boxShadow: BussnShadows.keycap(BussnColors.primaryLip),
+          ),
+          child: Row(
+            children: [
+              const BussnIllustration(art: BussnArt.clipboardCheck, size: 48),
+              const SizedBox(width: BussnSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Action Plan',
+                      style: BussnTypography.title16.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Dapatkan langkah konkret sesuai kebutuhan bisnismu',
+                      style: BussnTypography.caption12.copyWith(
+                        color: BussnColors.textPrimary.withValues(alpha: 0.80),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: BussnColors.textPrimary,
+                size: 24,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Baris indikator di dalam HairlineGroup (tanpa border luar ganda!) dengan AnimatedSize.
+class _ExpandableIndicatorRow extends StatelessWidget {
+  const _ExpandableIndicatorRow({
     required this.detail,
     required this.expanded,
     required this.replayKey,
@@ -388,112 +701,99 @@ class _ExpandableIndicatorTile extends StatelessWidget {
 
     return BussnPressable(
       onTap: onToggle,
+      pressDepth: 1.0,
       semanticLabel:
           '${detail.indicator.name}, ${expanded ? "tutup rincian" : "buka rincian"}',
-      child: Container(
-        decoration: BoxDecoration(
-          color: BussnColors.surfaceCard,
-          borderRadius: BussnRadius.tileAll,
-          border: Border.all(
-            color: expanded ? BussnColors.primaryPressed : BussnColors.border,
-            width: expanded ? 1.4 : 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IndicatorBar(
+            indicator: detail.indicator,
+            replayKey: replayKey,
+            embedded: true,
           ),
-        ),
-        child: Column(
-          children: [
-            IndicatorBar(
-              indicator: detail.indicator,
-              replayKey: replayKey,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              BussnSpacing.lg,
+              0,
+              BussnSpacing.lg,
+              BussnSpacing.sm,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                BussnSpacing.md,
-                0,
-                BussnSpacing.md,
-                BussnSpacing.xs + 2,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text(
-                    expanded ? 'Tutup rincian' : 'Lihat rincian',
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textAccentLink,
-                      fontWeight: FontWeight.w700,
-                    ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  expanded ? 'Tutup rincian' : 'Lihat rincian',
+                  style: BussnTypography.caption12.copyWith(
+                    color: BussnColors.textAccentLink,
+                    fontWeight: FontWeight.w700,
                   ),
-                  AnimatedRotation(
-                    turns: expanded ? 0.5 : 0.0,
-                    duration: duration,
-                    child: const Icon(
-                      Icons.expand_more_rounded,
-                      size: 18,
-                      color: BussnColors.textAccentLink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            AnimatedCrossFade(
-              firstChild: const SizedBox(width: double.infinity, height: 0),
-              secondChild: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(
-                  BussnSpacing.md,
-                  0,
-                  BussnSpacing.md,
-                  BussnSpacing.md,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Divider(),
-                    const SizedBox(height: BussnSpacing.xs),
-                    Text(
-                      detail.summary,
-                      style: BussnTypography.body14,
+                AnimatedRotation(
+                  turns: expanded ? 0.5 : 0.0,
+                  duration: duration,
+                  child: const Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: BussnColors.textAccentLink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AnimatedSize(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      BussnSpacing.lg,
+                      0,
+                      BussnSpacing.lg,
+                      BussnSpacing.md,
                     ),
-                    const SizedBox(height: BussnSpacing.xs),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(BussnSpacing.sm + 2),
-                      decoration: BoxDecoration(
-                        color: BussnColors.surfaceInput,
-                        borderRadius: BussnRadius.chipAll,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 1),
-                            child: Icon(
-                              Icons.lightbulb_outline_rounded,
-                              size: 16,
-                              color: BussnColors.yellowFieldText,
-                            ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(detail.summary, style: BussnTypography.body14),
+                        const SizedBox(height: BussnSpacing.sm),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(BussnSpacing.sm + 2),
+                          decoration: BoxDecoration(
+                            color: BussnColors.bgWarm,
+                            borderRadius: BussnRadius.chipAll,
                           ),
-                          const SizedBox(width: BussnSpacing.xs + 2),
-                          Expanded(
-                            child: Text(
-                              detail.tip,
-                              style: BussnTypography.caption12.copyWith(
-                                color: BussnColors.textPrimary,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 1),
+                                child: Icon(
+                                  Icons.lightbulb_outline_rounded,
+                                  size: 16,
+                                  color: BussnColors.yellowFieldText,
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: BussnSpacing.xs + 2),
+                              Expanded(
+                                child: Text(
+                                  detail.tip,
+                                  style: BussnTypography.caption12.copyWith(
+                                    color: BussnColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              crossFadeState: expanded
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
-              duration: duration,
-            ),
-          ],
-        ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }

@@ -7,9 +7,10 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
+import '../widgets/bussn_sunburst.dart';
 
-/// Layar Splash pembuka BussnApp (diturunkan dari palet krem hangat & logo acuan).
-/// Berpindah otomatis ke /beranda (jika sesi login aktif) atau /onboarding.
+/// Layar Splash pembuka BussnApp dengan sinar split, SunburstGlow satu kali di belakang logo,
+/// dan wordmark fade-up lembut. Berpindah otomatis ke /beranda atau /onboarding.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key, this.autoNavigate = true});
 
@@ -30,7 +31,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 520),
     );
   }
 
@@ -81,6 +82,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     return Scaffold(
       body: BussnWarmCanvas(
+        rays: BussnRays.split,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(BussnSpacing.page),
@@ -89,33 +91,49 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 const Spacer(),
                 FadeTransition(
                   opacity: fade,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.94, end: 1.0).animate(fade),
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.06),
+                      end: Offset.zero,
+                    ).animate(fade),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 96,
-                          height: 96,
-                          decoration: BoxDecoration(
-                            color: BussnColors.surface,
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: BussnColors.border),
-                            boxShadow: BussnShadows.card,
-                          ),
-                          child: const Center(
-                            child: BussnLogo(
-                              iconSize: 52,
-                              showWordmark: false,
-                            ),
+                        SizedBox(
+                          width: 176,
+                          height: 176,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              const SunburstGlow(
+                                size: 176,
+                                active: true,
+                                animateOnMount: true,
+                              ),
+                              Container(
+                                width: 98,
+                                height: 98,
+                                decoration: BoxDecoration(
+                                  color: BussnColors.surface,
+                                  borderRadius: BorderRadius.circular(28),
+                                  boxShadow: BussnShadows.keycap(
+                                    BussnColors.creamLip,
+                                  ),
+                                ),
+                                child: const Center(
+                                  child: BussnLogo(
+                                    iconSize: 54,
+                                    showWordmark: false,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: BussnSpacing.lg),
+                        const SizedBox(height: BussnSpacing.md),
                         Text(
                           'BussnApp',
-                          style: BussnTypography.h1_32.copyWith(
-                            letterSpacing: -0.6,
-                          ),
+                          style: BussnTypography.h1_32,
                         ),
                         const SizedBox(height: BussnSpacing.sm),
                         Text(

@@ -9,10 +9,12 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/money_field.dart';
 import '../widgets/receipt_card.dart';
 
-/// Layar Rekap Harian (PRD B2-02) terhubung ke TransactionRepository via Riverpod.
+/// Layar Rekap Harian dengan strip editorial Masuk/Keluar/Selisih dan form dalam HairlineGroup.
 class DailyRecapScreen extends ConsumerStatefulWidget {
   const DailyRecapScreen({super.key});
 
@@ -92,12 +94,21 @@ class _DailyRecapScreenState extends ConsumerState<DailyRecapScreen> {
         title: Text(_saved ? 'Rekap Tersimpan' : 'Rekap Harian'),
       ),
       body: BussnWarmCanvas(
+        rays: BussnRays.bottomRight,
         child: _saved ? _buildSavedView() : _buildFormView(),
       ),
     );
   }
 
   Widget _buildFormView() {
+    final appState = ref.watch(bussnAppProvider);
+    final recordedIn = appState.todaySalesTotal;
+    final recordedOut = appState.transactions
+        .where((t) => !t.isIncome && t.isToday && t.tag != 'pribadi')
+        .fold<int>(0, (s, t) => s + t.amount);
+    final entered = parseRupiah(_totalCtrl.text);
+    final diff = entered > recordedIn ? entered - recordedIn : 0;
+
     return Column(
       children: [
         Expanded(
@@ -112,27 +123,29 @@ class _DailyRecapScreenState extends ConsumerState<DailyRecapScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Penjelasan ramah
+                // Info ramah + ilustrasi buku kas 3D
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(BussnSpacing.lg),
                   decoration: BoxDecoration(
                     color: BussnColors.primarySoft,
-                    borderRadius: BussnRadius.tileAll,
-                    border: Border.all(color: BussnColors.primaryPressed),
+                    borderRadius: BussnRadius.cardAll,
+                    boxShadow: BussnShadows.keycap(
+                      BussnColors.pastelLip,
+                      pressed: true,
+                    ),
                   ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.fact_check_rounded,
-                        size: 22,
-                        color: BussnColors.textPrimary,
+                      const BussnIllustration(
+                        art: BussnArt.ledgerBook,
+                        size: 52,
                       ),
                       const SizedBox(width: BussnSpacing.md),
                       Expanded(
                         child: Text(
-                          'Lagi ramai dan belum sempat catat satu per satu? Cukup tulis total omzet hari ini agar catatanmu tidak bolong.',
+                          'Lagi ramai dan belum sempat catat satu per satu? Tulis total omzet hari ini agar catatanmu tidak bolong.',
                           style: BussnTypography.body14Medium,
                         ),
                       ),
@@ -142,146 +155,107 @@ class _DailyRecapScreenState extends ConsumerState<DailyRecapScreen> {
 
                 const SizedBox(height: BussnSpacing.lg),
 
-                Container(
-                  padding: const EdgeInsets.all(BussnSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: BussnColors.surfaceCard,
-                    borderRadius: BussnRadius.cardAll,
-                    border: Border.all(color: BussnColors.border),
-                    boxShadow: BussnShadows.card,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Pilih hari', style: BussnTypography.body14Medium),
-                      const SizedBox(height: BussnSpacing.xs),
-                      Wrap(
-                        spacing: BussnSpacing.sm,
-                        runSpacing: BussnSpacing.xs,
+                // Strip editorial Masuk / Keluar / Selisih ditambahkan
+                HairlineGroup(
+                  children: [
+                    _RecapSummaryRow(
+                      label: 'Masuk tercatat hari ini',
+                      value: formatRupiah(recordedIn),
+                    ),
+                    _RecapSummaryRow(
+                      label: 'Keluar tercatat hari ini',
+                      value: formatRupiah(recordedOut),
+                    ),
+                    _RecapSummaryRow(
+                      label: 'Selisih rekap ditambahkan',
+                      value: '+${formatRupiah(diff)}',
+                      valueColor: BussnColors.scoreGreenText,
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: BussnSpacing.lg),
+
+                // Form rekap terkelompok rapi dalam HairlineGroup
+                HairlineGroup(
+                  backgroundColor: BussnColors.surfaceCard,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(BussnSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (int i = 0; i < 2; i++)
-                            BussnChip(
-                              label: BussnDummy.quickDateChoices[i],
-                              selected: _selectedDayIdx == i,
-                              onTap: () => setState(() => _selectedDayIdx = i),
-                            ),
+                          Text('Pilih hari', style: BussnTypography.body14Medium),
+                          const SizedBox(height: BussnSpacing.xs),
+                          Wrap(
+                            spacing: BussnSpacing.sm,
+                            runSpacing: BussnSpacing.xs,
+                            children: [
+                              for (int i = 0; i < 2; i++)
+                                BussnChip(
+                                  label: BussnDummy.quickDateChoices[i],
+                                  selected: _selectedDayIdx == i,
+                                  onTap: () =>
+                                      setState(() => _selectedDayIdx = i),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: BussnSpacing.lg),
+                          MoneyField(
+                            label: 'Total penjualan hari ini',
+                            controller: _totalCtrl,
+                            errorText: _error,
+                            helperText:
+                                'Rekap hanya menambah selisih positif agar tidak hitung ganda.',
+                            onChanged: (_) => setState(() => _error = null),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: BussnSpacing.lg),
-                      MoneyField(
-                        label: 'Total penjualan hari ini',
-                        controller: _totalCtrl,
-                        errorText: _error,
-                        helperText:
-                            'Rekap hanya menambah selisih positif dari penjualan yang sudah dicatat hari ini.',
-                        onChanged: (_) => setState(() => _error = null),
-                      ),
-                      const SizedBox(height: BussnSpacing.md),
-
-                      // Kartu info anti-hitung-ganda (terhubung ke omzet hari ini di state demo)
-                      Builder(
-                        builder: (context) {
-                          final recorded = ref.watch(
-                            bussnAppProvider.select((s) => s.todaySalesTotal),
-                          );
-                          final entered = parseRupiah(_totalCtrl.text);
-                          final diff = entered > recorded ? entered - recorded : 0;
-                          return Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(BussnSpacing.md),
-                            decoration: BoxDecoration(
-                              color: BussnColors.surface,
-                              borderRadius: BussnRadius.inputAll,
-                              border: Border.all(color: BussnColors.border),
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        'Sudah tercatat hari ini',
-                                        style: BussnTypography.caption12,
-                                      ),
-                                    ),
-                                    Text(
-                                      formatRupiah(recorded),
-                                      style: BussnTypography.tabular(
-                                        BussnTypography.body14Medium,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    vertical: BussnSpacing.sm,
-                                  ),
-                                  child: Divider(),
-                                ),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        'Selisih ditambahkan',
-                                        style: BussnTypography.caption12.copyWith(
-                                          color: BussnColors.scoreGreenText,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      '+${formatRupiah(diff)}',
-                                      style: BussnTypography.tabular(
-                                        BussnTypography.body14Medium.copyWith(
-                                          color: BussnColors.scoreGreenText,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-
-                      const SizedBox(height: BussnSpacing.lg),
-
-                      Text(
-                        'Dominan pembayaran',
-                        style: BussnTypography.body14Medium,
-                      ),
-                      const SizedBox(height: BussnSpacing.xs),
-                      Wrap(
-                        spacing: BussnSpacing.sm,
-                        runSpacing: BussnSpacing.xs,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(BussnSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final ch in const ['Campuran', 'Tunai', 'QRIS'])
-                            BussnChip(
-                              label: ch,
-                              selected: _selectedChannel == ch,
-                              onTap: () =>
-                                  setState(() => _selectedChannel = ch),
+                          Text(
+                            'Dominan pembayaran',
+                            style: BussnTypography.body14Medium,
+                          ),
+                          const SizedBox(height: BussnSpacing.xs),
+                          Wrap(
+                            spacing: BussnSpacing.sm,
+                            runSpacing: BussnSpacing.xs,
+                            children: [
+                              for (final ch in const [
+                                'Campuran',
+                                'Tunai',
+                                'QRIS',
+                              ])
+                                BussnChip(
+                                  label: ch,
+                                  selected: _selectedChannel == ch,
+                                  onTap: () =>
+                                      setState(() => _selectedChannel = ch),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: BussnSpacing.md),
+                          Text(
+                            'Catatan harian (opsional)',
+                            style: BussnTypography.body14Medium,
+                          ),
+                          const SizedBox(height: BussnSpacing.sm),
+                          TextFormField(
+                            controller: _noteCtrl,
+                            style: BussnTypography.body14,
+                            decoration: const InputDecoration(
+                              hintText: 'Contoh: Cuaca cerah, pesanan ramai',
                             ),
+                          ),
                         ],
                       ),
-
-                      const SizedBox(height: BussnSpacing.md),
-
-                      Text(
-                        'Catatan harian (opsional)',
-                        style: BussnTypography.body14Medium,
-                      ),
-                      const SizedBox(height: BussnSpacing.sm),
-                      TextFormField(
-                        controller: _noteCtrl,
-                        style: BussnTypography.body14,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Cuaca cerah, pesanan ramai',
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -297,7 +271,7 @@ class _DailyRecapScreenState extends ConsumerState<DailyRecapScreen> {
           ),
           decoration: const BoxDecoration(
             color: BussnColors.bg,
-            border: Border(top: BorderSide(color: BussnColors.border)),
+            border: Border(top: BorderSide(color: BussnColors.hairline)),
           ),
           child: BussnButton(
             label: 'Simpan Rekap Harian',
@@ -329,6 +303,52 @@ class _DailyRecapScreenState extends ConsumerState<DailyRecapScreen> {
             label: 'Kembali ke Beranda',
             leadingIcon: Icons.home_outlined,
             onPressed: () => context.go('/beranda'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecapSummaryRow extends StatelessWidget {
+  const _RecapSummaryRow({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: BussnSpacing.lg,
+        vertical: BussnSpacing.md,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: BussnTypography.body14.copyWith(
+                color: valueColor ?? BussnColors.textMuted,
+                fontWeight:
+                    valueColor != null ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(width: BussnSpacing.sm),
+          Text(
+            value,
+            style: BussnTypography.tabular(
+              BussnTypography.body14Medium.copyWith(
+                color: valueColor ?? BussnColors.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ],
       ),

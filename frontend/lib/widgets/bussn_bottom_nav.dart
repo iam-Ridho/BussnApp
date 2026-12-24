@@ -3,14 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
+import 'bussn_illustration.dart';
+import 'bussn_sunburst.dart';
 
 /// Item menu navigasi bawah 5 menu (PRD 6.2 & TASK_1.md).
 enum BussnNavTab {
-  beranda('Beranda', Icons.home_outlined, Icons.home_outlined),
+  beranda('Beranda', Icons.home_outlined, Icons.home_rounded),
   laporan('Laporan', Icons.bar_chart_rounded, Icons.bar_chart_rounded),
   catat('Catat', Icons.add_rounded, Icons.add_rounded),
-  diagnosis('Diagnosis', Icons.assignment_outlined, Icons.assignment_turned_in_outlined),
-  profil('Profil', Icons.person_outline_rounded, Icons.person_outline_rounded);
+  diagnosis(
+    'Diagnosis',
+    Icons.assignment_outlined,
+    Icons.assignment_turned_in_rounded,
+  ),
+  profil('Profil', Icons.person_outline_rounded, Icons.person_rounded);
 
   const BussnNavTab(this.label, this.icon, this.activeIcon);
 
@@ -19,9 +25,9 @@ enum BussnNavTab {
   final IconData activeIcon;
 }
 
-/// Navigasi bawah 5 menu yang memadukan bahasa visual gambar acuan
-/// (bilah krem #F1E7D1, ikon outline gelap #1F2430, tonjolan melengkung & aura sinar emas #FFE093)
-/// dengan tombol tengah Catat menonjol dan indikator aktif yang bergeser mulus.
+/// Navigasi bawah 5 menu bergaya acuan (201637.png, 201423.png, 201715.png):
+/// bilah krem #F1E7D1 bertonjolan tengah + bayangan atas lembut,
+/// tab aktif memancarkan `SunburstGlow`, tombol Catat tengah berbentuk keycap emas bulat.
 class BussnBottomNav extends StatelessWidget {
   const BussnBottomNav({
     super.key,
@@ -39,35 +45,27 @@ class BussnBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final duration = BussnMotion.duration(context, BussnMotion.navSlideDuration);
-    // Align x dari -1.0 (tab 0) ke +1.0 (tab 4)
     final double clampedIndex = selectedIndex.clamp(0, 4).toDouble();
     final double indicatorAlignX = -1.0 + (clampedIndex * 0.5);
 
     return SizedBox(
-      height: 86 + safeBottom,
+      height: 88 + safeBottom,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.bottomCenter,
         children: [
-          // Permukaan bilah krem #F1E7D1 dengan kurva tonjolan bergeser mengikuti tab aktif
+          // Permukaan bilah krem #F1E7D1 bertonjolan lembut di tengah atas
           Positioned.fill(
             top: 16,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: clampedIndex),
-              duration: duration,
-              curve: BussnMotion.navSlideCurve,
-              builder: (context, animatedIndex, _) {
-                return CustomPaint(
-                  painter: _WarmCurvedNavPainter(
-                    activeSlot: animatedIndex,
-                    slotCount: 5,
-                  ),
-                );
-              },
+            child: CustomPaint(
+              painter: _WarmCurvedNavPainter(
+                activeSlot: clampedIndex,
+                slotCount: 5,
+              ),
             ),
           ),
 
-          // Indikator aktif pil emas yang bergeser di bawah tab terpilih
+          // Indikator aktif pil emas tipis yang bergeser di bawah tab terpilih
           Positioned(
             left: 0,
             right: 0,
@@ -87,7 +85,7 @@ class BussnBottomNav extends StatelessWidget {
                         width: 24,
                         height: 3.5,
                         decoration: BoxDecoration(
-                          color: BussnColors.primaryPressed,
+                          color: BussnColors.primaryLip,
                           borderRadius: BussnRadius.pillAll,
                         ),
                       ),
@@ -98,7 +96,7 @@ class BussnBottomNav extends StatelessWidget {
             ),
           ),
 
-          // Baris 5 tombol menu (sejajar pada garis dasar label yang sama)
+          // Baris 5 tombol menu
           Positioned(
             left: 0,
             right: 0,
@@ -148,23 +146,42 @@ class _NavSlotButton extends StatelessWidget {
       onTap: onTap,
       semanticLabel: 'Menu ${tab.label}',
       child: SizedBox(
-        height: 70,
+        height: 74,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            AnimatedContainer(
-              duration: duration,
-              curve: BussnMotion.navSlideCurve,
-              transform: Matrix4.translationValues(0, isSelected ? -5 : 0, 0),
-              child: Icon(
-                isSelected ? tab.activeIcon : tab.icon,
-                size: isSelected ? 28 : 24,
-                color: isSelected
-                    ? BussnColors.textPrimary
-                    : BussnColors.textMuted,
+            SizedBox(
+              width: 48,
+              height: 40,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  if (isSelected)
+                    Positioned(
+                      top: -9,
+                      child: SunburstGlow(
+                        size: 56,
+                        active: isSelected,
+                      ),
+                    ),
+                  AnimatedContainer(
+                    duration: duration,
+                    curve: BussnMotion.navSlideCurve,
+                    transform:
+                        Matrix4.translationValues(0, isSelected ? -3 : 0, 0),
+                    child: Icon(
+                      isSelected ? tab.activeIcon : tab.icon,
+                      size: isSelected ? 27 : 23,
+                      color: isSelected
+                          ? BussnColors.textPrimary
+                          : BussnColors.textMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 1),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: FittedBox(
@@ -177,12 +194,12 @@ class _NavSlotButton extends StatelessWidget {
                     color: isSelected
                         ? BussnColors.textPrimary
                         : BussnColors.textMuted,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 11),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -190,7 +207,7 @@ class _NavSlotButton extends StatelessWidget {
   }
 }
 
-/// Tombol tengah "Catat" menonjol berbentuk bulat emas #F5C242 dengan bingkai krem #F1E7D1.
+/// Tombol tengah "Catat" menonjol berbentuk bulat keycap emas (ikon `Icons.add_rounded` tetap).
 class _CatatCenterButton extends StatelessWidget {
   const _CatatCenterButton({
     required this.isSelected,
@@ -206,7 +223,7 @@ class _CatatCenterButton extends StatelessWidget {
       onTap: onTap,
       semanticLabel: 'Catat transaksi baru',
       child: SizedBox(
-        height: 86,
+        height: 88,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -214,15 +231,18 @@ class _CatatCenterButton extends StatelessWidget {
               width: 54,
               height: 54,
               decoration: BoxDecoration(
-                color: isSelected
-                    ? BussnColors.primaryPressed
-                    : BussnColors.primary,
+                gradient: isSelected
+                    ? BussnGradients.goldPressed
+                    : BussnGradients.goldFace,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: BussnColors.surfaceNav,
                   width: 3.5,
                 ),
-                boxShadow: BussnShadows.button,
+                boxShadow: BussnShadows.keycap(
+                  BussnColors.primaryLip,
+                  pressed: isSelected,
+                ),
               ),
               child: const Icon(
                 Icons.add_rounded,
@@ -230,7 +250,7 @@ class _CatatCenterButton extends StatelessWidget {
                 color: BussnColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
@@ -239,11 +259,11 @@ class _CatatCenterButton extends StatelessWidget {
                 style: BussnTypography.caption12.copyWith(
                   fontSize: 11,
                   color: BussnColors.textPrimary,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            const SizedBox(height: 11),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -251,8 +271,7 @@ class _CatatCenterButton extends StatelessWidget {
   }
 }
 
-/// Melukis bilah bawah #F1E7D1 dengan kurva bukit melengkung & aura sinar emas #FFE093
-/// yang bergeser ke posisi tab aktif (mengacu 201637.png, 201423.png, 201715.png).
+/// Melukis bilah bawah #F1E7D1 dengan tonjolan tengah melengkung & bayangan atas lembut.
 class _WarmCurvedNavPainter extends CustomPainter {
   const _WarmCurvedNavPainter({
     required this.activeSlot,
@@ -264,9 +283,8 @@ class _WarmCurvedNavPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final slotWidth = size.width / slotCount;
-    final centerX = (activeSlot + 0.5) * slotWidth;
-    final bumpHalfWidth = math.min(slotWidth * 0.62, 48.0);
+    final centerX = size.width / 2;
+    final bumpHalfWidth = math.min(size.width * 0.16, 58.0);
     const bumpHeight = 14.0;
 
     final path = Path()..moveTo(0, bumpHeight);
@@ -277,7 +295,7 @@ class _WarmCurvedNavPainter extends CustomPainter {
     path
       ..lineTo(leftStart, bumpHeight)
       ..cubicTo(
-        centerX - bumpHalfWidth * 0.48,
+        centerX - bumpHalfWidth * 0.50,
         bumpHeight,
         centerX - bumpHalfWidth * 0.36,
         0,
@@ -287,7 +305,7 @@ class _WarmCurvedNavPainter extends CustomPainter {
       ..cubicTo(
         centerX + bumpHalfWidth * 0.36,
         0,
-        centerX + bumpHalfWidth * 0.48,
+        centerX + bumpHalfWidth * 0.50,
         bumpHeight,
         rightEnd,
         bumpHeight,
@@ -297,45 +315,18 @@ class _WarmCurvedNavPainter extends CustomPainter {
       ..lineTo(0, size.height)
       ..close();
 
-    // Bayangan lembut di tepi atas bilah
-    canvas.drawShadow(path, const Color(0x1E1F2430), 8, false);
+    // Bayangan atas lembut
+    canvas.drawShadow(path, const Color(0x1C1F2430), 10, false);
 
     // Permukaan bilah krem hangat #F1E7D1
     canvas.drawPath(path, Paint()..color = BussnColors.surfaceNav);
 
-    // Aura sinar emas lembut #FFE093 tepat di belakang tab aktif (seperti 201637.png)
-    canvas.save();
-    canvas.clipPath(path);
-    final glowRect = Rect.fromCircle(
-      center: Offset(centerX, bumpHeight + 16),
-      radius: 34,
-    );
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          BussnColors.primarySoft.withValues(alpha: 0.85),
-          BussnColors.primarySoft.withValues(alpha: 0.0),
-        ],
-      ).createShader(glowRect);
-    canvas.drawCircle(Offset(centerX, bumpHeight + 16), 34, glowPaint);
-
-    // Garis sinar halus bergaya matahari di belakang ikon aktif
-    final rayPaint = Paint()
-      ..color = BussnColors.primary.withValues(alpha: 0.35)
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round;
-    for (final angle in [-2.4, -1.9, -1.25, -0.75]) {
-      final start = Offset(
-        centerX + math.cos(angle) * 14,
-        bumpHeight + 16 + math.sin(angle) * 14,
-      );
-      final end = Offset(
-        centerX + math.cos(angle) * 26,
-        bumpHeight + 16 + math.sin(angle) * 26,
-      );
-      canvas.drawLine(start, end, rayPaint);
-    }
-    canvas.restore();
+    // Garis sorotan halus di tepi atas bilah
+    final highlightPaint = Paint()
+      ..color = BussnColors.surface.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawPath(path, highlightPaint);
   }
 
   @override
@@ -344,11 +335,19 @@ class _WarmCurvedNavPainter extends CustomPainter {
   }
 }
 
-/// Pratinjau Sheet Catat (naik dengan pegas halus 300 ms, radius 24 dp).
+/// Sheet Catat (naik dengan pegas halus 300 ms, radius 24 dp) dengan ilustrasi 3D clay.
 Future<void> showCatatPreviewSheet(
   BuildContext context, {
   ValueChanged<String>? onPickOption,
 }) {
+  const optionArts = [
+    BussnArt.receipt,
+    BussnArt.cashRegister,
+    BussnArt.wallet,
+    BussnArt.ledgerBook,
+    BussnArt.spreadsheet,
+  ];
+
   return showBussnSheet<void>(
     context: context,
     builder: (sheetCtx) {
@@ -392,9 +391,10 @@ Future<void> showCatatPreviewSheet(
               ),
               const SizedBox(height: BussnSpacing.lg),
               for (int i = 0; i < BussnDummy.catatOptions.length; i++) ...[
-                if (i > 0) const SizedBox(height: BussnSpacing.sm),
+                if (i > 0) const SizedBox(height: BussnSpacing.sm + 2),
                 _CatatOptionTile(
                   option: BussnDummy.catatOptions[i],
+                  art: optionArts[i % optionArts.length],
                   onTap: () {
                     Navigator.of(sheetCtx).pop();
                     onPickOption?.call(BussnDummy.catatOptions[i].title);
@@ -412,10 +412,12 @@ Future<void> showCatatPreviewSheet(
 class _CatatOptionTile extends StatelessWidget {
   const _CatatOptionTile({
     required this.option,
+    required this.art,
     required this.onTap,
   });
 
   final CatatOption option;
+  final BussnArt art;
   final VoidCallback onTap;
 
   @override
@@ -423,68 +425,57 @@ class _CatatOptionTile extends StatelessWidget {
     return BussnPressable(
       onTap: onTap,
       semanticLabel: option.title,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(
-          horizontal: BussnSpacing.lg,
-          vertical: BussnSpacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: option.isPrimary
-              ? BussnColors.primary
-              : BussnColors.surface,
-          borderRadius: BussnRadius.tileAll,
-          border: Border.all(
-            color: option.isPrimary
-                ? BussnColors.primaryPressed
-                : BussnColors.border,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 3),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.lg,
+            vertical: BussnSpacing.md,
           ),
-          boxShadow: option.isPrimary ? BussnShadows.button : const [],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: option.isPrimary
-                    ? BussnColors.bgWarm
-                    : BussnColors.primarySoft,
-                borderRadius: BussnRadius.chipAll,
+          decoration: BoxDecoration(
+            color: option.isPrimary ? null : BussnColors.surface,
+            gradient: option.isPrimary ? BussnGradients.goldFace : null,
+            borderRadius: BussnRadius.tileAll,
+            border: option.isPrimary
+                ? null
+                : Border.all(color: BussnColors.hairline),
+            boxShadow: option.isPrimary
+                ? BussnShadows.keycap(BussnColors.primaryLip)
+                : BussnShadows.keycap(BussnColors.creamLip, pressed: true),
+          ),
+          child: Row(
+            children: [
+              BussnIllustration(art: art, size: 48),
+              const SizedBox(width: BussnSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      option.title,
+                      style: BussnTypography.body14Medium.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      option.subtitle,
+                      style: BussnTypography.caption12.copyWith(
+                        color: option.isPrimary
+                            ? BussnColors.textPrimary.withValues(alpha: 0.82)
+                            : BussnColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Icon(
-                option.icon,
+              const Icon(
+                Icons.chevron_right_rounded,
                 color: BussnColors.textPrimary,
-                size: 22,
               ),
-            ),
-            const SizedBox(width: BussnSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    option.title,
-                    style: BussnTypography.body14Medium.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    option.subtitle,
-                    style: BussnTypography.caption12.copyWith(
-                      color: option.isPrimary
-                          ? BussnColors.textPrimary
-                          : BussnColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: BussnColors.textPrimary,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

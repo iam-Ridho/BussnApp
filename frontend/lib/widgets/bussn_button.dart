@@ -4,8 +4,9 @@ import '../theme/tokens.dart';
 
 enum BussnButtonVariant { primary, secondaryCream, secondaryDark, outline }
 
-/// Tombol standar BussnApp dengan 4 keadaan: normal, ditekan (skala 0,97 + haptik 100 ms),
-/// memuat, dan nonaktif. Area sentuh minimum 48 dp & kontras teks >= 4,5:1.
+/// Tombol keycap 3D khas BussnApp (mengacu 201602.png & 201657.png):
+/// muka gradasi satu keluarga, tepi bawah solid lebih gelap (lip), sorotan atas tipis,
+/// turun 3 px + lip menipis saat ditekan (100 ms + haptik). Kontras teks >= 4,5:1.
 class BussnButton extends StatefulWidget {
   const BussnButton({
     super.key,
@@ -52,11 +53,14 @@ class _BussnButtonState extends State<BussnButton> {
     final reduced = BussnMotion.isReduced(context);
     final pressedNow = _isPressed || widget.forcePressedVisual;
     final disabled = !widget._isEnabled && !widget.isLoading;
+    final dur = BussnMotion.duration(context, BussnMotion.pressDuration);
 
-    final Color bgColor;
+    Color? bgColor;
+    Gradient? bgGradient;
     final Color fgColor;
     Border? border;
     List<BoxShadow> shadows = const [];
+    bool showTopHighlight = false;
 
     if (disabled) {
       bgColor = BussnColors.neutralDisabled;
@@ -65,31 +69,43 @@ class _BussnButtonState extends State<BussnButton> {
     } else {
       switch (widget.variant) {
         case BussnButtonVariant.primary:
-          bgColor = pressedNow
-              ? BussnColors.primaryPressed
-              : BussnColors.primary;
+          bgGradient = pressedNow
+              ? BussnGradients.goldPressed
+              : BussnGradients.goldFace;
           // Kontras #1F2430 pada #F5C242 = 9,37:1 (jauh di atas 4,5:1)
           fgColor = BussnColors.textPrimary;
-          shadows = pressedNow ? const [] : BussnShadows.button;
+          shadows = BussnShadows.keycap(
+            BussnColors.primaryLip,
+            pressed: pressedNow,
+          );
+          showTopHighlight = !pressedNow;
         case BussnButtonVariant.secondaryCream:
           bgColor = pressedNow
               ? BussnColors.surfaceInput
               : BussnColors.surfaceCard;
           fgColor = BussnColors.textPrimary;
           border = Border.all(color: BussnColors.border);
-          shadows = pressedNow ? const [] : BussnShadows.tile;
+          shadows = BussnShadows.keycap(
+            BussnColors.creamLip,
+            pressed: pressedNow,
+          );
+          showTopHighlight = !pressedNow;
         case BussnButtonVariant.secondaryDark:
           bgColor = pressedNow
               ? const Color(0xFF141822)
               : BussnColors.darkAction;
           fgColor = BussnColors.textOnDark;
-          shadows = pressedNow ? const [] : BussnShadows.button;
+          shadows = BussnShadows.keycap(
+            const Color(0xFF0E1118),
+            pressed: pressedNow,
+          );
         case BussnButtonVariant.outline:
           bgColor = pressedNow
               ? BussnColors.surfaceInput
               : BussnColors.surface;
           fgColor = BussnColors.textPrimary;
           border = Border.all(color: BussnColors.borderStrong, width: 1.2);
+          shadows = pressedNow ? const [] : BussnShadows.tile;
       }
     }
 
@@ -97,8 +113,11 @@ class _BussnButtonState extends State<BussnButton> {
         ? (widget.loadingLabel ?? 'Memproses...')
         : widget.label;
 
-    final targetScale =
-        (pressedNow && !reduced && !disabled) ? BussnMotion.pressScale : 1.0;
+    final downActive = pressedNow && !reduced && !disabled;
+    final targetScale = downActive ? 0.98 : 1.0;
+    final targetDy = downActive ? 3.0 : 0.0;
+    final minHeight =
+        widget.variant == BussnButtonVariant.primary ? 52.0 : BussnSpacing.touchMin;
 
     return Semantics(
       button: true,
@@ -115,60 +134,102 @@ class _BussnButtonState extends State<BussnButton> {
         onTapUp: widget._isEnabled ? (_) => _updatePressed(false) : null,
         onTapCancel: widget._isEnabled ? () => _updatePressed(false) : null,
         onTap: widget._isEnabled ? widget.onPressed : null,
-        child: AnimatedScale(
-          scale: targetScale,
-          duration: BussnMotion.duration(context, BussnMotion.pressDuration),
-          curve: Curves.easeOut,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 4),
           child: AnimatedContainer(
-            duration: BussnMotion.duration(context, BussnMotion.pressDuration),
-            constraints: BoxConstraints(
-              minHeight: BussnSpacing.touchMin,
-              minWidth: widget.fullWidth ? double.infinity : BussnSpacing.touchMin,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: BussnSpacing.lg,
-              vertical: BussnSpacing.md,
-            ),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BussnRadius.buttonAll,
-              border: border,
-              boxShadow: shadows,
-            ),
-            child: Row(
-              mainAxisSize:
-                  widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (widget.isLoading) ...[
-                  SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      valueColor: AlwaysStoppedAnimation<Color>(fgColor),
-                    ),
-                  ),
-                  const SizedBox(width: BussnSpacing.sm),
-                ] else if (widget.leadingIcon != null) ...[
-                  Icon(widget.leadingIcon, size: 20, color: fgColor),
-                  const SizedBox(width: BussnSpacing.sm),
-                ],
-                Flexible(
-                  child: Text(
-                    displayLabel,
-                    textAlign: TextAlign.center,
-                    style: BussnTypography.body14Medium.copyWith(
-                      color: fgColor,
-                      fontWeight: FontWeight.w700,
-                    ),
+            duration: dur,
+            curve: Curves.easeOut,
+            transform: Matrix4.translationValues(0, targetDy, 0),
+            child: AnimatedScale(
+              scale: targetScale,
+              duration: dur,
+              curve: Curves.easeOut,
+              child: AnimatedContainer(
+                duration: dur,
+                curve: Curves.easeOut,
+                constraints: BoxConstraints(
+                  minHeight: minHeight,
+                  minWidth: widget.fullWidth
+                      ? double.infinity
+                      : BussnSpacing.touchMin,
+                ),
+                decoration: BoxDecoration(
+                  color: bgGradient == null ? bgColor : null,
+                  gradient: bgGradient,
+                  borderRadius: BussnRadius.buttonAll,
+                  border: border,
+                  boxShadow: shadows,
+                ),
+                child: ClipRRect(
+                  borderRadius: BussnRadius.buttonAll,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (showTopHighlight)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: 1.6,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: BussnColors.surface.withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: BussnSpacing.lg,
+                          vertical: BussnSpacing.md,
+                        ),
+                        child: Row(
+                          mainAxisSize: widget.fullWidth
+                              ? MainAxisSize.max
+                              : MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (widget.isLoading) ...[
+                              SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    fgColor,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: BussnSpacing.sm),
+                            ] else if (widget.leadingIcon != null) ...[
+                              Icon(widget.leadingIcon, size: 20, color: fgColor),
+                              const SizedBox(width: BussnSpacing.sm),
+                            ],
+                            Flexible(
+                              child: Text(
+                                displayLabel,
+                                textAlign: TextAlign.center,
+                                style: BussnTypography.body14Medium.copyWith(
+                                  color: fgColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (!widget.isLoading &&
+                                widget.trailingIcon != null) ...[
+                              const SizedBox(width: BussnSpacing.sm),
+                              Icon(
+                                widget.trailingIcon,
+                                size: 18,
+                                color: fgColor,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (!widget.isLoading && widget.trailingIcon != null) ...[
-                  const SizedBox(width: BussnSpacing.sm),
-                  Icon(widget.trailingIcon, size: 18, color: fgColor),
-                ],
-              ],
+              ),
             ),
           ),
         ),

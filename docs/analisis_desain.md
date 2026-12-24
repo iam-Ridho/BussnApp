@@ -216,3 +216,26 @@ Tangkapan layar render nyata `/galeri` pada ukuran ponsel `390×844` (@2x) dan u
 | 6 | Potensi overflow pada pil `ProblemCard`, `ActionCard`, `ScoreGauge`, `TagChip`, `YellowField`, dan header di layar 320 dp skala 130% | Kriteria selesai `TASK_1.md` | Seluruh pil dibungkus `Flexible` dan baris bawah memakai `Wrap`; terverifikasi 0 overflow lewat `flutter test`. |
 | 7 | Bagian yang masih disengaja berbeda dari gambar acuan | `195143.png`, `201602.png`, `201637.png`, `201423.png` | (a) Teks tombol primer memakai `#1F2430` (bukan putih) dan teks redup `#565B66` agar lolos kontras wajib ≥ 4,5:1; (b) Navigasi bawah memiliki 5 menu + tombol `Catat` menonjol sesuai `TASK_1.md` & PRD (gambar acuan hanya 3 tab); (c) Ilustrasi 3D di Onboarding/Profil belum memakai aset gambar bitmap karena Task 1 fokus fondasi komponen & CustomPainter. |
 
+---
+
+## 9. Tambahan Task 6 — Poles Visual ("Buku Kas Emas", Palet Dasar Acuan)
+
+Sesuai arahan pengguna (24-12-2026) di [docs/brainstorming_poles.md](file:///d:/BussnApp/docs/brainstorming_poles.md), seluruh palet warna dasar acuan dipertahankan tanpa menambahkan warna baru di luar gambar referensi; tambahan hanya berupa turunan tepi *keycap*, garis pemisah halus, dan gradasi dalam satu keluarga warna:
+
+| Kategori | Token / Kelas | Nilai Hex / Spesifikasi | Fungsi |
+|---|---|---|---|
+| **Tepi *Keycap* & Garis Tipis** | `primaryLip` | `#D9A227` | Tepi bawah solid 4 dp tombol & tile emas |
+| | `primaryHighlight` | `#FAD565` | Puncak busur `ScoreGauge` & kilau ringan |
+| | `amberLip` | `#E3931C` | Tepi bawah solid `OrganicAmberCard` |
+| | `creamLip` | `#E2D5B8` | Tepi bawah solid tombol sekunder krem & keypad |
+| | `pastelLip` | `#EFCB63` | Tepi bawah solid tile pastel `#FFE093` |
+| | `hairline` | `#ECE3CE` | Garis pemisah 1 px di dalam `HairlineGroup` |
+| | `glowWarm` | `#FFE9B0` | Pendar radial lembut di pojok latar `BussnWarmCanvas` |
+| **Gradasi Satu Keluarga (`BussnGradients`)** | `goldFace` / `goldPressed` | `#F9CF5C`→`#F5C242` / `#F5C242`→`#F0B429` | Muka tombol & tile utama |
+| | `pageWarm` | `#FFFDF7`→`#F9F2E2` | Latar kanvas kertas hangat |
+| | `aiGlow` | `#FFFDF7`→`#FDF3D8`→`#FFE7A6` | Latar vertikal lembut Konsultasi AI (`201445.png`) |
+| | `amberFace` | `#FFB83D`→`#FFAF2A` | Muka kartu sorotan `OrganicAmberCard` (`201715.png`) |
+| **Bayangan & Tipografi** | `BussnShadows.keycap` / `soft` | Lapis lip `(0,4)` blur 0 + ambient `(0,8)` blur 14; kartu lembut `(0,10)` blur 24 | Pengganti kartu datar seragam |
+| | `h2_24`, `h3_20`, `h1_32`, `display48` | Berat `w800`, `letterSpacing` `-0.3` s.d. `-1.0` | Hierarki judul & angka lebih tegas |
+| **Komponen & Aset Baru** | `BussnIllustration`, `SunburstGlow`, `CelebrationBurst`, `HairlineGroup`, `DemoModeBar`, `OrganicAmberRow` | 24 aset PNG transparan (`assets/illustrations/`, total 2,40 MB) | Mengganti ikon generik, blob acak, & sup kartu seragam |
+

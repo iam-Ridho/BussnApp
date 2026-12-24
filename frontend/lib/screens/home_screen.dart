@@ -1,3 +1,4 @@
+import 'dart:ui' show lerpDouble;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,18 +10,21 @@ import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
-import '../widgets/bussn_chip.dart';
+import '../widgets/bussn_illustration.dart';
 import '../widgets/bussn_skeleton.dart';
 import '../widgets/confidence_badge.dart';
+import '../widgets/demo_mode_bar.dart';
 import '../widgets/disclaimer_banner.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/hairline_group.dart';
 import '../widgets/problem_card.dart';
 import '../widgets/score_gauge.dart';
 
 enum HomeViewMode { isi, hariPertama, memuat }
 
 /// Layar Beranda BussnApp mengacu pada Screenshot 2026-12-23 201637.png & 201423.png.
-/// Terhubung ke state Riverpod (profil usaha, omzet hari ini, skenario 3 tahap, & Action Plan).
+/// Tetap memakai CustomScrollView (kompatibel test Task 5) dengan header bertakik menyusut,
+/// strip metrik 3 kolom, 4 pintasan keycap 3D, grid 4 aspek flat, & CTA Action Plan.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
     super.key,
@@ -108,107 +112,108 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final appState = ref.watch(bussnAppProvider);
     final firstName = appState.auth.name.trim().split(' ').first;
+    final displayUserName =
+        firstName.isEmpty ? BussnDummy.sampleUserName : firstName;
     final activeMode = _effectiveMode(appState.preferences.scenario);
+    final topPad = MediaQuery.paddingOf(context).top;
+
+    final modeIndex = switch (activeMode) {
+      HomeViewMode.isi => 0,
+      HomeViewMode.hariPertama => 1,
+      HomeViewMode.memuat => 2,
+    };
 
     return Scaffold(
       extendBody: true,
-      body: Stack(
-        children: [
-          // Latar gradien emas-pastel hangat di atas seperti 201637.png
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    BussnColors.primarySoft,
-                    Color(0xFFFFF3D1),
-                    BussnColors.bg,
-                    BussnColors.bgWarm,
-                  ],
-                  stops: [0.0, 0.28, 0.52, 1.0],
-                ),
+      body: BussnWarmCanvas(
+        rays: BussnRays.topRight,
+        child: CustomScrollView(
+          slivers: [
+            // Header krem #F1E7D1 berlekuk di kanan yang menyusut halus saat digulir
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _CollapsingNotchedHeaderDelegate(
+                topPadding: topPad,
+                textScale: MediaQuery.textScalerOf(context).scale(1.0),
+                userName: displayUserName,
+                businessName: appState.profile.businessName,
+                onTapAvatar: () => context.go('/profil'),
               ),
             ),
-          ),
-          CustomScrollView(
-            slivers: [
-                // Header krem #F1E7D1 berlekuk di kanan untuk avatar (persis 201637.png)
-                SliverToBoxAdapter(
-                  child: _HomeNotchedHeader(
-                    userName: firstName.isEmpty
-                        ? BussnDummy.sampleUserName
-                        : firstName,
-                    businessName: appState.profile.businessName,
-                    onTapAvatar: () => context.go('/profil'),
-                  ),
-                ),
 
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    BussnSpacing.page,
-                    BussnSpacing.sm,
-                    BussnSpacing.page,
-                    118,
-                  ),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      // Pengalih 3 keadaan Beranda (Isi / Hari ke-1 / Memuat) + akses /galeri
-                      SizedBox(
-                        width: double.infinity,
-                        child: Wrap(
-                          spacing: BussnSpacing.sm,
-                          runSpacing: BussnSpacing.xs,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Wrap(
-                              spacing: BussnSpacing.xs + 2,
-                              runSpacing: BussnSpacing.xs,
-                              children: [
-                                BussnChip(
-                                  label: 'Isi',
-                                  selected: activeMode == HomeViewMode.isi,
-                                  onTap: () => _switchMode(HomeViewMode.isi),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                BussnSpacing.page,
+                BussnSpacing.sm,
+                BussnSpacing.page,
+                118,
+              ),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  // Kontrol mode demo ramping satu baris + tombol teks kecil Galeri
+                  DemoModeBar(
+                    options: const ['Isi', 'Hari ke-1', 'Memuat'],
+                    selectedIndex: modeIndex,
+                    onSelect: (idx) {
+                      final modes = [
+                        HomeViewMode.isi,
+                        HomeViewMode.hariPertama,
+                        HomeViewMode.memuat,
+                      ];
+                      _switchMode(modes[idx]);
+                    },
+                    trailing: BussnPressable(
+                      onTap: () => context.push('/galeri'),
+                      semanticLabel: 'Buka Galeri Komponen',
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: BussnSpacing.touchMin - 4,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: BussnSpacing.sm + 2,
+                            vertical: BussnSpacing.xs + 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: BussnColors.surface,
+                            borderRadius: BussnRadius.pillAll,
+                            border: Border.all(color: BussnColors.border),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.widgets_outlined,
+                                size: 15,
+                                color: BussnColors.textPrimary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Galeri',
+                                style: BussnTypography.caption12.copyWith(
+                                  color: BussnColors.textPrimary,
+                                  fontWeight: FontWeight.w700,
                                 ),
-                                BussnChip(
-                                  label: 'Hari ke-1',
-                                  selected:
-                                      activeMode == HomeViewMode.hariPertama,
-                                  onTap: () =>
-                                      _switchMode(HomeViewMode.hariPertama),
-                                ),
-                                BussnChip(
-                                  label: 'Memuat',
-                                  selected: activeMode == HomeViewMode.memuat,
-                                  onTap: () => _switchMode(HomeViewMode.memuat),
-                                ),
-                              ],
-                            ),
-                            BussnChip(
-                              label: 'Galeri',
-                              icon: Icons.widgets_outlined,
-                              onTap: () => context.push('/galeri'),
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: BussnSpacing.md),
-
-                      // Isi sesuai keadaan aktif
-                      if (activeMode == HomeViewMode.isi)
-                        ..._buildFilledBody(appState)
-                      else if (activeMode == HomeViewMode.hariPertama)
-                        ..._buildDayOneBody(appState)
-                      else
-                        ..._buildLoadingBody(),
-                    ]),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: BussnSpacing.md),
+
+                  if (activeMode == HomeViewMode.isi)
+                    ..._buildFilledBody(appState)
+                  else if (activeMode == HomeViewMode.hariPertama)
+                    ..._buildDayOneBody(appState)
+                  else
+                    ..._buildLoadingBody(),
+                ]),
+              ),
             ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: BussnBottomNav(
         selectedIndex: _selectedNavIdx,
@@ -228,14 +233,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             return;
           }
           final name = BussnNavTab.values[idx].label;
-          _showSnack('Menu $name akan diisi pada tahap berikutnya.');
+          _showSnack('Menu $name dipilih.');
         },
         onTapCatat: _openCatatSheet,
       ),
     );
   }
 
-  /// Beranda Keadaan Isi: meteran skor (count-up saat dibuka), disclaimer, omzet, streak, pintasan, 3 masalah teratas.
+  /// Beranda Keadaan Isi: hero skor krem lebar, strip metrik 3 kolom, pintasan 3D,
+  /// grid 4 aspek, CTA Action Plan, dan 3 masalah teratas (hanya #1 amber).
   List<Widget> _buildFilledBody(BussnAppState appState) {
     final diag = appState.diagnosis;
     final todayTxCount = appState.transactions
@@ -243,18 +249,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .length;
 
     return [
-      // Kartu Skor Utama di area atas/header (menghitung naik saat Beranda dibuka)
+      // Kartu Skor Utama bergaya 201423.png (krem lebar berbayangan soft, tanpa border kaku)
       BussnStaggeredEnter(
         index: 0,
         replayKey: _scoreReplayKey,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(BussnSpacing.lg),
+          padding: const EdgeInsets.all(BussnSpacing.lg + 2),
           decoration: BoxDecoration(
             color: BussnColors.surfaceCard,
             borderRadius: BussnRadius.cardAll,
-            border: Border.all(color: BussnColors.border),
-            boxShadow: BussnShadows.card,
+            boxShadow: BussnShadows.soft,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,8 +272,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                   final gauge = ScoreGauge(
                     score: diag.score,
-                    size: stackVertical ? 142 : 122,
-                    strokeWidth: stackVertical ? 12 : 11,
+                    size: stackVertical ? 142 : 124,
+                    strokeWidth: stackVertical ? 14 : 13,
                     replayKey: _scoreReplayKey,
                   );
 
@@ -279,7 +284,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     children: [
                       Text(
                         'Skor Kesiapan Usaha',
-                        style: BussnTypography.title16,
+                        style: BussnTypography.title16.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                         textAlign:
                             stackVertical ? TextAlign.center : TextAlign.start,
                       ),
@@ -329,62 +336,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
       const SizedBox(height: BussnSpacing.md),
 
-      // Disclaimer wajib pada layar skor
-      const DisclaimerBanner(),
-
-      const SizedBox(height: BussnSpacing.lg),
-
-      // Omzet Hari Ini (live dari transaksi) + Streak Catat
+      // Strip metrik editorial 3 kolom (satu permukaan bersih bersekat vertikal)
       BussnStaggeredEnter(
         index: 1,
         replayKey: _scoreReplayKey,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-            final stackMetrics = constraints.maxWidth < 305 || textScale > 1.22;
-
-            final omzetCard = _HomeMetricCard(
-              icon: Icons.payments_outlined,
-              label: 'Omzet hari ini',
-              value: formatRupiah(appState.todaySalesTotal),
-              caption: '$todayTxCount catatan masuk hari ini',
-              captionPositive: true,
-            );
-
-            final streakCard = _HomeMetricCard(
-              icon: Icons.local_fire_department_outlined,
-              label: 'Streak catat',
-              value: diag.streakLabel,
-              caption: diag.streakNote,
-              captionPositive: false,
-            );
-
-            if (stackMetrics) {
-              return Column(
-                children: [
-                  omzetCard,
-                  const SizedBox(height: BussnSpacing.md),
-                  streakCard,
-                ],
-              );
-            }
-            return IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: omzetCard),
-                  const SizedBox(width: BussnSpacing.md),
-                  Expanded(child: streakCard),
-                ],
-              ),
-            );
-          },
+        child: _HomeEditorialMetricStrip(
+          omzet: formatRupiah(appState.todaySalesTotal),
+          txCount: '$todayTxCount catatan',
+          streak: diag.streakLabel,
         ),
       ),
 
-      const SizedBox(height: BussnSpacing.xl),
+      const SizedBox(height: BussnSpacing.md),
 
-      // Pintasan Cepat bergaya 4 kotak kuning pastel #FFE093 dari 201637.png
+      // Pintasan Cepat 4 tile pastel keycap 3D (muat di atas lipatan)
       BussnStaggeredEnter(
         index: 2,
         replayKey: _scoreReplayKey,
@@ -392,7 +357,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Pintasan cepat', style: BussnTypography.title16),
-            const SizedBox(height: BussnSpacing.xs),
+            const SizedBox(height: 2),
             Text(
               'Aksi harian paling sering kamu pakai',
               style: BussnTypography.caption12.copyWith(fontSize: 13),
@@ -410,9 +375,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
       const SizedBox(height: BussnSpacing.xl),
 
-      // 3 Masalah Teratas memakai ProblemCard Task 1
+      // Grid 4 Aspek Kesiapan (mengacu 201637.png dengan 4 ilustrasi flat bertinta)
+      BussnStaggeredEnter(
+        index: 3,
+        replayKey: _scoreReplayKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Yang akan kamu cek', style: BussnTypography.title16),
+            const SizedBox(height: 2),
+            Text(
+              'Kami menilai 4 aspek penting bisnismu',
+              style: BussnTypography.caption12.copyWith(fontSize: 13),
+            ),
+            const SizedBox(height: BussnSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(BussnSpacing.lg),
+              decoration: BoxDecoration(
+                color: BussnColors.surfaceCard,
+                borderRadius: BussnRadius.cardAll,
+                boxShadow: BussnShadows.soft,
+              ),
+              child: _FourAspectsGrid(items: BussnDummy.homeAspects),
+            ),
+          ],
+        ),
+      ),
+
+      const SizedBox(height: BussnSpacing.md),
+
+      // CTA Action Plan bergaya kartu bawah 201423.png (pastel + clipboardCheck + chevron)
+      BussnStaggeredEnter(
+        index: 4,
+        replayKey: _scoreReplayKey,
+        child: _ActionPlanCtaCard(
+          onTap: () => context.push('/action-plan'),
+        ),
+      ),
+
+      const SizedBox(height: BussnSpacing.md),
+      const DisclaimerBanner(),
+      const SizedBox(height: BussnSpacing.xl),
+
+      // 3 Masalah Teratas: hanya masalah #1 pakai OrganicAmberCard, sisanya krem keycap
       Text('3 Masalah teratas', style: BussnTypography.title16),
-      const SizedBox(height: BussnSpacing.xs),
+      const SizedBox(height: 2),
       Text(
         'Fokus perbaikan yang paling berdampak ke kesehatan usahamu',
         style: BussnTypography.caption12.copyWith(fontSize: 13),
@@ -420,10 +427,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       const SizedBox(height: BussnSpacing.md),
       for (int i = 0; i < diag.problems.length; i++) ...[
         BussnStaggeredEnter(
-          index: 3 + i,
+          index: 5,
           replayKey: _scoreReplayKey,
           child: ProblemCard(
             problem: diag.problems[i],
+            emphasis: i == 0,
             onConvertToAction: () async {
               final prob = diag.problems[i];
               await ref
@@ -441,11 +449,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
   }
 
-  /// Beranda Versi Hari Pertama (Kosong) mengacu pada 201637.png & PRD 6.5.
+  /// Beranda Versi Hari Pertama (Kosong) mengacu 201637.png & PRD 6.5.
   List<Widget> _buildDayOneBody(BussnAppState appState) {
     final completedSteps = appState.preferences.completedDayOneSteps;
+    final totalSteps = BussnDummy.dayOneChecklist.length;
+    final doneCount = completedSteps.length.clamp(0, totalSteps);
+
     return [
-      // Kartu Hero persis gaya 201637.png + Diagnosis Awal sementara
+      // Kartu Hero Hari Pertama dengan ilustrasi 3D notepad_pen + skor awal
       BussnStaggeredEnter(
         index: 0,
         replayKey: _scoreReplayKey,
@@ -455,22 +466,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           decoration: BoxDecoration(
             color: BussnColors.surfaceCard,
             borderRadius: BussnRadius.cardAll,
-            border: Border.all(color: BussnColors.border),
-            boxShadow: BussnShadows.card,
+            boxShadow: BussnShadows.soft,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Seberapa siap bisnismu untuk berkembang?',
-                style: BussnTypography.h3_20,
-              ),
-              const SizedBox(height: BussnSpacing.xs),
-              Text(
-                'Evaluasi kondisi bisnis secara sederhana dan transparan sebelum mencari modal.',
-                style: BussnTypography.body14.copyWith(
-                  color: BussnColors.textMuted,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Seberapa siap bisnismu untuk berkembang?',
+                          style: BussnTypography.h3_20,
+                        ),
+                        const SizedBox(height: BussnSpacing.xs),
+                        Text(
+                          'Evaluasi kondisi bisnis secara sederhana dan transparan sebelum mencari modal.',
+                          style: BussnTypography.body14.copyWith(
+                            color: BussnColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: BussnSpacing.sm),
+                  const BussnIllustration(
+                    art: BussnArt.notepadPen,
+                    size: 72,
+                    contactShadow: true,
+                  ),
+                ],
               ),
               const SizedBox(height: BussnSpacing.md),
               LayoutBuilder(
@@ -482,7 +510,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   final gauge = ScoreGauge(
                     score: BussnDummy.homeDayOneScore,
                     size: stackVertical ? 136 : 114,
-                    strokeWidth: 10,
+                    strokeWidth: 11,
                     replayKey: _scoreReplayKey,
                   );
 
@@ -545,40 +573,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       const DisclaimerBanner(),
       const SizedBox(height: BussnSpacing.lg),
 
-      // Daftar periksa 3 langkah hari pertama (PRD 6.5)
+      // Daftar periksa 3 langkah dalam HairlineGroup (nomor di lingkaran emas + progres bar)
       BussnStaggeredEnter(
         index: 1,
         replayKey: _scoreReplayKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Mulai dari 3 langkah ini', style: BussnTypography.title16),
-            const SizedBox(height: BussnSpacing.xs),
-            Text(
-              'Ketuk langkah di bawah begitu kamu menyelesaikannya.',
-              style: BussnTypography.caption12.copyWith(fontSize: 13),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Mulai dari 3 langkah ini',
+                    style: BussnTypography.title16,
+                  ),
+                ),
+                Text(
+                  '$doneCount/$totalSteps selesai',
+                  style: BussnTypography.tabular(
+                    BussnTypography.caption12.copyWith(
+                      color: BussnColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: BussnSpacing.sm),
+            ClipRRect(
+              borderRadius: BussnRadius.pillAll,
+              child: Container(
+                height: 7,
+                width: double.infinity,
+                color: BussnColors.surfaceNav,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: totalSteps == 0 ? 0 : doneCount / totalSteps,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: BussnColors.primary,
+                      borderRadius: BussnRadius.pillAll,
+                    ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: BussnSpacing.md),
-            for (int i = 0; i < BussnDummy.dayOneChecklist.length; i++) ...[
-              _DayOneChecklistTile(
-                item: BussnDummy.dayOneChecklist[i],
-                done: completedSteps.contains(i),
-                onTap: () =>
-                    ref.read(bussnAppProvider.notifier).toggleDayOneStep(i),
-              ),
-              const SizedBox(height: BussnSpacing.sm),
-            ],
+            HairlineGroup(
+              children: [
+                for (int i = 0; i < totalSteps; i++)
+                  _DayOneChecklistRow(
+                    stepNumber: i + 1,
+                    item: BussnDummy.dayOneChecklist[i],
+                    done: completedSteps.contains(i),
+                    onTap: () => ref
+                        .read(bussnAppProvider.notifier)
+                        .toggleDayOneStep(i),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
 
       const SizedBox(height: BussnSpacing.lg),
 
-      // EmptyState dari Task 1 untuk catatan hari pertama
       BussnStaggeredEnter(
         index: 2,
         replayKey: _scoreReplayKey,
         child: EmptyState(
+          art: BussnArt.notepadPen,
           title: 'Belum ada transaksi tercatat',
           message:
               'Begitu kamu mencatat penjualan atau foto struk pertama, ringkasan omzet dan masalah usahamu langsung muncul di sini.',
@@ -589,7 +653,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
       const SizedBox(height: BussnSpacing.xl),
 
-      // Seksi "Yang akan kamu cek" (grid 4 aspek persis 201637.png)
       BussnStaggeredEnter(
         index: 3,
         replayKey: _scoreReplayKey,
@@ -608,8 +671,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               decoration: BoxDecoration(
                 color: BussnColors.surfaceCard,
                 borderRadius: BussnRadius.cardAll,
-                border: Border.all(color: BussnColors.border),
-                boxShadow: BussnShadows.card,
+                boxShadow: BussnShadows.soft,
               ),
               child: _FourAspectsGrid(items: BussnDummy.homeAspects),
             ),
@@ -619,17 +681,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
   }
 
-  /// Beranda Versi Memuat (Skeleton) memakai BussnSkeleton Task 1.
+  /// Beranda Versi Memuat (Skeleton mengikuti bentuk hero + strip metrik + grid 2×2).
   List<Widget> _buildLoadingBody() {
     return [
       const BussnSkeletonCard(),
       const SizedBox(height: BussnSpacing.md),
-      Row(
-        children: const [
-          Expanded(child: BussnSkeletonBox(height: 92, radius: BussnRadius.tile)),
-          SizedBox(width: BussnSpacing.md),
-          Expanded(child: BussnSkeletonBox(height: 92, radius: BussnRadius.tile)),
-        ],
+      Container(
+        padding: const EdgeInsets.all(BussnSpacing.lg),
+        decoration: BoxDecoration(
+          color: BussnColors.surface,
+          borderRadius: BussnRadius.cardAll,
+          boxShadow: BussnShadows.soft,
+        ),
+        child: const Row(
+          children: [
+            Expanded(child: BussnSkeletonBox(height: 46, radius: 10)),
+            SizedBox(width: BussnSpacing.md),
+            Expanded(child: BussnSkeletonBox(height: 46, radius: 10)),
+            SizedBox(width: BussnSpacing.md),
+            Expanded(child: BussnSkeletonBox(height: 46, radius: 10)),
+          ],
+        ),
       ),
       const SizedBox(height: BussnSpacing.lg),
       const BussnSkeletonBox(height: 18, width: 150, radius: 8),
@@ -639,10 +711,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         decoration: BoxDecoration(
           color: BussnColors.surfaceCard,
           borderRadius: BussnRadius.cardAll,
-          border: Border.all(color: BussnColors.border),
+          boxShadow: BussnShadows.soft,
         ),
-        child: Column(
-          children: const [
+        child: const Column(
+          children: [
             Row(
               children: [
                 Expanded(
@@ -675,112 +747,211 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Header Beranda krem hangat (#F1E7D1) dengan lekukan organik di kanan untuk avatar
-/// mengikuti Screenshot 2026-12-23 201637.png.
-class _HomeNotchedHeader extends StatelessWidget {
-  const _HomeNotchedHeader({
+/// Header Beranda bertakik ala 201637.png yang menyusut mulus saat digulir.
+/// Hanya merender SATU Text('Halo $userName!') agar `find.text('Halo Said!')` selalu findsOneWidget.
+class _CollapsingNotchedHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _CollapsingNotchedHeaderDelegate({
+    required this.topPadding,
+    required this.textScale,
     required this.userName,
     required this.businessName,
     required this.onTapAvatar,
   });
 
+  final double topPadding;
+  final double textScale;
   final String userName;
   final String businessName;
   final VoidCallback onTapAvatar;
 
-  @override
-  Widget build(BuildContext context) {
-    final topPad = MediaQuery.paddingOf(context).top;
+  double get _clampedScale => textScale.clamp(1.0, 1.45);
 
-    return CustomPaint(
-      painter: const _HomeHeaderNotchPainter(),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          BussnSpacing.page,
-          topPad + BussnSpacing.md,
-          BussnSpacing.page,
-          BussnSpacing.xl,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const BussnLogo(iconSize: 24),
-                  const SizedBox(height: BussnSpacing.sm),
-                  Text(
-                    'Halo $userName!',
-                    style: BussnTypography.h2_24.copyWith(
-                      fontWeight: FontWeight.w800,
+  @override
+  double get maxExtent => topPadding + (104 * _clampedScale);
+
+  @override
+  double get minExtent => topPadding + (58 * _clampedScale);
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
+    final t = (shrinkOffset / range).clamp(0.0, 1.0);
+    final avatarSize = lerpDouble(60, 38, t)!;
+    final greetingSize = lerpDouble(24, 16, t)!;
+    final showExpandedMeta = t < 0.55;
+
+    return SizedBox.expand(
+      child: CustomPaint(
+        painter: _HomeHeaderNotchPainter(collapseT: t),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            BussnSpacing.page,
+            topPadding + lerpDouble(10, 6, t)!,
+            BussnSpacing.page,
+            lerpDouble(18, 8, t)!,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 240,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            BussnLogo(
+                              iconSize: lerpDouble(23, 19, t)!,
+                              showWordmark: showExpandedMeta,
+                            ),
+                            if (!showExpandedMeta) ...[
+                              const SizedBox(width: BussnSpacing.sm),
+                              Flexible(
+                                child: Text(
+                                  'Halo $userName!',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: BussnTypography.title16.copyWith(
+                                    fontSize: greetingSize,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (showExpandedMeta) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Halo $userName!',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: BussnTypography.h2_24.copyWith(
+                              fontSize: greetingSize,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Opacity(
+                            opacity: (1.0 - (t / 0.55)).clamp(0.0, 1.0),
+                            child: Text(
+                              businessName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: BussnTypography.caption12.copyWith(
+                                color: BussnColors.textMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  Text(
-                    businessName,
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textMuted,
-                      fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: BussnSpacing.md),
+              BussnPressable(
+                onTap: onTapAvatar,
+                semanticLabel: 'Profil $userName',
+                child: Container(
+                  width: avatarSize,
+                  height: avatarSize,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: BussnColors.glowWarm,
+                    borderRadius:
+                        BorderRadius.circular(lerpDouble(18, 12, t)!),
+                    border: Border.all(
+                      color: BussnColors.primary,
+                      width: lerpDouble(3.0, 2.0, t)!,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: BussnColors.primary.withValues(alpha: 0.30),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius:
+                        BorderRadius.circular(lerpDouble(14, 9, t)!),
+                    child: ColoredBox(
+                      color: const Color(0xFF263352),
+                      child: BussnIllustration(
+                        art: BussnArt.avatarSaid,
+                        size: avatarSize - 4,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: BussnSpacing.md),
-            BussnPressable(
-              onTap: onTapAvatar,
-              semanticLabel: 'Profil $userName',
-              child: Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF233054),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: BussnColors.surface, width: 2.5),
-                  boxShadow: BussnShadows.button,
-                ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  size: 32,
-                  color: BussnColors.primarySoft,
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  @override
+  bool shouldRebuild(covariant _CollapsingNotchedHeaderDelegate oldDelegate) {
+    return oldDelegate.topPadding != topPadding ||
+        oldDelegate.textScale != textScale ||
+        oldDelegate.userName != userName ||
+        oldDelegate.businessName != businessName;
+  }
 }
 
 class _HomeHeaderNotchPainter extends CustomPainter {
-  const _HomeHeaderNotchPainter();
+  const _HomeHeaderNotchPainter({required this.collapseT});
+
+  final double collapseT;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final baseBottom = size.height - 16;
-    final notchCenter = size.width - 49;
+    final notchDepth = lerpDouble(15.0, 0.0, collapseT)!;
+    final baseBottom = size.height - notchDepth;
+    final notchCenter = size.width - 50;
 
     final path = Path()
       ..moveTo(0, 0)
       ..lineTo(size.width, 0)
-      ..lineTo(size.width, baseBottom)
-      ..cubicTo(
-        size.width - 8,
-        baseBottom,
-        notchCenter + 34,
-        size.height,
-        notchCenter,
-        size.height,
-      )
-      ..cubicTo(
-        notchCenter - 36,
-        size.height,
-        notchCenter - 46,
-        baseBottom,
-        notchCenter - 68,
-        baseBottom,
-      )
+      ..lineTo(size.width, baseBottom);
+
+    if (notchDepth > 1.0) {
+      path
+        ..cubicTo(
+          size.width - 8,
+          baseBottom,
+          notchCenter + 34,
+          size.height,
+          notchCenter,
+          size.height,
+        )
+        ..cubicTo(
+          notchCenter - 36,
+          size.height,
+          notchCenter - 46,
+          baseBottom,
+          notchCenter - 68,
+          baseBottom,
+        );
+    }
+
+    path
       ..lineTo(0, baseBottom)
       ..close();
 
@@ -789,77 +960,164 @@ class _HomeHeaderNotchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _HomeHeaderNotchPainter oldDelegate) =>
+      oldDelegate.collapseT != collapseT;
 }
 
-class _HomeMetricCard extends StatelessWidget {
-  const _HomeMetricCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.caption,
-    required this.captionPositive,
+/// Strip metrik editorial 3 kolom (satu permukaan bersih bersekat garis vertikal).
+class _HomeEditorialMetricStrip extends StatelessWidget {
+  const _HomeEditorialMetricStrip({
+    required this.omzet,
+    required this.txCount,
+    required this.streak,
   });
 
-  final IconData icon;
-  final String label;
-  final String value;
-  final String caption;
-  final bool captionPositive;
+  final String omzet;
+  final String txCount;
+  final String streak;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BussnSpacing.lg),
-      decoration: BoxDecoration(
-        color: BussnColors.surfaceCard,
-        borderRadius: BussnRadius.tileAll,
-        border: Border.all(color: BussnColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final stackVertical = constraints.maxWidth < 290 || textScale > 1.24;
+
+        if (stackVertical) {
+          return HairlineGroup(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: BussnColors.primarySoft,
-                  borderRadius: BussnRadius.chipAll,
-                ),
-                child: Icon(icon, size: 19, color: BussnColors.textPrimary),
-              ),
-              const SizedBox(width: BussnSpacing.sm),
-              Expanded(
-                child: Text(
-                  label,
-                  style: BussnTypography.caption12.copyWith(
-                    color: BussnColors.textMuted,
-                    fontWeight: FontWeight.w600,
+              _MetricRowFallback(label: 'Omzet hari ini', value: omzet),
+              _MetricRowFallback(label: 'Transaksi masuk', value: txCount),
+              _MetricRowFallback(label: 'Streak catat', value: streak),
+            ],
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.md,
+            vertical: BussnSpacing.md + 2,
+          ),
+          decoration: BoxDecoration(
+            color: BussnColors.surface,
+            borderRadius: BussnRadius.cardAll,
+            boxShadow: BussnShadows.soft,
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: _MetricColumn(
+                    label: 'Omzet hari ini',
+                    value: omzet,
+                    accentColor: BussnColors.scoreGreenText,
                   ),
                 ),
-              ),
-            ],
+                Container(width: 1, color: BussnColors.hairline),
+                Expanded(
+                  flex: 4,
+                  child: _MetricColumn(
+                    label: 'Transaksi',
+                    value: txCount,
+                  ),
+                ),
+                Container(width: 1, color: BussnColors.hairline),
+                Expanded(
+                  flex: 4,
+                  child: _MetricColumn(
+                    label: 'Streak catat',
+                    value: streak,
+                    accentColor: BussnColors.yellowFieldText,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: BussnSpacing.md),
+        );
+      },
+    );
+  }
+}
+
+class _MetricColumn extends StatelessWidget {
+  const _MetricColumn({
+    required this.label,
+    required this.value,
+    this.accentColor,
+  });
+
+  final String label;
+  final String value;
+  final Color? accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: BussnSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BussnTypography.caption12.copyWith(
+              color: BussnColors.textMuted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: BussnTypography.tabular(BussnTypography.h3_20),
+              maxLines: 1,
+              style: BussnTypography.tabular(
+                BussnTypography.title16.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: accentColor ?? BussnColors.textPrimary,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: BussnSpacing.xs),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricRowFallback extends StatelessWidget {
+  const _MetricRowFallback({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: BussnSpacing.lg,
+        vertical: BussnSpacing.md,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textMuted,
+              ),
+            ),
+          ),
           Text(
-            caption,
-            style: BussnTypography.caption12.copyWith(
-              color: captionPositive
-                  ? BussnColors.scoreGreenText
-                  : BussnColors.yellowFieldText,
-              fontWeight: FontWeight.w700,
+            value,
+            style: BussnTypography.tabular(
+              BussnTypography.body14Medium.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -884,10 +1142,10 @@ class _QuickShortcutsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shortcuts = [
-      ('Foto Struk', Icons.document_scanner_rounded, onTapScan),
-      ('Catat Cepat', Icons.point_of_sale_rounded, onTapQuickSale),
-      ('Transaksi', Icons.receipt_long_rounded, onTapTransactions),
-      ('Katalog & Stok', Icons.inventory_2_outlined, onTapCatalog),
+      ('Foto Struk', BussnArt.receipt, onTapScan),
+      ('Catat Cepat', BussnArt.cashRegister, onTapQuickSale),
+      ('Transaksi', BussnArt.ledgerBook, onTapTransactions),
+      ('Katalog & Stok', BussnArt.boxes, onTapCatalog),
     ];
 
     return Container(
@@ -895,8 +1153,7 @@ class _QuickShortcutsGrid extends StatelessWidget {
       decoration: BoxDecoration(
         color: BussnColors.surfaceCard,
         borderRadius: BussnRadius.cardAll,
-        border: Border.all(color: BussnColors.border),
-        boxShadow: BussnShadows.card,
+        boxShadow: BussnShadows.soft,
       ),
       child: Column(
         children: [
@@ -905,7 +1162,7 @@ class _QuickShortcutsGrid extends StatelessWidget {
               Expanded(
                 child: _PastelTileButton(
                   label: shortcuts[0].$1,
-                  icon: shortcuts[0].$2,
+                  art: shortcuts[0].$2,
                   onTap: shortcuts[0].$3,
                 ),
               ),
@@ -913,7 +1170,7 @@ class _QuickShortcutsGrid extends StatelessWidget {
               Expanded(
                 child: _PastelTileButton(
                   label: shortcuts[1].$1,
-                  icon: shortcuts[1].$2,
+                  art: shortcuts[1].$2,
                   onTap: shortcuts[1].$3,
                 ),
               ),
@@ -925,7 +1182,7 @@ class _QuickShortcutsGrid extends StatelessWidget {
               Expanded(
                 child: _PastelTileButton(
                   label: shortcuts[2].$1,
-                  icon: shortcuts[2].$2,
+                  art: shortcuts[2].$2,
                   onTap: shortcuts[2].$3,
                 ),
               ),
@@ -933,7 +1190,7 @@ class _QuickShortcutsGrid extends StatelessWidget {
               Expanded(
                 child: _PastelTileButton(
                   label: shortcuts[3].$1,
-                  icon: shortcuts[3].$2,
+                  art: shortcuts[3].$2,
                   onTap: shortcuts[3].$3,
                 ),
               ),
@@ -948,12 +1205,12 @@ class _QuickShortcutsGrid extends StatelessWidget {
 class _PastelTileButton extends StatelessWidget {
   const _PastelTileButton({
     required this.label,
-    required this.icon,
+    required this.art,
     required this.onTap,
   });
 
   final String label;
-  final IconData icon;
+  final BussnArt art;
   final VoidCallback onTap;
 
   @override
@@ -964,27 +1221,22 @@ class _PastelTileButton extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            height: 68,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: BussnColors.primarySoft,
-              borderRadius: BussnRadius.tileAll,
-              boxShadow: BussnShadows.tile,
-            ),
-            child: Center(
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: BussnColors.surface.withValues(alpha: 0.85),
-                  borderRadius: BussnRadius.chipAll,
-                ),
-                child: Icon(icon, size: 24, color: BussnColors.textPrimary),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Container(
+              height: 68,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: BussnColors.primarySoft,
+                borderRadius: BussnRadius.tileAll,
+                boxShadow: BussnShadows.keycap(BussnColors.pastelLip),
+              ),
+              child: Center(
+                child: BussnIllustration(art: art, size: 50),
               ),
             ),
           ),
-          const SizedBox(height: BussnSpacing.sm),
+          const SizedBox(height: BussnSpacing.xs + 2),
           Text(
             label,
             textAlign: TextAlign.center,
@@ -999,10 +1251,18 @@ class _PastelTileButton extends StatelessWidget {
   }
 }
 
+/// Grid 4 Aspek Kesiapan (persis 201637.png) memakai 4 ilustrasi flat bertinta Gaya B.
 class _FourAspectsGrid extends StatelessWidget {
   const _FourAspectsGrid({required this.items});
 
   final List<HomeAspectItem> items;
+
+  static const _aspectArts = [
+    BussnArt.aspectKeuangan,
+    BussnArt.aspectAdministrasi,
+    BussnArt.aspectPemisahan,
+    BussnArt.aspectPertumbuhan,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1018,23 +1278,26 @@ class _FourAspectsGrid extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      Container(
-                        height: 68,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: BussnColors.primarySoft,
-                          borderRadius: BussnRadius.tileAll,
-                          boxShadow: BussnShadows.tile,
-                        ),
-                        child: Center(
-                          child: Icon(
-                            items[row * 2 + col].icon,
-                            size: 30,
-                            color: BussnColors.textPrimary,
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Container(
+                          height: 76,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: BussnColors.primarySoft,
+                            borderRadius: BussnRadius.tileAll,
+                            boxShadow:
+                                BussnShadows.keycap(BussnColors.pastelLip),
+                          ),
+                          child: Center(
+                            child: BussnIllustration(
+                              art: _aspectArts[(row * 2 + col) % 4],
+                              size: 62,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: BussnSpacing.sm),
+                      const SizedBox(height: BussnSpacing.xs + 2),
                       Text(
                         items[row * 2 + col].title,
                         textAlign: TextAlign.center,
@@ -1055,13 +1318,78 @@ class _FourAspectsGrid extends StatelessWidget {
   }
 }
 
-class _DayOneChecklistTile extends StatelessWidget {
-  const _DayOneChecklistTile({
+/// Kartu CTA Action Plan bergaya 201423.png (pastel emas keycap + art clipboardCheck + chevron).
+class _ActionPlanCtaCard extends StatelessWidget {
+  const _ActionPlanCtaCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return BussnPressable(
+      onTap: onTap,
+      semanticLabel: 'Lihat Action Plan',
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.lg,
+            vertical: BussnSpacing.md + 2,
+          ),
+          decoration: BoxDecoration(
+            color: BussnColors.primarySoft,
+            borderRadius: BussnRadius.tileAll,
+            boxShadow: BussnShadows.keycap(BussnColors.pastelLip),
+          ),
+          child: Row(
+            children: [
+              const BussnIllustration(
+                art: BussnArt.clipboardCheck,
+                size: 52,
+              ),
+              const SizedBox(width: BussnSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lihat Action Plan',
+                      style: BussnTypography.title16.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Dapatkan langkah konkret sesuai kebutuhan bisnismu',
+                      style: BussnTypography.caption12.copyWith(
+                        color: BussnColors.textPrimary.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: BussnColors.textPrimary,
+                size: 24,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayOneChecklistRow extends StatelessWidget {
+  const _DayOneChecklistRow({
+    required this.stepNumber,
     required this.item,
     required this.done,
     required this.onTap,
   });
 
+  final int stepNumber;
   final DayOneChecklistItem item;
   final bool done;
   final VoidCallback onTap;
@@ -1072,28 +1400,37 @@ class _DayOneChecklistTile extends StatelessWidget {
       onTap: onTap,
       semanticLabel: '${item.title}, ${done ? "selesai" : "belum selesai"}',
       child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.all(BussnSpacing.md),
-        decoration: BoxDecoration(
-          color: done ? BussnColors.scoreGreenBg : BussnColors.surfaceCard,
-          borderRadius: BussnRadius.tileAll,
-          border: Border.all(
-            color: done ? BussnColors.scoreGreen : BussnColors.border,
-          ),
+        constraints: const BoxConstraints(minHeight: 60),
+        color: done ? BussnColors.scoreGreenBg.withValues(alpha: 0.55) : null,
+        padding: const EdgeInsets.symmetric(
+          horizontal: BussnSpacing.lg,
+          vertical: BussnSpacing.md,
         ),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
-                color: done ? BussnColors.scoreGreen : BussnColors.primarySoft,
-                borderRadius: BussnRadius.chipAll,
+                color: done ? BussnColors.scoreGreen : BussnColors.primary,
+                shape: BoxShape.circle,
               ),
-              child: Icon(
-                done ? Icons.check_rounded : item.icon,
-                size: 20,
-                color: done ? BussnColors.textOnDark : BussnColors.textPrimary,
+              child: Center(
+                child: done
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 19,
+                        color: BussnColors.textOnDark,
+                      )
+                    : Text(
+                        '$stepNumber',
+                        style: BussnTypography.tabular(
+                          BussnTypography.body14Medium.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: BussnColors.textPrimary,
+                          ),
+                        ),
+                      ),
               ),
             ),
             const SizedBox(width: BussnSpacing.md),
@@ -1104,6 +1441,10 @@ class _DayOneChecklistTile extends StatelessWidget {
                   Text(
                     item.title,
                     style: BussnTypography.body14Medium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: done
+                          ? BussnColors.textMuted
+                          : BussnColors.textPrimary,
                       decoration: done ? TextDecoration.lineThrough : null,
                     ),
                   ),

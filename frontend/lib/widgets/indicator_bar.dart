@@ -4,16 +4,19 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 
 /// Bilah skor satu indikator sesuai AI Insight (AI Consultant 4 di 210759.png).
-/// Jika data belum cukup (score == null), tampil abu-krem tenang beserta keterangan syarat.
+/// Mode `embedded: true` merender tanpa bingkai luar agar rapi di dalam `HairlineGroup`
+/// tanpa kotak ganda konsentris.
 class IndicatorBar extends StatefulWidget {
   const IndicatorBar({
     super.key,
     required this.indicator,
     this.replayKey = 0,
+    this.embedded = false,
   });
 
   final IndicatorSample indicator;
   final int replayKey;
+  final bool embedded;
 
   @override
   State<IndicatorBar> createState() => _IndicatorBarState();
@@ -24,10 +27,9 @@ class _IndicatorBarState extends State<IndicatorBar>
   late final AnimationController _controller;
   late Animation<double> _fillAnimation;
 
-  double get _target =>
-      widget.indicator.score == null
-          ? 0.0
-          : (widget.indicator.score!.clamp(0, 100)) / 100.0;
+  double get _target => widget.indicator.score == null
+      ? 0.0
+      : (widget.indicator.score!.clamp(0, 100)) / 100.0;
 
   @override
   void initState() {
@@ -85,6 +87,120 @@ class _IndicatorBarState extends State<IndicatorBar>
     final hasData = score != null;
     final tier = hasData ? ScoreTier.fromScore(score) : null;
 
+    final rowContent = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: hasData
+                ? BussnColors.primarySoft
+                : BussnColors.neutralDisabled,
+            borderRadius: BussnRadius.chipAll,
+          ),
+          child: Icon(
+            widget.indicator.icon,
+            size: 20,
+            color: hasData ? BussnColors.textPrimary : BussnColors.textMuted,
+          ),
+        ),
+        const SizedBox(width: BussnSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.indicator.name,
+                      style: BussnTypography.body14Medium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: hasData
+                            ? BussnColors.textPrimary
+                            : BussnColors.textMuted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: BussnSpacing.sm),
+                  Text(
+                    hasData ? '$score/100' : 'Data kurang',
+                    style: BussnTypography.tabular(
+                      BussnTypography.caption12.copyWith(
+                        color: hasData
+                            ? tier!.textColor
+                            : BussnColors.textMuted,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: BussnSpacing.sm),
+              ClipRRect(
+                borderRadius: BussnRadius.pillAll,
+                child: SizedBox(
+                  height: 9,
+                  width: double.infinity,
+                  child: Stack(
+                    children: [
+                      Container(
+                        color: hasData
+                            ? BussnColors.surfaceNav
+                            : BussnColors.neutralDisabled,
+                      ),
+                      if (hasData)
+                        AnimatedBuilder(
+                          animation: _fillAnimation,
+                          builder: (context, _) {
+                            return FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: _fillAnimation.value.clamp(0.0, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: tier!.color,
+                                  borderRadius: BussnRadius.pillAll,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (!hasData && widget.indicator.requirementNote != null) ...[
+                const SizedBox(height: BussnSpacing.xs),
+                Text(
+                  widget.indicator.requirementNote!,
+                  style: BussnTypography.caption12,
+                ),
+              ] else if (hasData) ...[
+                const SizedBox(height: BussnSpacing.xs),
+                Text(
+                  tier!.label,
+                  style: BussnTypography.caption12.copyWith(
+                    color: BussnColors.textMuted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (widget.embedded) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: BussnSpacing.lg,
+          vertical: BussnSpacing.md,
+        ),
+        child: rowContent,
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: BussnSpacing.md,
@@ -95,112 +211,7 @@ class _IndicatorBarState extends State<IndicatorBar>
         borderRadius: BussnRadius.tileAll,
         border: Border.all(color: BussnColors.border),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: hasData
-                  ? BussnColors.primarySoft
-                  : BussnColors.neutralDisabled,
-              borderRadius: BussnRadius.chipAll,
-            ),
-            child: Icon(
-              widget.indicator.icon,
-              size: 20,
-              color: hasData ? BussnColors.textPrimary : BussnColors.textMuted,
-            ),
-          ),
-          const SizedBox(width: BussnSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: BussnSpacing.sm,
-                    runSpacing: 2,
-                    children: [
-                      Text(
-                        widget.indicator.name,
-                        style: BussnTypography.body14Medium.copyWith(
-                          color: hasData
-                              ? BussnColors.textPrimary
-                              : BussnColors.textMuted,
-                        ),
-                      ),
-                      Text(
-                        hasData ? '$score/100' : 'Data kurang',
-                        style: BussnTypography.tabular(
-                          BussnTypography.caption12.copyWith(
-                            color: hasData
-                                ? tier!.textColor
-                                : BussnColors.textMuted,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: BussnSpacing.sm),
-                ClipRRect(
-                  borderRadius: BussnRadius.pillAll,
-                  child: SizedBox(
-                    height: 10,
-                    width: double.infinity,
-                    child: Stack(
-                      children: [
-                        Container(
-                          color: hasData
-                              ? BussnColors.track
-                              : BussnColors.neutralDisabled,
-                        ),
-                        if (hasData)
-                          AnimatedBuilder(
-                            animation: _fillAnimation,
-                            builder: (context, _) {
-                              return FractionallySizedBox(
-                                alignment: Alignment.centerLeft,
-                                widthFactor: _fillAnimation.value.clamp(0.0, 1.0),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: tier!.color,
-                                    borderRadius: BussnRadius.pillAll,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (!hasData && widget.indicator.requirementNote != null) ...[
-                  const SizedBox(height: BussnSpacing.xs),
-                  Text(
-                    widget.indicator.requirementNote!,
-                    style: BussnTypography.caption12,
-                  ),
-                ] else if (hasData) ...[
-                  const SizedBox(height: BussnSpacing.xs),
-                  Text(
-                    tier!.label,
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textMuted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+      child: rowContent,
     );
   }
 }

@@ -8,13 +8,13 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_button.dart';
-import '../widgets/bussn_chip.dart';
-import '../widgets/error_banner_card.dart';
+import '../widgets/bussn_illustration.dart';
+import '../widgets/demo_mode_bar.dart';
 
 enum LoginViewState { normal, galat, terkunci }
 
 /// Layar Masuk (Login) mengikuti 3 keadaan pada Screenshot 2026-12-23 195143.png:
-/// Normal, Galat, dan Akun Terkunci Sementara. Terhubung ke AuthProfileRepository via Riverpod.
+/// Normal, Galat, dan Akun Terkunci Sementara. Tetap memakai SingleChildScrollView.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({
     super.key,
@@ -86,6 +86,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final isLocked = _viewState == LoginViewState.terkunci;
     final hasAccentBorder = isError;
 
+    final stateIdx = switch (_viewState) {
+      LoginViewState.normal => 0,
+      LoginViewState.galat => 1,
+      LoginViewState.terkunci => 2,
+    };
+
     return Scaffold(
       backgroundColor: BussnColors.bgWarm,
       resizeToAvoidBottomInset: true,
@@ -99,7 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Header putih + kelopak emas kanan atas persis 195143.png
+                    // Header putih + gugus bunga 4 kelopak emas kanan atas persis 195143.png
                     AuthFloralHeader(
                       title: isLocked
                           ? 'Akun terkunci sementara'
@@ -109,7 +115,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : 'Masuk untuk melanjutkan ke BussnApp.',
                     ),
 
-                    // Panel form krem hangat #F7F3EA melengkung di atas (di atas latar putih header)
+                    // Panel form krem hangat #F7F3EA melengkung di atas
                     Expanded(
                       child: ColoredBox(
                         color: BussnColors.surface,
@@ -127,241 +133,286 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             BussnSpacing.xl,
                           ),
                           child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Pengalih keadaan (tampilan saja) untuk uji 3 keadaan 195143.png
-                            Wrap(
-                              spacing: BussnSpacing.sm,
-                              runSpacing: BussnSpacing.xs,
-                              children: [
-                                BussnChip(
-                                  label: 'Normal',
-                                  selected: _viewState == LoginViewState.normal,
-                                  onTap: () => setState(
-                                    () => _viewState = LoginViewState.normal,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Bar simulasi ramping satu baris (menggantikan 3 chip gemuk)
+                              DemoModeBar(
+                                label: 'Simulasi',
+                                options: const ['Normal', 'Galat', 'Terkunci'],
+                                selectedIndex: stateIdx,
+                                onSelect: (i) {
+                                  const states = [
+                                    LoginViewState.normal,
+                                    LoginViewState.galat,
+                                    LoginViewState.terkunci,
+                                  ];
+                                  setState(() => _viewState = states[i]);
+                                },
+                              ),
+
+                              if (isLocked) ...[
+                                const SizedBox(height: BussnSpacing.md),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(BussnSpacing.lg),
+                                  decoration: BoxDecoration(
+                                    color: BussnColors.surfaceInput,
+                                    borderRadius: BussnRadius.inputAll,
+                                    border: Border.all(
+                                      color: BussnColors.primaryPressed,
+                                      width: 1.4,
+                                    ),
                                   ),
-                                ),
-                                BussnChip(
-                                  label: 'Galat',
-                                  selected: _viewState == LoginViewState.galat,
-                                  onTap: () => setState(
-                                    () => _viewState = LoginViewState.galat,
-                                  ),
-                                ),
-                                BussnChip(
-                                  label: 'Terkunci',
-                                  selected:
-                                      _viewState == LoginViewState.terkunci,
-                                  onTap: () => setState(
-                                    () => _viewState = LoginViewState.terkunci,
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const BussnIllustration(
+                                        art: BussnArt.padlock,
+                                        size: 40,
+                                      ),
+                                      const SizedBox(width: BussnSpacing.md),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Terlalu banyak percobaan',
+                                              style: BussnTypography
+                                                  .body14Medium
+                                                  .copyWith(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Kamu telah melakukan 5 kali percobaan login salah berturut-turut.',
+                                              style: BussnTypography.caption12
+                                                  .copyWith(
+                                                color: BussnColors.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              'Akun terkunci selama 15 menit.',
+                                              style: BussnTypography.caption12
+                                                  .copyWith(
+                                                color: BussnColors.textPrimary,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
-                            ),
 
-                            if (isLocked) ...[
+                              const SizedBox(height: BussnSpacing.lg),
+
+                              Text('Email', style: BussnTypography.body14Medium),
+                              const SizedBox(height: BussnSpacing.sm),
+                              TextFormField(
+                                controller: _emailController,
+                                enabled: !isLocked,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                style: BussnTypography.body14Medium,
+                                decoration: InputDecoration(
+                                  hintText: 'nama@gmail.com',
+                                  fillColor: isLocked
+                                      ? BussnColors.neutralDisabled
+                                      : BussnColors.surfaceInput,
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BussnRadius.inputAll,
+                                    borderSide: BorderSide(
+                                      color: hasAccentBorder
+                                          ? BussnColors.primaryPressed
+                                          : BussnColors.border,
+                                      width: hasAccentBorder ? 1.6 : 1.0,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BussnRadius.inputAll,
+                                    borderSide: const BorderSide(
+                                      color: BussnColors.primaryPressed,
+                                      width: 2.0,
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: BussnSpacing.lg),
+
+                              Text(
+                                'Kata Sandi',
+                                style: BussnTypography.body14Medium,
+                              ),
+                              const SizedBox(height: BussnSpacing.sm),
+                              TextFormField(
+                                controller: _passwordController,
+                                enabled: !isLocked,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _onSubmit(),
+                                style: BussnTypography.body14Medium,
+                                decoration: InputDecoration(
+                                  hintText: 'Masukkan kata sandi',
+                                  fillColor: isLocked
+                                      ? BussnColors.neutralDisabled
+                                      : BussnColors.surfaceInput,
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BussnRadius.inputAll,
+                                    borderSide: BorderSide(
+                                      color: hasAccentBorder
+                                          ? BussnColors.primaryPressed
+                                          : BussnColors.border,
+                                      width: hasAccentBorder ? 1.6 : 1.0,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BussnRadius.inputAll,
+                                    borderSide: const BorderSide(
+                                      color: BussnColors.primaryPressed,
+                                      width: 2.0,
+                                    ),
+                                  ),
+                                  suffixIcon: BussnPressable(
+                                    onTap: () => setState(
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
+                                    ),
+                                    semanticLabel: _obscurePassword
+                                        ? 'Lihat kata sandi'
+                                        : 'Sembunyikan kata sandi',
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minWidth: BussnSpacing.touchMin,
+                                        minHeight: BussnSpacing.touchMin,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: BussnSpacing.md,
+                                        ),
+                                        child: Center(
+                                          widthFactor: 1.0,
+                                          child: Text(
+                                            _obscurePassword ? 'Lihat' : 'Tutup',
+                                            style: BussnTypography.caption12
+                                                .copyWith(
+                                              color: BussnColors.textPrimary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              if (isError || isLocked) ...[
+                                const SizedBox(height: BussnSpacing.md),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 2),
+                                      child: Icon(
+                                        Icons.error_outline_rounded,
+                                        size: 16,
+                                        color: BussnColors.scoreRedText,
+                                      ),
+                                    ),
+                                    const SizedBox(width: BussnSpacing.xs),
+                                    Expanded(
+                                      child: Text(
+                                        _errorDetail ??
+                                            'Email atau kata sandi tidak sesuai',
+                                        style: BussnTypography.body14Medium
+                                            .copyWith(
+                                          color: BussnColors.scoreRedText,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+
+                              const SizedBox(height: BussnSpacing.xl),
+
+                              BussnButton(
+                                label: isLocked
+                                    ? 'Coba lagi setelah 15 menit'
+                                    : isError
+                                        ? 'Coba masuk lagi'
+                                        : 'Masuk',
+                                isLoading: _submitting,
+                                onPressed: (isLocked || _submitting)
+                                    ? null
+                                    : _onSubmit,
+                              ),
+
                               const SizedBox(height: BussnSpacing.md),
-                              const ErrorBannerCard(
-                                title: 'Terlalu banyak percobaan',
-                                message:
-                                    'Kamu telah melakukan 5 kali percobaan login salah berturut-turut.',
-                                emphasisText: 'Akun terkunci selama 15 menit.',
-                              ),
-                            ],
 
-                            const SizedBox(height: BussnSpacing.lg),
-
-                            // Input Email
-                            Text('Email', style: BussnTypography.body14Medium),
-                            const SizedBox(height: BussnSpacing.sm),
-                            TextFormField(
-                              controller: _emailController,
-                              enabled: !isLocked,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                              style: BussnTypography.body14Medium,
-                              decoration: InputDecoration(
-                                hintText: 'nama@gmail.com',
-                                fillColor: isLocked
-                                    ? BussnColors.neutralDisabled
-                                    : BussnColors.surfaceInput,
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BussnRadius.inputAll,
-                                  borderSide: BorderSide(
-                                    color: hasAccentBorder
-                                        ? BussnColors.primaryPressed
-                                        : BussnColors.border,
-                                    width: hasAccentBorder ? 1.6 : 1.0,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: BussnSpacing.lg),
-
-                            // Input Kata Sandi + tombol Lihat
-                            Text(
-                              'Kata Sandi',
-                              style: BussnTypography.body14Medium,
-                            ),
-                            const SizedBox(height: BussnSpacing.sm),
-                            TextFormField(
-                              controller: _passwordController,
-                              enabled: !isLocked,
-                              obscureText: _obscurePassword,
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _onSubmit(),
-                              style: BussnTypography.body14Medium,
-                              decoration: InputDecoration(
-                                hintText: 'Masukkan kata sandi',
-                                fillColor: isLocked
-                                    ? BussnColors.neutralDisabled
-                                    : BussnColors.surfaceInput,
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BussnRadius.inputAll,
-                                  borderSide: BorderSide(
-                                    color: hasAccentBorder
-                                        ? BussnColors.primaryPressed
-                                        : BussnColors.border,
-                                    width: hasAccentBorder ? 1.6 : 1.0,
-                                  ),
-                                ),
-                                suffixIcon: BussnPressable(
-                                  onTap: () => setState(
-                                    () => _obscurePassword = !_obscurePassword,
-                                  ),
-                                  semanticLabel: _obscurePassword
-                                      ? 'Lihat kata sandi'
-                                      : 'Sembunyikan kata sandi',
+                              Center(
+                                child: BussnPressable(
+                                  onTap: () => context.push('/daftar'),
+                                  semanticLabel: 'Belum punya akun? Daftar',
                                   child: ConstrainedBox(
                                     constraints: const BoxConstraints(
-                                      minWidth: BussnSpacing.touchMin,
                                       minHeight: BussnSpacing.touchMin,
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: BussnSpacing.md,
+                                        horizontal: BussnSpacing.sm,
                                       ),
-                                      child: Center(
-                                        widthFactor: 1.0,
-                                        child: Text(
-                                          _obscurePassword ? 'Lihat' : 'Tutup',
-                                          style: BussnTypography.caption12
-                                              .copyWith(
-                                                color: BussnColors.textPrimary,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                        ),
+                                      child: Wrap(
+                                        alignment: WrapAlignment.center,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: BussnSpacing.xs,
+                                        children: [
+                                          Text(
+                                            'Belum punya akun?',
+                                            style: BussnTypography.body14,
+                                          ),
+                                          Text(
+                                            'Daftar',
+                                            style: BussnTypography.body14Medium
+                                                .copyWith(
+                                              color: BussnColors.textAccentLink,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
 
-                            if (isError || isLocked) ...[
                               const SizedBox(height: BussnSpacing.md),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 2),
-                                    child: Icon(
-                                      Icons.error_outline_rounded,
-                                      size: 16,
-                                      color: BussnColors.scoreRedText,
-                                    ),
-                                  ),
-                                  const SizedBox(width: BussnSpacing.xs),
-                                  Expanded(
-                                    child: Text(
-                                      _errorDetail ??
-                                          'Email atau kata sandi tidak sesuai',
-                                      style: BussnTypography.body14Medium
-                                          .copyWith(
-                                            color: BussnColors.scoreRedText,
-                                          ),
-                                    ),
-                                  ),
-                                ],
+                              Container(height: 1, color: BussnColors.hairline),
+                              const SizedBox(height: BussnSpacing.md),
+
+                              Text(
+                                'Informasi keamanan',
+                                style: BussnTypography.caption12.copyWith(
+                                  color: BussnColors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: BussnSpacing.xs),
+                              Text(
+                                'Akun terkunci sementara setelah 5 kali percobaan login salah berturut-turut.',
+                                style: BussnTypography.caption12,
                               ),
                             ],
-
-                            const SizedBox(height: BussnSpacing.xl),
-
-                            // Tombol Masuk (Normal / Coba masuk lagi / Terkunci)
-                            BussnButton(
-                              label: isLocked
-                                  ? 'Coba lagi setelah 15 menit'
-                                  : isError
-                                      ? 'Coba masuk lagi'
-                                      : 'Masuk',
-                              isLoading: _submitting,
-                              onPressed:
-                                  (isLocked || _submitting) ? null : _onSubmit,
-                            ),
-
-                            const SizedBox(height: BussnSpacing.md),
-
-                            // Tautan Daftar
-                            Center(
-                              child: BussnPressable(
-                                onTap: () => context.push('/daftar'),
-                                semanticLabel: 'Belum punya akun? Daftar',
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minHeight: BussnSpacing.touchMin,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: BussnSpacing.sm,
-                                    ),
-                                    child: Wrap(
-                                      alignment: WrapAlignment.center,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      spacing: BussnSpacing.xs,
-                                      children: [
-                                        Text(
-                                          'Belum punya akun?',
-                                          style: BussnTypography.body14,
-                                        ),
-                                        Text(
-                                          'Daftar',
-                                          style: BussnTypography.body14Medium
-                                              .copyWith(
-                                                color:
-                                                    BussnColors.textAccentLink,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: BussnSpacing.md),
-                            const Divider(),
-                            const SizedBox(height: BussnSpacing.md),
-
-                            // Informasi keamanan (sesuai 195143.png)
-                            Text(
-                              'Informasi keamanan',
-                              style: BussnTypography.caption12.copyWith(
-                                color: BussnColors.textPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: BussnSpacing.xs),
-                            Text(
-                              'Akun terkunci sementara setelah 5 kali percobaan login salah berturut-turut.',
-                              style: BussnTypography.caption12,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
                       ),
                     ),
                   ],
@@ -375,8 +426,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// Header layar Masuk & Daftar dengan latar putih + kelopak emas kanan atas
-/// (mengacu langsung pada Screenshot 2026-12-23 195143.png).
+/// Header layar Masuk & Daftar dengan latar putih + gugus bunga 4 kelopak emas
+/// di kanan atas (mengacu langsung pada Screenshot 2026-12-23 195143.png).
 class AuthFloralHeader extends StatelessWidget {
   const AuthFloralHeader({
     super.key,
@@ -401,9 +452,11 @@ class AuthFloralHeader extends StatelessWidget {
             top: 0,
             right: 0,
             bottom: 0,
-            width: 140,
+            width: 156,
             child: IgnorePointer(
-              child: CustomPaint(painter: _AuthFloralPainter()),
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _AuthFloralPainter()),
+              ),
             ),
           ),
           Padding(
@@ -442,7 +495,7 @@ class AuthFloralHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: BussnSpacing.lg),
                 Padding(
-                  padding: const EdgeInsets.only(right: 68),
+                  padding: const EdgeInsets.only(right: 76),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -472,26 +525,38 @@ class _AuthFloralPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final goldMain = Paint()
-      ..color = BussnColors.primary.withValues(alpha: 0.52);
+      ..color = BussnColors.primary.withValues(alpha: 0.72);
     final goldSoft = Paint()
-      ..color = BussnColors.primarySoft.withValues(alpha: 0.72);
+      ..color = BussnColors.primarySoft.withValues(alpha: 0.90);
+    final goldMid = Paint()
+      ..color = BussnColors.primary.withValues(alpha: 0.45);
 
-    void drawFlower(Offset center, double petalLen, double petalWidth, Paint p) {
+    void drawFlower(
+      Offset center,
+      double petalLen,
+      double petalWidth,
+      double tilt,
+      Paint p,
+    ) {
       for (int i = 0; i < 4; i++) {
         canvas.save();
         canvas.translate(center.dx, center.dy);
-        canvas.rotate((i * math.pi / 2) + math.pi / 4);
+        canvas.rotate((i * math.pi / 2) + tilt);
         final path = Path()
           ..moveTo(0, 0)
-          ..quadraticBezierTo(
+          ..cubicTo(
+            petalWidth * 0.9,
+            -petalLen * 0.25,
             petalWidth,
-            -petalLen * 0.5,
+            -petalLen * 0.75,
             0,
             -petalLen,
           )
-          ..quadraticBezierTo(
+          ..cubicTo(
             -petalWidth,
-            -petalLen * 0.5,
+            -petalLen * 0.75,
+            -petalWidth * 0.9,
+            -petalLen * 0.25,
             0,
             0,
           )
@@ -501,9 +566,9 @@ class _AuthFloralPainter extends CustomPainter {
       }
     }
 
-    drawFlower(Offset(size.width * 0.62, size.height * 0.34), 30, 13, goldSoft);
-    drawFlower(Offset(size.width * 1.00, size.height * 0.56), 44, 19, goldMain);
-    drawFlower(Offset(size.width * 0.62, size.height * 0.78), 16, 7, goldMain);
+    drawFlower(Offset(size.width * 0.56, size.height * 0.34), 34, 13, 0.78, goldSoft);
+    drawFlower(Offset(size.width * 0.96, size.height * 0.56), 52, 20, 0.62, goldMain);
+    drawFlower(Offset(size.width * 0.58, size.height * 0.80), 18, 7.5, 0.78, goldMid);
   }
 
   @override

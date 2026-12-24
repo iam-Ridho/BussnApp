@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Token warna BussnApp berdasarkan analisis 8 gambar acuan di docs/reeferensi/
+/// Token warna BussnApp berdasarkan 8 gambar acuan di docs/reeferensi/
+/// (tetap setia 100% pada palet krem + emas + amber + tinta acuan)
 /// dan telah diverifikasi kontras teks minimal 4,5:1 (WCAG AA).
 abstract final class BussnColors {
   // Latar & Permukaan
@@ -16,14 +17,21 @@ abstract final class BussnColors {
   static const Color track = Color(0xFFE6DEC8);
   static const Color border = Color(0xFFE4D8BE);
   static const Color borderStrong = Color(0xFFCBBBA0);
+  static const Color hairline = Color(0xFFECE3CE);
+  static const Color glowWarm = Color(0xFFFFE9B0);
 
-  // Merek & Aksen Utama
+  // Merek & Aksen Utama (serta turunan keycap/sorotan dari keluarga warna yang sama)
   static const Color primary = Color(0xFFF5C242);
   static const Color primaryPressed = Color(0xFFF0B429);
+  static const Color primaryHighlight = Color(0xFFFAD565);
+  static const Color primaryLip = Color(0xFFD9A227);
   static const Color primarySoft = Color(0xFFFFE093);
+  static const Color pastelLip = Color(0xFFEFCB63);
+  static const Color creamLip = Color(0xFFE2D5B8);
   static const Color amberCard = Color(0xFFFFAF2A);
   static const Color amberCardAccent = Color(0xFFFFC256);
   static const Color amberCardLight = Color(0xFFFFCA73);
+  static const Color amberLip = Color(0xFFE3931C);
   static const Color brandLeafGreen = Color(0xFF5FC95D);
   static const Color darkAction = Color(0xFF1F2430);
 
@@ -57,6 +65,40 @@ abstract final class BussnColors {
   static const Color neutralDisabled = Color(0xFFE6E0D3);
   static const Color skeletonBase = Color(0xFFE3D8BF);
   static const Color skeletonHighlight = Color(0xFFF3ECDC);
+}
+
+/// Gradasi satu keluarga warna (krem, emas, amber) tanpa warna baru di luar acuan.
+abstract final class BussnGradients {
+  static const LinearGradient goldFace = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFF9CF5C), BussnColors.primary],
+  );
+
+  static const LinearGradient goldPressed = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [BussnColors.primary, BussnColors.primaryPressed],
+  );
+
+  static const LinearGradient pageWarm = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [BussnColors.bg, Color(0xFFF9F2E2)],
+  );
+
+  static const LinearGradient aiGlow = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [BussnColors.bg, Color(0xFFFDF3D8), Color(0xFFFFE7A6)],
+    stops: [0.0, 0.55, 1.0],
+  );
+
+  static const LinearGradient amberFace = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFB83D), BussnColors.amberCard],
+  );
 }
 
 /// Kategori visual skor (selalu disertai label teks & ikon, bukan warna saja).
@@ -146,8 +188,31 @@ abstract final class BussnRadius {
   static BorderRadius get pillAll => BorderRadius.circular(pill);
 }
 
-/// Bayangan halus dengan hierarki (kartu sekunder tetap datar agar tidak seragam).
+/// Bayangan halus berlapis dengan karakter keycap 3D & kartu melayang lembut.
 abstract final class BussnShadows {
+  /// Bayangan 2-lapis khas tombol/tile keycap acuan (tepi bawah solid + ambient lembut).
+  static List<BoxShadow> keycap(Color lip, {bool pressed = false}) => [
+        BoxShadow(
+          color: lip,
+          offset: Offset(0, pressed ? 1 : 4),
+          blurRadius: 0,
+        ),
+        BoxShadow(
+          color: const Color(0x1A1F2430),
+          blurRadius: 14,
+          offset: Offset(0, pressed ? 3 : 8),
+        ),
+      ];
+
+  /// Bayangan kartu utama lebar tanpa border kaku (201637.png & 201423.png).
+  static const List<BoxShadow> soft = [
+    BoxShadow(
+      color: Color(0x0F1F2430),
+      blurRadius: 24,
+      offset: Offset(0, 10),
+    ),
+  ];
+
   static const List<BoxShadow> card = [
     BoxShadow(
       color: Color(0x141F2430),
@@ -194,6 +259,7 @@ abstract final class BussnTypography {
     fontSize: 48,
     height: 1.12,
     fontWeight: FontWeight.w800,
+    letterSpacing: -1.0,
     color: BussnColors.textPrimary,
     fontFeatures: tabularFeatures,
   );
@@ -203,6 +269,7 @@ abstract final class BussnTypography {
     fontSize: 32,
     height: 1.18,
     fontWeight: FontWeight.w800,
+    letterSpacing: -1.0,
     color: BussnColors.textPrimary,
     fontFeatures: tabularFeatures,
   );
@@ -210,16 +277,18 @@ abstract final class BussnTypography {
   static const TextStyle h2_24 = TextStyle(
     fontFamily: fontFamily,
     fontSize: 24,
-    height: 1.25,
-    fontWeight: FontWeight.w700,
+    height: 1.24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
     color: BussnColors.textPrimary,
   );
 
   static const TextStyle h3_20 = TextStyle(
     fontFamily: fontFamily,
     fontSize: 20,
-    height: 1.30,
-    fontWeight: FontWeight.w700,
+    height: 1.28,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.3,
     color: BussnColors.textPrimary,
   );
 
