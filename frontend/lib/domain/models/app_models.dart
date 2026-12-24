@@ -708,27 +708,42 @@ class GrowthPlanData {
     required this.goalId,
     required this.capitalRange,
     required this.savedAtText,
+    this.minInvestRp = 10000000,
+    this.maxInvestRp = 20000000,
+    this.workingCapitalMonths = 1,
   });
 
   final String goalId;
   final String capitalRange;
   final String? savedAtText;
+  final int minInvestRp;
+  final int maxInvestRp;
+  final int workingCapitalMonths; // 1 atau 2 bulan pengeluaran (PRD 2.3)
 
   GrowthPlanData copyWith({
     String? goalId,
     String? capitalRange,
     String? savedAtText,
+    int? minInvestRp,
+    int? maxInvestRp,
+    int? workingCapitalMonths,
   }) =>
       GrowthPlanData(
         goalId: goalId ?? this.goalId,
         capitalRange: capitalRange ?? this.capitalRange,
         savedAtText: savedAtText ?? this.savedAtText,
+        minInvestRp: minInvestRp ?? this.minInvestRp,
+        maxInvestRp: maxInvestRp ?? this.maxInvestRp,
+        workingCapitalMonths: workingCapitalMonths ?? this.workingCapitalMonths,
       );
 
   Map<String, dynamic> toJson() => {
         'goalId': goalId,
         'capitalRange': capitalRange,
         'savedAtText': savedAtText,
+        'minInvestRp': minInvestRp,
+        'maxInvestRp': maxInvestRp,
+        'workingCapitalMonths': workingCapitalMonths,
       };
 
   factory GrowthPlanData.fromJson(Map<String, dynamic> json) => GrowthPlanData(
@@ -737,7 +752,34 @@ class GrowthPlanData {
         capitalRange: (json['capitalRange'] as String?) ??
             BussnDummyData4B.growthCapitalRanges[1],
         savedAtText: json['savedAtText'] as String?,
+        minInvestRp: (json['minInvestRp'] as int?) ?? 10000000,
+        maxInvestRp: (json['maxInvestRp'] as int?) ?? 20000000,
+        workingCapitalMonths: (json['workingCapitalMonths'] as int?) ?? 1,
       );
+}
+
+/// Hasil proyeksi modal berentang dari server / Rule Engine (PRD F-05).
+/// Layar HP tidak menghitung rumus sendiri — hanya menampilkan output ini.
+class CapitalProjectionResult {
+  const CapitalProjectionResult({
+    required this.minTotalRp,
+    required this.maxTotalRp,
+    required this.rangeText,
+    required this.workingCapitalText,
+    required this.reserveBufferText,
+    required this.paybackText,
+    required this.paybackWarning,
+    required this.disclaimerText,
+  });
+
+  final int minTotalRp;
+  final int maxTotalRp;
+  final String rangeText;
+  final String workingCapitalText;
+  final String reserveBufferText;
+  final String paybackText;
+  final String? paybackWarning;
+  final String disclaimerText;
 }
 
 class ChatMessageData {
