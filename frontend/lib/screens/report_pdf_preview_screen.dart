@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
+import '../core/pdf/bank_ready_pdf_builder.dart';
 import '../data/dummy.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -10,15 +13,24 @@ import '../widgets/bussn_button.dart';
 import '../widgets/bussn_illustration.dart';
 import '../widgets/disclaimer_banner.dart';
 
-/// Layar Pratinjau PDF Laporan Usaha: kertas putih berbayangan lembut,
-/// kop dokumen dengan garis emas + logo + art PDF, masuk dengan skala 0,96→1 + fade.
+typedef PdfShareCallback = Future<bool> Function(
+  Uint8List bytes,
+  String fileName,
+);
+
+/// Layar Pratinjau PDF Laporan Usaha (PRD D-05):
+/// kertas putih berbayangan lembut, kop dokumen garis emas + logo + art PDF,
+/// menampilkan asumsi HPP, tingkat keyakinan, label "Data belum cukup (n hari)"
+/// bila data < 30 hari, disclaimer wajib, serta ekspor & bagikan PDF asli.
 class ReportPdfPreviewScreen extends ConsumerStatefulWidget {
   const ReportPdfPreviewScreen({
     super.key,
     this.periodId = 'des2026',
+    this.onSharePdf,
   });
 
   final String periodId;
+  final PdfShareCallback? onSharePdf;
 
   @override
   ConsumerState<ReportPdfPreviewScreen> createState() =>
@@ -32,36 +44,84 @@ class _ReportPdfPreviewScreenState
   Future<void> _runExportPdf(String periodId) async {
     if (_exporting) return;
     setState(() => _exporting = true);
-    final outcome =
-        await ref.read(bussnAppProvider.notifier).exportPdf(periodId);
-    if (!mounted) return;
-    setState(() => _exporting = false);
+    try {
+      final outcome =
+          await ref.read(bussnAppProvider.notifier).exportPdf(periodId);
+      if (!mounted) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: BussnColors.darkAction,
-          shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
-          content: Text(
-            'PDF tiruan siap: ${outcome.fileName} (${outcome.periodLabel}).',
-            style: BussnTypography.body14.copyWith(
-              color: BussnColors.textOnDark,
+      bool sharedViaSheet = false;
+      try {
+        if (widget.onSharePdf != null) {
+          sharedViaSheet =
+              await widget.onSharePdf!(outcome.pdfBytes, outcome.fileName);
+        } else {
+          sharedViaSheet = await Printing.sharePdf(
+            bytes: outcome.pdfBytes,
+            filename: outcome.fileName,
+          );
+        }
+      } on MissingPluginException {
+        sharedViaSheet = false;
+      }
+
+      if (!mounted) return;
+      final sizeKb = (outcome.sizeBytes / 1024).toStringAsFixed(1);
+      final statusMsg = sharedViaSheet
+          ? 'PDF siap-bank dibagikan: ${outcome.fileName} ($sizeKb KB).'
+          : 'PDF siap-bank dibuat: ${outcome.fileName} ($sizeKb KB • ${outcome.periodLabel}).';
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
+            content: Text(
+              statusMsg,
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
             ),
+            duration: const Duration(seconds: 3),
           ),
-          duration: const Duration(seconds: 3),
-        ),
-      );
+        );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.scoreRedText,
+            shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
+            content: Text(
+              'Gagal menyiapkan PDF. Silakan coba lagi.',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _exporting = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = ref.watch(bussnAppProvider);
     final p = appState.reportFor(widget.periodId);
-    final score = appState.diagnosis.score;
+    final diag = appState.diagnosis;
+    final score = diag.score;
     final tier = ScoreTier.fromScore(score);
     final reduced = BussnMotion.isReduced(context);
+    final printedDate = BankReadyPdfBuilder.formatDateId(DateTime.now());
+    final isDataInsufficient = diag.dataDays < 30;
+    final insufficientLabel = 'Data belum cukup (${diag.dataDays} hari)';
 
     return Scaffold(
       appBar: AppBar(
@@ -165,7 +225,7 @@ class _ReportPdfPreviewScreenState
                                         ),
                                       ),
                                       Text(
-                                        'Rentang: ${p.dateRange} • ${BussnDummyData4A.pdfGeneratedDate}',
+                                        'Rentang: ${p.dateRange} • Dicetak $printedDate',
                                         style: BussnTypography.caption12,
                                       ),
                                     ],
@@ -180,6 +240,49 @@ class _ReportPdfPreviewScreenState
                             ),
                             const SizedBox(height: BussnSpacing.md),
                             Container(height: 1.5, color: BussnColors.primary),
+
+                            if (isDataInsufficient) ...[
+                              const SizedBox(height: BussnSpacing.md),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: BussnSpacing.md,
+                                  vertical: BussnSpacing.sm + 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: BussnColors.yellowFieldBg,
+                                  borderRadius: BussnRadius.inputAll,
+                                  border: Border.all(
+                                    color: BussnColors.yellowFieldBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 1),
+                                      child: Icon(
+                                        Icons.info_outline_rounded,
+                                        size: 16,
+                                        color: BussnColors.yellowFieldText,
+                                      ),
+                                    ),
+                                    const SizedBox(width: BussnSpacing.sm),
+                                    Expanded(
+                                      child: Text(
+                                        '$insufficientLabel — PDF tetap dapat dibuat sebagai gambaran awal.',
+                                        style:
+                                            BussnTypography.caption12.copyWith(
+                                          color: BussnColors.yellowFieldText,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+
                             const SizedBox(height: BussnSpacing.lg),
 
                             _PdfSectionBlock(
@@ -189,6 +292,7 @@ class _ReportPdfPreviewScreenState
                                 p.profitLossLines[1],
                                 p.profitLossLines.last,
                               ],
+                              footnote: 'Asumsi HPP: ${p.hppMethodLabel}',
                             ),
                             const SizedBox(height: BussnSpacing.md),
                             _PdfSectionBlock(
@@ -197,6 +301,7 @@ class _ReportPdfPreviewScreenState
                                 p.cashFlowLines.first,
                                 p.cashFlowLines.last,
                               ],
+                              footnote: p.netCashDelta,
                             ),
                             const SizedBox(height: BussnSpacing.md),
                             _PdfSectionBlock(
@@ -220,33 +325,51 @@ class _ReportPdfPreviewScreenState
                                 borderRadius: BussnRadius.inputAll,
                                 border: Border.all(color: BussnColors.hairline),
                               ),
-                              child: Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: BussnSpacing.sm,
-                                runSpacing: BussnSpacing.xs,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'Skor Kesiapan Usaha',
-                                    style: BussnTypography.body14Medium,
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: BussnSpacing.sm + 2,
-                                      vertical: BussnSpacing.xs,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: tier.softBg,
-                                      borderRadius: BussnRadius.pillAll,
-                                    ),
-                                    child: Text(
-                                      '$score/100 • ${tier.label}',
-                                      style: BussnTypography.tabular(
-                                        BussnTypography.caption12.copyWith(
-                                          color: tier.textColor,
-                                          fontWeight: FontWeight.w800,
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: BussnSpacing.sm,
+                                      runSpacing: BussnSpacing.xs,
+                                      children: [
+                                        Text(
+                                          'Skor Kesiapan Usaha',
+                                          style: BussnTypography.body14Medium,
                                         ),
-                                      ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: BussnSpacing.sm + 2,
+                                            vertical: BussnSpacing.xs,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: tier.softBg,
+                                            borderRadius: BussnRadius.pillAll,
+                                          ),
+                                          child: Text(
+                                            '$score/100 • ${tier.label}',
+                                            style: BussnTypography.tabular(
+                                              BussnTypography.caption12
+                                                  .copyWith(
+                                                color: tier.textColor,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: BussnSpacing.xs + 2),
+                                  Text(
+                                    'Keyakinan: ${diag.confidence.shortReason}',
+                                    style: BussnTypography.caption12.copyWith(
+                                      color: BussnColors.textMuted,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
@@ -265,10 +388,10 @@ class _ReportPdfPreviewScreenState
             const SizedBox(height: BussnSpacing.lg),
 
             BussnButton(
-              label: 'Unduh PDF (Contoh)',
+              label: 'Unduh & Bagikan PDF',
               loadingLabel: 'Menyiapkan dokumen PDF...',
               isLoading: _exporting,
-              leadingIcon: Icons.download_rounded,
+              leadingIcon: Icons.share_rounded,
               onPressed: _exporting ? null : () => _runExportPdf(p.id),
             ),
             const SizedBox(height: BussnSpacing.sm),
@@ -289,10 +412,12 @@ class _PdfSectionBlock extends StatelessWidget {
   const _PdfSectionBlock({
     required this.title,
     required this.rows,
+    this.footnote,
   });
 
   final String title;
   final List<ReportLineSample> rows;
+  final String? footnote;
 
   @override
   Widget build(BuildContext context) {
@@ -336,6 +461,16 @@ class _PdfSectionBlock extends StatelessWidget {
               ],
             ),
           ),
+        if (footnote != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            footnote!,
+            style: BussnTypography.caption12.copyWith(
+              color: BussnColors.textMuted,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
       ],
     );
   }

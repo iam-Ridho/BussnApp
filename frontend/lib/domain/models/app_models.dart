@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import '../../data/dummy.dart';
 
@@ -795,6 +796,7 @@ class DiagnosisScenarioSnapshot {
     required this.problems,
     required this.growthUnlocked,
     required this.growthUnlockReason,
+    this.dataDays = 28,
   });
 
   final DemoScenario scenario;
@@ -810,6 +812,7 @@ class DiagnosisScenarioSnapshot {
   final List<ProblemSample> problems;
   final bool growthUnlocked;
   final String growthUnlockReason;
+  final int dataDays;
 }
 
 class PdfExportOutcome {
@@ -817,9 +820,23 @@ class PdfExportOutcome {
     required this.fileName,
     required this.periodLabel,
     required this.generatedAtText,
+    required this.pdfBytes,
+    required this.sizeBytes,
+    required this.durationMs,
+    required this.hppMethodLabel,
+    required this.dataDays,
+    this.insufficientDataLabel,
   });
 
   final String fileName;
   final String periodLabel;
   final String generatedAtText;
+  final Uint8List pdfBytes;
+  final int sizeBytes;
+  final int durationMs;
+  final String hppMethodLabel;
+  final int dataDays;
+  final String? insufficientDataLabel;
+
+  bool get isDataInsufficient => dataDays < 30;
 }

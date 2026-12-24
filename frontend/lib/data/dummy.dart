@@ -1107,6 +1107,7 @@ class ReportPeriodSample {
     required this.profitLossLines,
     required this.cashFlowLines,
     required this.balanceSheetLines,
+    this.hppMethodLabel = 'dari katalog',
   });
 
   final String id;
@@ -1125,6 +1126,7 @@ class ReportPeriodSample {
   final List<ReportLineSample> profitLossLines;
   final List<ReportLineSample> cashFlowLines;
   final List<ReportLineSample> balanceSheetLines;
+  final String hppMethodLabel;
 }
 
 abstract final class BussnDummyData4A {
