@@ -781,6 +781,42 @@ class ChatMessageData {
       );
 }
 
+enum AnomalyFeedback { belumDitandai, wajar, salahCatat }
+
+/// Peringatan deteksi lonjakan biaya (A01) atau kenaikan harga bahan (A02) — PRD E3-02.
+class AnomalyAlertSample {
+  const AnomalyAlertSample({
+    required this.id,
+    required this.ruleId,
+    required this.title,
+    required this.oldValueText,
+    required this.newValueText,
+    required this.merchantOrCategory,
+    required this.severity,
+    required this.detectedDateText,
+  });
+
+  final String id;
+  final String ruleId; // 'A01' atau 'A02'
+  final String title;
+  final String oldValueText;
+  final String newValueText;
+  final String merchantOrCategory;
+  final ProblemSeverity severity;
+  final String detectedDateText;
+}
+
+/// Penjelasan naratif AI + template cadangan deterministik — PRD F-01 & G7.
+class NarrativeExplanationSample {
+  const NarrativeExplanationSample({
+    required this.aiText,
+    required this.fallbackText,
+  });
+
+  final String aiText;
+  final String fallbackText;
+}
+
 class DiagnosisScenarioSnapshot {
   const DiagnosisScenarioSnapshot({
     required this.scenario,
@@ -797,6 +833,19 @@ class DiagnosisScenarioSnapshot {
     required this.growthUnlocked,
     required this.growthUnlockReason,
     this.dataDays = 28,
+    this.isProvisional = false,
+    this.scoredIndicatorCount = 6,
+    this.monthlyScoreTrend = const [],
+    this.bepDailyAverageText = 'Rp683.000 / hari',
+    this.bepSafetyRatioText = '3,9x (Aman)',
+    this.bepBelowSafe = false,
+    this.anomalies = const [],
+    this.narrative = const NarrativeExplanationSample(
+      aiText:
+          'Skor kesiapan usahamu berada di 72/100 (Cukup Siap) dari 28 hari data. Arus kas sudah positif (+Rp3,95 jt), namun memisahkan transaksi pribadi dan mengecek kenaikan harga bahan akan mengangkat skormu lebih cepat.',
+      fallbackText:
+          'Skor kesiapan usaha saat ini 72/100 (Cukup Siap) dengan keyakinan Sedang dari 28 hari data. Fokus perbaikan utama: pisahkan transaksi pribadi dan pantau margin produk.',
+    ),
   });
 
   final DemoScenario scenario;
@@ -813,6 +862,14 @@ class DiagnosisScenarioSnapshot {
   final bool growthUnlocked;
   final String growthUnlockReason;
   final int dataDays;
+  final bool isProvisional;
+  final int scoredIndicatorCount;
+  final List<TrendBarSample> monthlyScoreTrend;
+  final String bepDailyAverageText;
+  final String bepSafetyRatioText;
+  final bool bepBelowSafe;
+  final List<AnomalyAlertSample> anomalies;
+  final NarrativeExplanationSample narrative;
 }
 
 class PdfExportOutcome {

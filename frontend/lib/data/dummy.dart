@@ -304,28 +304,40 @@ abstract final class BussnDummy {
     ],
   );
 
-  // 3 Masalah Teratas untuk Beranda (TASK_2.md langkah 4)
+  // 3 Masalah Teratas untuk Beranda (TASK_2.md langkah 4 & PRD E3-03 prioritas)
   static const List<ProblemSample> homeTopProblems = [
     ProblemSample(
+      ruleCode: 'R03',
       title: 'Uang pribadi dan usaha masih tercampur',
       triggerText: '42% transaksi belum dipisah',
       severity: ProblemSeverity.tinggi,
       description:
           'Rekening pribadi dan usaha masih dipakai bersama sehingga arus kas asli sulit kamu baca.',
+      impactScore: 5,
+      easeScore: 4,
+      priorityScore: 20,
     ),
     ProblemSample(
+      ruleCode: 'R11',
       title: 'Margin minuman andalan mulai menyempit',
       triggerText: 'Harga bahan naik 14% bulan ini',
       severity: ProblemSeverity.sedang,
       description:
           'Harga beli susu dan gula naik sementara harga jual menu utama belum disesuaikan.',
+      impactScore: 4,
+      easeScore: 4,
+      priorityScore: 16,
     ),
     ProblemSample(
+      ruleCode: 'R08',
       title: 'Struk belanja harian belum rutin difoto',
       triggerText: '5 hari terakhir baru rekap manual',
       severity: ProblemSeverity.rendah,
       description:
           'Foto struk belanja bahan membantu catatan pengeluaran dan stok tetap akurat.',
+      impactScore: 3,
+      easeScore: 5,
+      priorityScore: 15,
     ),
   ];
 
@@ -994,12 +1006,20 @@ class ProblemSample {
     required this.triggerText,
     required this.severity,
     required this.description,
+    this.ruleCode,
+    this.impactScore,
+    this.easeScore,
+    this.priorityScore,
   });
 
   final String title;
   final String triggerText;
   final ProblemSeverity severity;
   final String description;
+  final String? ruleCode;
+  final int? impactScore;
+  final int? easeScore;
+  final int? priorityScore;
 }
 
 class ActionSample {
@@ -1686,11 +1706,18 @@ class IndicatorDetailSample {
     required this.indicator,
     required this.summary,
     required this.tip,
+    this.formulaPlainText =
+        'Dihitung dari catatan transaksi bertag usaha pada periode evaluasi.',
+    this.inputValuesText = 'Menggunakan ringkasan catatan 30 hari terakhir.',
+    this.dataDateText = 'Data s.d. 24 Des 2026',
   });
 
   final IndicatorSample indicator;
   final String summary;
   final String tip;
+  final String formulaPlainText;
+  final String inputValuesText;
+  final String dataDateText;
 }
 
 class GrowthGoalSample {
@@ -1744,6 +1771,10 @@ abstract final class BussnDummyData4B {
       ),
       summary: 'Kamu mencatat transaksi hampir setiap hari selama 4 minggu terakhir.',
       tip: 'Pertahankan streak harian agar pola omzet mingguan makin jelas.',
+      formulaPlainText:
+          'Persentase hari yang dicatat dalam 30 hari terakhir, panjang streak, dan kelengkapan kategori serta tag.',
+      inputValuesText: '28 dari 30 hari aktif • streak 12 hari • 91% bertag',
+      dataDateText: 'Data s.d. 24 Des 2026',
     ),
     IndicatorDetailSample(
       indicator: IndicatorSample(
@@ -1753,6 +1784,10 @@ abstract final class BussnDummyData4B {
       ),
       summary: 'Masih ada 3 transaksi pribadi yang sempat masuk dari rekening usaha.',
       tip: 'Gunakan fitur Tag Massal setelah impor mutasi CSV setiap minggu.',
+      formulaPlainText:
+          'Menilai status NIB, pemisahan rekening usaha, kelengkapan setup awal, dan porsi uang pribadi yang tercampur.',
+      inputValuesText: 'NIB proses • 18% pengeluaran rekening usaha masih pribadi',
+      dataDateText: 'Data s.d. 24 Des 2026',
     ),
     IndicatorDetailSample(
       indicator: IndicatorSample(
@@ -1762,6 +1797,10 @@ abstract final class BussnDummyData4B {
       ),
       summary: 'Sebagian besar menu sehat, namun 2 menu berada di bawah margin 20%.',
       tip: 'Tinjau takaran resep Matcha Latte Creamy dan Roti Bakar Cokelat Keju.',
+      formulaPlainText:
+          'Perbandingan untung kotor dan untung bersih terhadap omzet 30 hari terakhir.',
+      inputValuesText: 'Omzet Rp16,4 jt • Margin kotor 52,1% • Margin bersih 29,4%',
+      dataDateText: 'Data s.d. 24 Des 2026',
     ),
     IndicatorDetailSample(
       indicator: IndicatorSample(
@@ -1771,6 +1810,10 @@ abstract final class BussnDummyData4B {
       ),
       summary: 'Arus kas bulan ini positif dan cukup menutup beban rutin bulanan.',
       tip: 'Sisihkan cadangan kas untuk belanja bahan baku 14 hari ke depan.',
+      formulaPlainText:
+          'Perbandingan kas masuk terhadap kas keluar dan berapa bulan saldo kas mampu bertahan (runway).',
+      inputValuesText: 'Arus bersih +Rp3,95 jt • Saldo kas Rp8,42 jt • Runway 2,2 bln',
+      dataDateText: 'Data s.d. 24 Des 2026',
     ),
     IndicatorDetailSample(
       indicator: IndicatorSample(
@@ -1780,6 +1823,10 @@ abstract final class BussnDummyData4B {
       ),
       summary: 'Ada 2 bahan berstatus stok tipis dan 1 bahan minus perlu dicek.',
       tip: 'Foto struk belanja bahan sesaat setelah pembelian agar stok selalu mutakhir.',
+      formulaPlainText:
+          'Porsi biaya bahan baku dan operasional terhadap omzet serta ada tidaknya lonjakan biaya berat.',
+      inputValuesText: 'Bahan baku 47,9% omzet • 1 lonjakan harga bahan terdeteksi',
+      dataDateText: 'Data s.d. 24 Des 2026',
     ),
     IndicatorDetailSample(
       indicator: IndicatorSample(
@@ -1789,6 +1836,10 @@ abstract final class BussnDummyData4B {
       ),
       summary: 'Penjualan akhir pekan naik stabil dibanding hari kerja.',
       tip: 'Coba paket promo ringan di Selasa–Rabu agar grafik lebih rata.',
+      formulaPlainText:
+          'Perbandingan kemampuan laba bulanan terhadap cicilan utang dan porsi utang dibanding aset.',
+      inputValuesText: 'Laba Rp4,82 jt • Cicilan Rp450 rb/bln • Rasio utang 6,2%',
+      dataDateText: 'Data s.d. 24 Des 2026',
     ),
     IndicatorDetailSample(
       indicator: IndicatorSample(
@@ -1799,6 +1850,10 @@ abstract final class BussnDummyData4B {
       ),
       summary: 'Baru terkumpul 8 hari arsip foto struk yang sudah dikonfirmasi.',
       tip: 'Foto 6 struk belanja bahan lagi untuk membuka penilaian indikator ini.',
+      formulaPlainText:
+          'Perbandingan omzet 30 hari terakhir terhadap 30 hari sebelumnya (butuh minimal 60 hari data & 14 hari bukti struk).',
+      inputValuesText: 'Baru 28 hari data • 8 hari arsip struk terverifikasi',
+      dataDateText: 'Data s.d. 24 Des 2026',
     ),
   ];
 
