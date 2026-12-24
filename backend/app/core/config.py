@@ -17,8 +17,14 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_access_ttl_minutes: int = 15
     jwt_refresh_ttl_days: int = 30
-    # Penyedia AI teks: 'mock' (dev/uji), 'openai', atau 'gemini' (adaptor belum dipasang)
+    # Penyedia AI teks & OCR: 'mock' (dev/uji), 'openai', atau 'gemini'
     ai_provider: str = "mock"
+    ocr_provider: str = "mock"
+    openai_api_key: str | None = None
+    openai_model: str = "gpt-4o-mini"
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.5-flash"
+    cors_allow_origins: str = ""
     app_env: str = "dev"
     sentry_dsn: str | None = None
     db_pool_size: int = 10

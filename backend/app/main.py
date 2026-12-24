@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
     action_plan,
@@ -19,12 +20,25 @@ from app.api import (
     sync,
     transactions,
 )
+from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.observability import init_sentry
 from app.core.security_headers import SecurityHeadersMiddleware
 
 init_sentry()
+_settings = get_settings()
+_extra_origins = [
+    o.strip() for o in _settings.cors_allow_origins.split(",") if o.strip()
+]
 app = FastAPI(title="BussnApp API", version="0.1.0", docs_url="/docs")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_extra_origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.add_middleware(SecurityHeadersMiddleware)
 register_exception_handlers(app)
 
