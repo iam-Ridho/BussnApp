@@ -389,6 +389,13 @@ class BussnAppController extends Notifier<BussnAppState> {
 
   // --- Laporan & PDF ---
 
+  Future<ReportPeriodSample> loadCustomRangeReport(
+    DateTime start,
+    DateTime end,
+  ) {
+    return ref.read(reportRepositoryProvider).getCustomRangeReport(start, end);
+  }
+
   Future<PdfExportOutcome> exportPdf(String periodId) {
     return ref.read(reportRepositoryProvider).exportPdf(periodId);
   }

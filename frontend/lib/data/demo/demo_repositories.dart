@@ -550,6 +550,59 @@ class DemoReportRepository implements ReportRepository {
     return _buildDynamicPeriod(base);
   }
 
+  @override
+  Future<ReportPeriodSample> getCustomRangeReport(
+    DateTime start,
+    DateTime end,
+  ) async {
+    await _store.hydrate();
+    final safeStart = start.isAfter(end) ? end : start;
+    final safeEnd = start.isAfter(end) ? start : end;
+    final days = safeEnd.difference(safeStart).inDays + 1;
+    final granularity = reportGranularityForDays(days);
+
+    // DEMO: diganti server — memilih basis terdekat & memberi label rentang bebas
+    final baseId = days <= 10
+        ? '7hari'
+        : days <= 45
+            ? '30hari'
+            : days <= 100
+                ? '3bulan'
+                : days <= 200
+                    ? '6bulan'
+                    : '1tahun';
+    final base = await getReport(baseId);
+    final rangeLabel =
+        '${BankReadyPdfBuilder.formatDateId(safeStart)} – ${BankReadyPdfBuilder.formatDateId(safeEnd)}';
+
+    return ReportPeriodSample(
+      id: 'custom',
+      label: 'Rentang bebas',
+      dateRange: '$rangeLabel ($days hari)',
+      netProfitText: base.netProfitText,
+      netProfitDelta: base.netProfitDelta,
+      netCashText: base.netCashText,
+      netCashDelta: base.netCashDelta,
+      totalAssetsText: base.totalAssetsText,
+      balanceCheckText: base.balanceCheckText,
+      chartTitle: 'Tren Rentang Bebas ($granularity)',
+      chartUnit: base.chartUnit,
+      chartMaxY: base.chartMaxY,
+      bars: base.bars,
+      profitLossLines: base.profitLossLines,
+      cashFlowLines: base.cashFlowLines,
+      balanceSheetLines: base.balanceSheetLines,
+      hppMethodLabel: base.hppMethodLabel,
+      grossMarginText: base.grossMarginText,
+      netMarginText: base.netMarginText,
+      runwayText: base.runwayText,
+      runwayNote: base.runwayNote,
+      granularityLabel: granularity,
+      expenseBars: base.expenseBars,
+      marginBars: base.marginBars,
+    );
+  }
+
   // DEMO: diganti server (menambahkan transaksi baru pada periode aktif Des 2026 & 3 Bulan)
   ReportPeriodSample _buildDynamicPeriod(ReportPeriodSample base) {
     if (base.id != 'des2026' && base.id != '3bulan') {
@@ -710,6 +763,13 @@ class DemoReportRepository implements ReportRepository {
       cashFlowLines: updatedCf,
       balanceSheetLines: updatedBs,
       hppMethodLabel: base.hppMethodLabel,
+      grossMarginText: base.grossMarginText,
+      netMarginText: base.netMarginText,
+      runwayText: base.runwayText,
+      runwayNote: base.runwayNote,
+      granularityLabel: base.granularityLabel,
+      expenseBars: base.expenseBars,
+      marginBars: base.marginBars,
     );
   }
 
