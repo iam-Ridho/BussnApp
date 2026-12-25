@@ -138,9 +138,10 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
             ],
           ),
           const SizedBox(height: BussnSpacing.lg),
-          SizedBox(
-            height: 158,
-            child: AnimatedBuilder(
+          RepaintBoundary(
+            child: SizedBox(
+              height: 158,
+              child: AnimatedBuilder(
               animation: _controller,
               builder: (context, _) {
                 final t = BussnMotion.isReduced(context)
@@ -300,6 +301,7 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                   ),
                 );
               },
+            ),
             ),
           ),
         ],

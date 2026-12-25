@@ -101,9 +101,9 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = ref.watch(bussnAppProvider);
-    final diag = appState.diagnosis;
-    final aiEnabled = appState.preferences.aiConsentEnabled;
+    final (diag, aiEnabled) = ref.watch(
+      bussnAppProvider.select((s) => (s.diagnosis, s.preferences.aiConsentEnabled)),
+    );
 
     // 4 ringkasan aspek bergaya 201423.png diambil dari indikator skenario aktif
     final ind = diag.indicators;

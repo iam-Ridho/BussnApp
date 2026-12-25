@@ -407,6 +407,14 @@ class BussnAppController extends Notifier<BussnAppState> {
     await refreshAll();
   }
 
+  Future<StockItemData> adjustStock(String itemId, double deltaQty) async {
+    final updated = await ref
+        .read(catalogStockRepositoryProvider)
+        .adjustStock(itemId, deltaQty);
+    await refreshAll();
+    return updated;
+  }
+
   // --- Laporan & PDF ---
 
   Future<ReportPeriodSample> loadCustomRangeReport(

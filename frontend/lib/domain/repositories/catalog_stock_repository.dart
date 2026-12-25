@@ -11,4 +11,10 @@ abstract interface class CatalogStockRepository {
   Future<void> deleteProduct(String id);
 
   Future<List<StockItemData>> getStockItems();
+
+  Future<StockItemData> adjustStock(
+    String itemId,
+    double deltaQty, {
+    String reason = 'adjust',
+  });
 }

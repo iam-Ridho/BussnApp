@@ -649,6 +649,38 @@ class RemoteCatalogStockRepository implements CatalogStockRepository {
       rethrow;
     }
   }
+
+  @override
+  Future<StockItemData> adjustStock(
+    String itemId,
+    double deltaQty, {
+    String reason = 'adjust',
+  }) async {
+    if (!await _api.hasToken()) {
+      return DemoCatalogStockRepository(_localStore).adjustStock(
+        itemId,
+        deltaQty,
+        reason: reason,
+      );
+    }
+    await _api.post(
+      '/stock/adjust',
+      body: {
+        'item_master_id': itemId,
+        'delta': deltaQty,
+        'reason': reason,
+      },
+    );
+    final items = await getStockItems();
+    for (final item in items) {
+      if (item.id == itemId) return item;
+    }
+    return DemoCatalogStockRepository(_localStore).adjustStock(
+      itemId,
+      deltaQty,
+      reason: reason,
+    );
+  }
 }
 
 String _isoDate(DateTime dt) {
