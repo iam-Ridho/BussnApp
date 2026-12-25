@@ -524,6 +524,25 @@ class DemoCatalogStockRepository implements CatalogStockRepository {
     await _store.hydrate();
     return List<StockItemData>.unmodifiable(_store.stockItems);
   }
+
+  @override
+  Future<StockItemData> adjustStock(
+    String itemId,
+    double deltaQty, {
+    String reason = 'adjust',
+  }) async {
+    await _store.hydrate();
+    StockItemData? updated;
+    _store.stockItems = _store.stockItems.map((item) {
+      if (item.id == itemId) {
+        updated = item.copyWith(quantity: item.quantity + deltaQty);
+        return updated!;
+      }
+      return item;
+    }).toList();
+    await _store.persist();
+    return updated ?? _store.stockItems.first;
+  }
 }
 
 /// Implementasi demo ReportRepository (Laba Rugi, Arus Kas, Neraca & PDF tiruan).

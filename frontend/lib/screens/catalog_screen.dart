@@ -129,6 +129,48 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   '${product.category} • Harga jual ${product.sellPriceText}',
                   style: BussnTypography.caption12.copyWith(fontSize: 13),
                 ),
+                const SizedBox(height: BussnSpacing.sm),
+                // Ringkasan HPP, kemasan, & margin sesuai PRD C-01
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(BussnSpacing.md),
+                  decoration: BoxDecoration(
+                    color: BussnColors.surface,
+                    borderRadius: BussnRadius.inputAll,
+                    border: Border.all(color: BussnColors.hairline),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'HPP: ${product.hppText} • Kemasan: ${formatRupiah(item.packagingCost)}',
+                        style: BussnTypography.tabular(
+                          BussnTypography.caption12.copyWith(
+                            color: BussnColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        product.hasRecipe
+                            ? 'Margin: ${product.marginRpText} (${product.marginPercentText})${product.isLowMargin ? " • Di bawah 20%" : ""}'
+                            : 'Margin belum tersedia sebelum resep bahan diisi.',
+                        style: BussnTypography.caption12.copyWith(
+                          color: product.isLowMargin
+                              ? BussnColors.scoreRedText
+                              : BussnColors.scoreGreenText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'HPP & margin otomatis diperbarui saat harga bahan berubah dari struk baru.',
+                        style: BussnTypography.caption12,
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: BussnSpacing.md),
                 if (product.ingredients.isEmpty)
                   Container(
@@ -220,6 +262,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   Widget build(BuildContext context) {
     final allProducts = ref.watch(bussnAppProvider.select((s) => s.products));
     final products = _filterProducts(allProducts);
+    final lowMarginCount = allProducts.where((p) => p.isLowMargin).length;
 
     return Scaffold(
       // Hapus tombol Stok ganda di AppBar (sisakan Cek Stok di bilah bawah)
@@ -285,11 +328,53 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         BussnSpacing.page,
                         BussnSpacing.xl,
                       ),
-                      itemCount: products.length,
+                      itemCount: products.length +
+                          (lowMarginCount > 0 && _filter == 'Semua' ? 1 : 0),
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: BussnSpacing.md),
                       itemBuilder: (context, index) {
-                        final p = products[index];
+                        final hasBanner =
+                            lowMarginCount > 0 && _filter == 'Semua';
+                        if (hasBanner && index == 0) {
+                          return BussnPressable(
+                            onTap: () => setState(() => _filter = 'Margin tipis'),
+                            semanticLabel: 'Lihat produk margin tipis di bawah 20 persen',
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: BussnSpacing.md,
+                                vertical: BussnSpacing.sm + 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: BussnColors.scoreRedBg,
+                                borderRadius: BussnRadius.inputAll,
+                                border: Border.all(
+                                  color: BussnColors.scoreRed.withValues(alpha: 0.6),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 18,
+                                    color: BussnColors.scoreRedText,
+                                  ),
+                                  const SizedBox(width: BussnSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      '$lowMarginCount produk bermargin < 20%. Ketuk untuk tinjau.',
+                                      style: BussnTypography.caption12.copyWith(
+                                        color: BussnColors.scoreRedText,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        final p = products[hasBanner ? index - 1 : index];
                         return BussnStaggeredEnter(
                           index: index,
                           child: _ProductCatalogCard(

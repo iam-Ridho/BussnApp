@@ -7,6 +7,7 @@ import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
+import '../widgets/bussn_button.dart';
 import '../widgets/bussn_chip.dart';
 import '../widgets/bussn_illustration.dart';
 import '../widgets/empty_state.dart';
@@ -41,6 +42,106 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           return true;
       }
     }).toList();
+  }
+
+  Future<void> _openAdjustSheet(StockItemData item) async {
+    final sample = item.toStockSample();
+    await showBussnSheet<void>(
+      context: context,
+      builder: (sheetCtx) {
+        return Container(
+          decoration: BoxDecoration(
+            color: BussnColors.bgWarm,
+            borderRadius: BussnRadius.sheetTop,
+          ),
+          padding: const EdgeInsets.fromLTRB(
+            BussnSpacing.page,
+            BussnSpacing.md,
+            BussnSpacing.page,
+            BussnSpacing.xl,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: BussnColors.borderStrong,
+                      borderRadius: BussnRadius.pillAll,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: BussnSpacing.lg),
+                Text('Sesuaikan Stok Bahan', style: BussnTypography.h3_20),
+                const SizedBox(height: 4),
+                Text(
+                  '${sample.name} • Saat ini ${sample.qtyText}',
+                  style: BussnTypography.body14.copyWith(
+                    color: BussnColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: BussnSpacing.sm),
+                Text(
+                  'Stok boleh minus tanpa memblokir penjualan. Pilih penyesuaian cepat atau foto struk belanja.',
+                  style: BussnTypography.caption12,
+                ),
+                const SizedBox(height: BussnSpacing.md),
+                Wrap(
+                  spacing: BussnSpacing.sm,
+                  runSpacing: BussnSpacing.xs,
+                  children: [
+                    for (final delta in const [1.0, 5.0, -1.0])
+                      BussnChip(
+                        label: delta > 0
+                            ? '+${delta.toInt()} ${item.unit}'
+                            : '${delta.toInt()} ${item.unit}',
+                        selected: false,
+                        onTap: () async {
+                          Navigator.of(sheetCtx).pop();
+                          await ref
+                              .read(bussnAppProvider.notifier)
+                              .adjustStock(item.id, delta);
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                backgroundColor: BussnColors.darkAction,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BussnRadius.inputAll,
+                                ),
+                                content: Text(
+                                  'Stok ${item.name} disesuaikan (${delta > 0 ? "+${delta.toInt()}" : "${delta.toInt()}"} ${item.unit}).',
+                                  style: BussnTypography.body14.copyWith(
+                                    color: BussnColors.textOnDark,
+                                  ),
+                                ),
+                              ),
+                            );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: BussnSpacing.lg),
+                BussnButton(
+                  label: 'Foto struk belanja bahan',
+                  leadingIcon: Icons.document_scanner_rounded,
+                  onPressed: () {
+                    Navigator.of(sheetCtx).pop();
+                    context.push('/catat/scan');
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -184,10 +285,14 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                             for (final item in items)
                               _StockLedgerRow(
                                 item: item,
-                                onRestockScan: () =>
-                                    context.push('/catat/scan'),
+                                onTapItem: () => _openAdjustSheet(item),
                               ),
                           ],
+                        ),
+                        const SizedBox(height: BussnSpacing.sm + 2),
+                        Text(
+                          'Stok minus tidak memblokir penjualan. Ketuk bahan untuk penyesuaian cepat.',
+                          style: BussnTypography.caption12,
                         ),
                       ],
                     ),
@@ -202,17 +307,15 @@ class _StockScreenState extends ConsumerState<StockScreen> {
 class _StockLedgerRow extends StatelessWidget {
   const _StockLedgerRow({
     required this.item,
-    required this.onRestockScan,
+    required this.onTapItem,
   });
 
   final StockItemData item;
-  final VoidCallback onRestockScan;
+  final VoidCallback onTapItem;
 
   @override
   Widget build(BuildContext context) {
     final sample = item.toStockSample();
-    final isWarning = item.status == StockLevelStatus.tipis ||
-        item.status == StockLevelStatus.minus;
 
     final (String badgeLabel, Color badgeBg, Color badgeFg, Color barColor) =
         switch (item.status) {
@@ -241,7 +344,7 @@ class _StockLedgerRow extends StatelessWidget {
         : (item.quantity / (item.minThreshold * 2.2)).clamp(0.06, 1.0);
 
     return BussnPressable(
-      onTap: isWarning ? onRestockScan : null,
+      onTap: onTapItem,
       pressDepth: 1.0,
       semanticLabel: '${sample.name}, ${sample.qtyText}, $badgeLabel',
       child: Padding(

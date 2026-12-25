@@ -113,9 +113,16 @@ class _ReportPdfPreviewScreenState
 
   @override
   Widget build(BuildContext context) {
-    final appState = ref.watch(bussnAppProvider);
-    final p = appState.reportFor(widget.periodId);
-    final diag = appState.diagnosis;
+    final (p, diag, ownerName, businessName) = ref.watch(
+      bussnAppProvider.select(
+        (s) => (
+          s.reportFor(widget.periodId),
+          s.diagnosis,
+          s.auth.name,
+          s.profile.businessName,
+        ),
+      ),
+    );
     final score = diag.score;
     final tier = ScoreTier.fromScore(score);
     final reduced = BussnMotion.isReduced(context);
@@ -219,7 +226,7 @@ class _ReportPdfPreviewScreenState
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Pemilik: ${appState.auth.name} • Usaha: ${appState.profile.businessName}',
+                                        'Pemilik: $ownerName • Usaha: $businessName',
                                         style: BussnTypography.body14.copyWith(
                                           color: BussnColors.textMuted,
                                         ),
