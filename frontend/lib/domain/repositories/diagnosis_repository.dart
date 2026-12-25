@@ -17,4 +17,12 @@ abstract interface class DiagnosisRepository {
   Future<GrowthPlanData> getGrowthPlan();
 
   Future<GrowthPlanData> saveGrowthPlan(GrowthPlanData plan);
+
+  Future<CapitalProjectionResult> previewCapitalProjection({
+    required String goalId,
+    required int minInvestRp,
+    required int maxInvestRp,
+    required int workingCapitalMonths,
+    bool isMarginThinOrDeclining = false,
+  });
 }

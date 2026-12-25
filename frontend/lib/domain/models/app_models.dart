@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import '../../data/dummy.dart';
 
@@ -707,27 +708,42 @@ class GrowthPlanData {
     required this.goalId,
     required this.capitalRange,
     required this.savedAtText,
+    this.minInvestRp = 10000000,
+    this.maxInvestRp = 20000000,
+    this.workingCapitalMonths = 1,
   });
 
   final String goalId;
   final String capitalRange;
   final String? savedAtText;
+  final int minInvestRp;
+  final int maxInvestRp;
+  final int workingCapitalMonths; // 1 atau 2 bulan pengeluaran (PRD 2.3)
 
   GrowthPlanData copyWith({
     String? goalId,
     String? capitalRange,
     String? savedAtText,
+    int? minInvestRp,
+    int? maxInvestRp,
+    int? workingCapitalMonths,
   }) =>
       GrowthPlanData(
         goalId: goalId ?? this.goalId,
         capitalRange: capitalRange ?? this.capitalRange,
         savedAtText: savedAtText ?? this.savedAtText,
+        minInvestRp: minInvestRp ?? this.minInvestRp,
+        maxInvestRp: maxInvestRp ?? this.maxInvestRp,
+        workingCapitalMonths: workingCapitalMonths ?? this.workingCapitalMonths,
       );
 
   Map<String, dynamic> toJson() => {
         'goalId': goalId,
         'capitalRange': capitalRange,
         'savedAtText': savedAtText,
+        'minInvestRp': minInvestRp,
+        'maxInvestRp': maxInvestRp,
+        'workingCapitalMonths': workingCapitalMonths,
       };
 
   factory GrowthPlanData.fromJson(Map<String, dynamic> json) => GrowthPlanData(
@@ -736,7 +752,34 @@ class GrowthPlanData {
         capitalRange: (json['capitalRange'] as String?) ??
             BussnDummyData4B.growthCapitalRanges[1],
         savedAtText: json['savedAtText'] as String?,
+        minInvestRp: (json['minInvestRp'] as int?) ?? 10000000,
+        maxInvestRp: (json['maxInvestRp'] as int?) ?? 20000000,
+        workingCapitalMonths: (json['workingCapitalMonths'] as int?) ?? 1,
       );
+}
+
+/// Hasil proyeksi modal berentang dari server / Rule Engine (PRD F-05).
+/// Layar HP tidak menghitung rumus sendiri — hanya menampilkan output ini.
+class CapitalProjectionResult {
+  const CapitalProjectionResult({
+    required this.minTotalRp,
+    required this.maxTotalRp,
+    required this.rangeText,
+    required this.workingCapitalText,
+    required this.reserveBufferText,
+    required this.paybackText,
+    required this.paybackWarning,
+    required this.disclaimerText,
+  });
+
+  final int minTotalRp;
+  final int maxTotalRp;
+  final String rangeText;
+  final String workingCapitalText;
+  final String reserveBufferText;
+  final String paybackText;
+  final String? paybackWarning;
+  final String disclaimerText;
 }
 
 class ChatMessageData {
@@ -780,6 +823,42 @@ class ChatMessageData {
       );
 }
 
+enum AnomalyFeedback { belumDitandai, wajar, salahCatat }
+
+/// Peringatan deteksi lonjakan biaya (A01) atau kenaikan harga bahan (A02) — PRD E3-02.
+class AnomalyAlertSample {
+  const AnomalyAlertSample({
+    required this.id,
+    required this.ruleId,
+    required this.title,
+    required this.oldValueText,
+    required this.newValueText,
+    required this.merchantOrCategory,
+    required this.severity,
+    required this.detectedDateText,
+  });
+
+  final String id;
+  final String ruleId; // 'A01' atau 'A02'
+  final String title;
+  final String oldValueText;
+  final String newValueText;
+  final String merchantOrCategory;
+  final ProblemSeverity severity;
+  final String detectedDateText;
+}
+
+/// Penjelasan naratif AI + template cadangan deterministik — PRD F-01 & G7.
+class NarrativeExplanationSample {
+  const NarrativeExplanationSample({
+    required this.aiText,
+    required this.fallbackText,
+  });
+
+  final String aiText;
+  final String fallbackText;
+}
+
 class DiagnosisScenarioSnapshot {
   const DiagnosisScenarioSnapshot({
     required this.scenario,
@@ -795,6 +874,20 @@ class DiagnosisScenarioSnapshot {
     required this.problems,
     required this.growthUnlocked,
     required this.growthUnlockReason,
+    this.dataDays = 28,
+    this.isProvisional = false,
+    this.scoredIndicatorCount = 6,
+    this.monthlyScoreTrend = const [],
+    this.bepDailyAverageText = 'Rp683.000 / hari',
+    this.bepSafetyRatioText = '3,9x (Aman)',
+    this.bepBelowSafe = false,
+    this.anomalies = const [],
+    this.narrative = const NarrativeExplanationSample(
+      aiText:
+          'Skor kesiapan usahamu berada di 72/100 (Cukup Siap) dari 28 hari data. Arus kas sudah positif (+Rp3,95 jt), namun memisahkan transaksi pribadi dan mengecek kenaikan harga bahan akan mengangkat skormu lebih cepat.',
+      fallbackText:
+          'Skor kesiapan usaha saat ini 72/100 (Cukup Siap) dengan keyakinan Sedang dari 28 hari data. Fokus perbaikan utama: pisahkan transaksi pribadi dan pantau margin produk.',
+    ),
   });
 
   final DemoScenario scenario;
@@ -810,6 +903,15 @@ class DiagnosisScenarioSnapshot {
   final List<ProblemSample> problems;
   final bool growthUnlocked;
   final String growthUnlockReason;
+  final int dataDays;
+  final bool isProvisional;
+  final int scoredIndicatorCount;
+  final List<TrendBarSample> monthlyScoreTrend;
+  final String bepDailyAverageText;
+  final String bepSafetyRatioText;
+  final bool bepBelowSafe;
+  final List<AnomalyAlertSample> anomalies;
+  final NarrativeExplanationSample narrative;
 }
 
 class PdfExportOutcome {
@@ -817,9 +919,23 @@ class PdfExportOutcome {
     required this.fileName,
     required this.periodLabel,
     required this.generatedAtText,
+    required this.pdfBytes,
+    required this.sizeBytes,
+    required this.durationMs,
+    required this.hppMethodLabel,
+    required this.dataDays,
+    this.insufficientDataLabel,
   });
 
   final String fileName;
   final String periodLabel;
   final String generatedAtText;
+  final Uint8List pdfBytes;
+  final int sizeBytes;
+  final int durationMs;
+  final String hppMethodLabel;
+  final int dataDays;
+  final String? insufficientDataLabel;
+
+  bool get isDataInsufficient => dataDays < 30;
 }

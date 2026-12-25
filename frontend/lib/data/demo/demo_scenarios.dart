@@ -126,7 +126,21 @@ abstract final class DemoScenarios {
     ],
     growthUnlocked: false,
     growthUnlockReason:
-        'Skenario Hari pertama: butuh minimal 30 hari catatan & skor 60 untuk membuka Growth Plan.',
+        'Skenario Hari pertama: butuh minimal 30 hari catatan & skor 75 (keyakinan Tinggi) untuk rekomendasi Growth Plan.',
+    dataDays: 1,
+    isProvisional: true,
+    scoredIndicatorCount: 3,
+    monthlyScoreTrend: [],
+    bepDailyAverageText: 'Rp125.000 / hari',
+    bepSafetyRatioText: '0,8x (Di bawah titik impas)',
+    bepBelowSafe: true,
+    anomalies: [],
+    narrative: NarrativeExplanationSample(
+      aiText:
+          'Ini adalah diagnosis awal dari profil usahamu (skor sementara 48/100 dari 3 indikator). Catat transaksi rutin dan foto struk belanja bahan agar 4 indikator lainnya terbuka dan gambarmu makin akurat.',
+      fallbackText:
+          'Skor sementara 48/100 (Perlu Perbaikan) dengan keyakinan Rendah dari 1 hari data (3 dari 7 indikator). Lengkapi catatan penjualan dan struk belanja terlebih dahulu.',
+    ),
   );
 
   static const DiagnosisScenarioSnapshot _minggu3 = DiagnosisScenarioSnapshot(
@@ -144,7 +158,44 @@ abstract final class DemoScenarios {
     problems: BussnDummy.homeTopProblems,
     growthUnlocked: false,
     growthUnlockReason:
-        'Skenario Minggu 3: skor sudah 72, tinggal 2 hari lagi menuju 30 hari catatan (28/30 hari).',
+        'Skenario Minggu 3: skor 72/100 dan baru 28/30 hari data. Selesaikan langkah perbaikan dulu sebelum masuk Growth Plan.',
+    dataDays: 28,
+    isProvisional: false,
+    scoredIndicatorCount: 6,
+    monthlyScoreTrend: [
+      TrendBarSample('Des', 72),
+    ],
+    bepDailyAverageText: 'Rp683.000 / hari',
+    bepSafetyRatioText: '3,9x (Aman)',
+    bepBelowSafe: false,
+    anomalies: [
+      AnomalyAlertSample(
+        id: 'anom_a02_susu',
+        ruleId: 'A02',
+        title: 'Harga Susu UHT Full Cream 1 L melonjak +18%',
+        oldValueText: 'Median lama: Rp15.250 / kotak',
+        newValueText: 'Struk baru: Rp18.000 / kotak',
+        merchantOrCategory: 'Toko Bahan Jaya Samarinda',
+        severity: ProblemSeverity.tinggi,
+        detectedDateText: '23 Des 2026',
+      ),
+      AnomalyAlertSample(
+        id: 'anom_a01_kemasan',
+        ruleId: 'A01',
+        title: 'Biaya Kemasan 7 hari terakhir naik 1,6x rata-rata',
+        oldValueText: 'Rata-rata 4 minggu: Rp210.000 / mgg',
+        newValueText: '7 hari terakhir: Rp340.000',
+        merchantOrCategory: 'Kategori Kemasan & Gas',
+        severity: ProblemSeverity.sedang,
+        detectedDateText: '24 Des 2026',
+      ),
+    ],
+    narrative: NarrativeExplanationSample(
+      aiText:
+          'Dalam 28 hari terakhir, skor kesiapan usahamu mencapai 72/100 (Cukup Siap) dengan laba bersih Rp4,82 juta. Fokus tercepat untuk naik di atas 75 adalah memisahkan 3 transaksi pribadi dan memeriksa kenaikan harga Susu UHT di Toko Bahan Jaya.',
+      fallbackText:
+          'Skor kesiapan usaha 72/100 (Cukup Siap) dengan keyakinan Sedang dari 28 hari data. Prioritas perbaikan: pisahkan transaksi pribadi (R03) dan cek margin produk (R11).',
+    ),
   );
 
   static const DiagnosisScenarioSnapshot _bulan3 = DiagnosisScenarioSnapshot(
@@ -247,5 +298,23 @@ abstract final class DemoScenarios {
     growthUnlocked: true,
     growthUnlockReason:
         'Skenario Bulan 3: 90 hari data & skor 84/100 — Growth Plan sudah terbuka penuh!',
+    dataDays: 90,
+    isProvisional: false,
+    scoredIndicatorCount: 7,
+    monthlyScoreTrend: [
+      TrendBarSample('Okt', 66),
+      TrendBarSample('Nov', 74),
+      TrendBarSample('Des', 84),
+    ],
+    bepDailyAverageText: 'Rp740.000 / hari',
+    bepSafetyRatioText: '4,1x (Aman)',
+    bepBelowSafe: false,
+    anomalies: [],
+    narrative: NarrativeExplanationSample(
+      aiText:
+          'Usahamu menunjukkan tren kuat: skor naik bertahap dari 66 (Okt) ke 74 (Nov) hingga 84/100 di Des dengan keyakinan Tinggi (90 hari data). Seluruh 7 indikator sudah aktif dan siap menyusun rencana pertumbuhan bertahap.',
+      fallbackText:
+          'Skor kesiapan usaha 84/100 (Siap Berkembang) dengan keyakinan Tinggi dari 90 hari data. Seluruh 7 indikator aktif dan tidak ada masalah prioritas Tinggi.',
+    ),
   );
 }

@@ -409,6 +409,13 @@ class BussnAppController extends Notifier<BussnAppState> {
 
   // --- Laporan & PDF ---
 
+  Future<ReportPeriodSample> loadCustomRangeReport(
+    DateTime start,
+    DateTime end,
+  ) {
+    return ref.read(reportRepositoryProvider).getCustomRangeReport(start, end);
+  }
+
   Future<PdfExportOutcome> exportPdf(String periodId) {
     return ref.read(reportRepositoryProvider).exportPdf(periodId);
   }
@@ -436,6 +443,22 @@ class BussnAppController extends Notifier<BussnAppState> {
   Future<void> saveGrowthPlan(GrowthPlanData plan) async {
     await ref.read(diagnosisRepositoryProvider).saveGrowthPlan(plan);
     await refreshAll();
+  }
+
+  Future<CapitalProjectionResult> previewCapitalProjection({
+    required String goalId,
+    required int minInvestRp,
+    required int maxInvestRp,
+    required int workingCapitalMonths,
+    bool isMarginThinOrDeclining = false,
+  }) {
+    return ref.read(diagnosisRepositoryProvider).previewCapitalProjection(
+          goalId: goalId,
+          minInvestRp: minInvestRp,
+          maxInvestRp: maxInvestRp,
+          workingCapitalMonths: workingCapitalMonths,
+          isMarginThinOrDeclining: isMarginThinOrDeclining,
+        );
   }
 
   // --- Chat AI ---

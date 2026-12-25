@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -15,6 +16,7 @@ import '../widgets/hairline_group.dart';
 import '../widgets/indicator_bar.dart';
 import '../widgets/problem_card.dart';
 import '../widgets/score_gauge.dart';
+import '../widgets/trend_chart_preview.dart';
 
 /// Layar Diagnosis Kesiapan Usaha mengacu pada Hasil Readiness Check (201423.png).
 /// Tetap memakai ListView (kompatibel test Task 5) dengan ScrollController untuk
@@ -30,7 +32,34 @@ class DiagnosisScreen extends ConsumerStatefulWidget {
 class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
   final ScrollController _scrollController = ScrollController();
   final Set<int> _expandedIndices = <int>{0};
+  final Map<String, AnomalyFeedback> _anomalyFeedback =
+      <String, AnomalyFeedback>{};
   int _replayKey = 0;
+
+  void _markAnomaly(AnomalyAlertSample anomaly, AnomalyFeedback feedback) {
+    BussnMotion.lightHaptic();
+    setState(() {
+      _anomalyFeedback[anomaly.id] = feedback;
+    });
+    final label =
+        feedback == AnomalyFeedback.wajar ? 'Wajar' : 'Salah catat';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: BussnColors.darkAction,
+          shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
+          content: Text(
+            'Peringatan ${anomaly.ruleId} ditandai "$label".',
+            style: BussnTypography.body14.copyWith(
+              color: BussnColors.textOnDark,
+            ),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
 
   @override
   void dispose() {
@@ -226,6 +255,29 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
                             ),
                             const SizedBox(height: BussnSpacing.sm),
                             ConfidenceBadge(sample: diag.confidence),
+                            if (diag.isProvisional) ...[
+                              const SizedBox(height: BussnSpacing.xs + 2),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: BussnSpacing.sm + 2,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: BussnColors.yellowFieldBg,
+                                  borderRadius: BussnRadius.pillAll,
+                                  border: Border.all(
+                                    color: BussnColors.yellowFieldBorder,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Skor sementara (${diag.scoredIndicatorCount} dari 7 indikator)',
+                                  style: BussnTypography.caption12.copyWith(
+                                    color: BussnColors.yellowFieldText,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         );
 
@@ -255,6 +307,13 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
             const SizedBox(height: BussnSpacing.md),
 
             const DisclaimerBanner(),
+            const SizedBox(height: BussnSpacing.md),
+
+            // Penjelasan Naratif AI (PRD F-01) dengan fallback "Penjelasan otomatis sederhana"
+            _NarrativeExplanationCard(
+              narrative: diag.narrative,
+              aiEnabled: aiEnabled,
+            ),
             const SizedBox(height: BussnSpacing.xl),
 
             // Ringkasan 4 Aspek 2×2 bergaya persis 201423.png
@@ -386,7 +445,42 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
             ),
             const SizedBox(height: BussnSpacing.xl),
 
-            // Titik Impas sebagai strip editorial krem-putih (menyisakan amber untuk Masalah #1)
+            // Grafik Skor Tren Bulanan (PRD E1-04)
+            Text('Skor Tren Bulanan', style: BussnTypography.title16),
+            const SizedBox(height: 2),
+            Text(
+              'Skor non-sementara disimpan otomatis tiap akhir bulan.',
+              style: BussnTypography.caption12,
+            ),
+            const SizedBox(height: BussnSpacing.md),
+            if (!diag.isProvisional && diag.monthlyScoreTrend.length >= 2)
+              TrendChartPreview(
+                bars: diag.monthlyScoreTrend,
+                replayKey: _replayKey,
+                title: 'Tren Skor Bulanan',
+                unitLabel: 'Skor 0–100',
+                granularityLabel: 'Bulanan',
+                maxY: 100,
+              )
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(BussnSpacing.lg),
+                decoration: BoxDecoration(
+                  color: BussnColors.surface,
+                  borderRadius: BussnRadius.cardAll,
+                  border: Border.all(color: BussnColors.hairline),
+                ),
+                child: Text(
+                  'Butuh minimal 2 bulan data skor non-sementara untuk menampilkan grafik tren bulanan.',
+                  style: BussnTypography.body14.copyWith(
+                    color: BussnColors.textMuted,
+                  ),
+                ),
+              ),
+            const SizedBox(height: BussnSpacing.xl),
+
+            // Titik Impas sebagai strip editorial krem-putih (PRD E2-02)
             Text('Titik Impas Usaha (Contoh)', style: BussnTypography.title16),
             const SizedBox(height: 2),
             Text(
@@ -443,7 +537,22 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: BussnSpacing.xs + 2),
+                  Wrap(
+                    spacing: BussnSpacing.sm,
+                    runSpacing: BussnSpacing.xs,
+                    children: [
+                      _BepMetricPill(
+                        label: 'Rata-rata: ${diag.bepDailyAverageText}',
+                        warning: false,
+                      ),
+                      _BepMetricPill(
+                        label: 'Rasio aman: ${diag.bepSafetyRatioText}',
+                        warning: diag.bepBelowSafe,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: BussnSpacing.xs + 2),
                   Text(
                     diag.bepNote,
                     style: BussnTypography.caption12,
@@ -453,15 +562,52 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
             ),
             const SizedBox(height: BussnSpacing.xl),
 
+            // Deteksi Lonjakan Biaya (A01) & Harga Bahan (A02) — PRD E3-02
+            if (diag.anomalies.isNotEmpty) ...[
+              Text('Deteksi Lonjakan Biaya & Harga', style: BussnTypography.title16),
+              const SizedBox(height: 2),
+              Text(
+                'Tandai apakah kenaikan harga bahan atau biaya ini wajar atau salah catat.',
+                style: BussnTypography.caption12,
+              ),
+              const SizedBox(height: BussnSpacing.md),
+              for (int i = 0; i < diag.anomalies.length; i++) ...[
+                _AnomalyAlertCard(
+                  anomaly: diag.anomalies[i],
+                  feedback: _anomalyFeedback[diag.anomalies[i].id] ??
+                      AnomalyFeedback.belumDitandai,
+                  onMark: (fb) => _markAnomaly(diag.anomalies[i], fb),
+                ),
+                if (i < diag.anomalies.length - 1)
+                  const SizedBox(height: BussnSpacing.md),
+              ],
+              const SizedBox(height: BussnSpacing.xl),
+            ],
+
             // Kartu Masalah: hanya #1 pakai OrganicAmberCard, sisanya krem keycap
             Text('Masalah Terdeteksi', style: BussnTypography.title16),
             const SizedBox(height: 2),
             Text(
-              'Ubah masalah paling penting menjadi langkah di Action Plan.',
+              'Diurutkan berdasarkan Dampak × Kemudahan (PRD E3-03).',
               style: BussnTypography.caption12,
             ),
             const SizedBox(height: BussnSpacing.md),
-            for (int i = 0; i < diag.problems.length; i++) ...[
+            if (diag.problems.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(BussnSpacing.lg),
+                decoration: BoxDecoration(
+                  color: BussnColors.surface,
+                  borderRadius: BussnRadius.cardAll,
+                  border: Border.all(color: BussnColors.hairline),
+                ),
+                child: Text(
+                  'Belum ada masalah terdeteksi',
+                  style: BussnTypography.body14Medium,
+                ),
+              )
+            else
+              for (int i = 0; i < diag.problems.length; i++) ...[
               ProblemCard(
                 problem: diag.problems[i],
                 emphasis: i == 0,
@@ -758,6 +904,43 @@ class _ExpandableIndicatorRow extends StatelessWidget {
                       children: [
                         Text(detail.summary, style: BussnTypography.body14),
                         const SizedBox(height: BussnSpacing.sm),
+                        // Transparansi rumus bahasa biasa, nilai masukan, & tanggal data (PRD E1-02)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(BussnSpacing.sm + 2),
+                          decoration: BoxDecoration(
+                            color: BussnColors.surface,
+                            borderRadius: BussnRadius.chipAll,
+                            border: Border.all(color: BussnColors.hairline),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Cara hitung: ${detail.formulaPlainText}',
+                                style: BussnTypography.caption12.copyWith(
+                                  color: BussnColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Nilai masukan: ${detail.inputValuesText}',
+                                style: BussnTypography.caption12.copyWith(
+                                  color: BussnColors.textMuted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                detail.dataDateText,
+                                style: BussnTypography.caption12.copyWith(
+                                  color: BussnColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: BussnSpacing.sm),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(BussnSpacing.sm + 2),
@@ -794,6 +977,319 @@ class _ExpandableIndicatorRow extends StatelessWidget {
                 : const SizedBox.shrink(),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Kartu Penjelasan Naratif AI (PRD F-01):
+/// menampilkan label "Dijelaskan oleh AI" saat izin AI aktif,
+/// atau otomatis beralih ke "Penjelasan otomatis sederhana" saat izin AI dicabut/gagal.
+class _NarrativeExplanationCard extends StatelessWidget {
+  const _NarrativeExplanationCard({
+    required this.narrative,
+    required this.aiEnabled,
+  });
+
+  final NarrativeExplanationSample narrative;
+  final bool aiEnabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeText =
+        aiEnabled ? 'Dijelaskan oleh AI' : 'Penjelasan otomatis sederhana';
+    final bodyText = aiEnabled ? narrative.aiText : narrative.fallbackText;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(BussnSpacing.lg),
+      decoration: BoxDecoration(
+        color: BussnColors.surface,
+        borderRadius: BussnRadius.cardAll,
+        border: Border.all(
+          color: aiEnabled ? BussnColors.primary : BussnColors.hairline,
+        ),
+        boxShadow: BussnShadows.soft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: BussnSpacing.sm + 2,
+              vertical: 4,
+            ),
+            decoration: BoxDecoration(
+              color: aiEnabled ? BussnColors.primarySoft : BussnColors.bgWarm,
+              borderRadius: BussnRadius.pillAll,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  aiEnabled
+                      ? Icons.auto_awesome_rounded
+                      : Icons.description_outlined,
+                  size: 14,
+                  color: BussnColors.textPrimary,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    badgeText,
+                    style: BussnTypography.caption12.copyWith(
+                      color: BussnColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: BussnSpacing.sm + 2),
+          Text(
+            bodyText,
+            style: BussnTypography.body14.copyWith(
+              color: BussnColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BepMetricPill extends StatelessWidget {
+  const _BepMetricPill({
+    required this.label,
+    required this.warning,
+  });
+
+  final String label;
+  final bool warning;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: BussnSpacing.sm + 2,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: warning ? BussnColors.scoreRedBg : BussnColors.bgWarm,
+        borderRadius: BussnRadius.pillAll,
+        border: Border.all(
+          color: warning ? BussnColors.scoreRed : BussnColors.hairline,
+        ),
+      ),
+      child: Text(
+        label,
+        style: BussnTypography.tabular(
+          BussnTypography.caption12.copyWith(
+            color: warning ? BussnColors.scoreRedText : BussnColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kartu Deteksi Lonjakan Biaya (A01) & Kenaikan Harga Bahan (A02) — PRD E3-02.
+class _AnomalyAlertCard extends StatelessWidget {
+  const _AnomalyAlertCard({
+    required this.anomaly,
+    required this.feedback,
+    required this.onMark,
+  });
+
+  final AnomalyAlertSample anomaly;
+  final AnomalyFeedback feedback;
+  final ValueChanged<AnomalyFeedback> onMark;
+
+  @override
+  Widget build(BuildContext context) {
+    final isHigh = anomaly.severity == ProblemSeverity.tinggi;
+    final statusBadge = switch (feedback) {
+      AnomalyFeedback.belumDitandai => null,
+      AnomalyFeedback.wajar => 'Ditandai: Wajar',
+      AnomalyFeedback.salahCatat => 'Ditandai: Salah catat',
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(BussnSpacing.lg),
+      decoration: BoxDecoration(
+        color: BussnColors.surface,
+        borderRadius: BussnRadius.cardAll,
+        border: Border.all(
+          color: isHigh ? BussnColors.scoreRed : BussnColors.yellowFieldBorder,
+        ),
+        boxShadow: BussnShadows.soft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BussnSpacing.sm + 2,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: isHigh
+                      ? BussnColors.scoreRedBg
+                      : BussnColors.yellowFieldBg,
+                  borderRadius: BussnRadius.pillAll,
+                ),
+                child: Text(
+                  '${anomaly.ruleId} • ${isHigh ? "Tinggi" : "Sedang"}',
+                  style: BussnTypography.caption12.copyWith(
+                    color: isHigh
+                        ? BussnColors.scoreRedText
+                        : BussnColors.yellowFieldText,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BussnSpacing.sm,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: BussnColors.bgWarm,
+                  borderRadius: BussnRadius.pillAll,
+                ),
+                child: Text(
+                  anomaly.detectedDateText,
+                  style: BussnTypography.caption12,
+                ),
+              ),
+              if (statusBadge != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BussnSpacing.sm,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: BussnColors.primarySoft,
+                    borderRadius: BussnRadius.pillAll,
+                  ),
+                  child: Text(
+                    statusBadge,
+                    style: BussnTypography.caption12.copyWith(
+                      color: BussnColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: BussnSpacing.sm),
+          Text(anomaly.title, style: BussnTypography.title16),
+          const SizedBox(height: 4),
+          Text(
+            'Sumber: ${anomaly.merchantOrCategory}',
+            style: BussnTypography.caption12.copyWith(
+              color: BussnColors.textMuted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: BussnSpacing.sm),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(BussnSpacing.sm + 2),
+            decoration: BoxDecoration(
+              color: BussnColors.bgWarm,
+              borderRadius: BussnRadius.inputAll,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  anomaly.oldValueText,
+                  style: BussnTypography.tabular(BussnTypography.caption12),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  anomaly.newValueText,
+                  style: BussnTypography.tabular(
+                    BussnTypography.body14Medium.copyWith(
+                      color: BussnColors.scoreRedText,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: BussnSpacing.md),
+          Wrap(
+            spacing: BussnSpacing.sm,
+            runSpacing: BussnSpacing.xs,
+            children: [
+              _AnomalyActionPill(
+                label: 'Wajar',
+                selected: feedback == AnomalyFeedback.wajar,
+                onTap: () => onMark(AnomalyFeedback.wajar),
+              ),
+              _AnomalyActionPill(
+                label: 'Salah catat',
+                selected: feedback == AnomalyFeedback.salahCatat,
+                onTap: () => onMark(AnomalyFeedback.salahCatat),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnomalyActionPill extends StatelessWidget {
+  const _AnomalyActionPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.md,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? BussnColors.darkAction : BussnColors.surface,
+            borderRadius: BussnRadius.pillAll,
+            border: Border.all(
+              color: selected ? BussnColors.darkAction : BussnColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: BussnTypography.caption12.copyWith(
+              color: selected
+                  ? BussnColors.textOnDark
+                  : BussnColors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ),
     );
   }
