@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:material_ui/material_ui.dart';
+import '../../core/pdf/bank_ready_pdf_builder.dart';
 import '../../domain/models/app_models.dart';
 import '../../domain/repositories/ai_chat_repository.dart';
 import '../../domain/repositories/auth_profile_repository.dart';
@@ -649,112 +651,361 @@ class RemoteCatalogStockRepository implements CatalogStockRepository {
   }
 }
 
+String _isoDate(DateTime dt) {
+  final m = dt.month.toString().padLeft(2, '0');
+  final d = dt.day.toString().padLeft(2, '0');
+  return '${dt.year}-$m-$d';
+}
+
+double? _toDouble(dynamic raw) {
+  if (raw == null) return null;
+  if (raw is num) return raw.toDouble();
+  return double.tryParse(raw.toString());
+}
+
+String _formatPercentFromRatio(dynamic raw) {
+  final v = _toDouble(raw);
+  if (v == null || !v.isFinite) return '-';
+  final pct = v.abs() <= 1.0 ? v * 100.0 : v;
+  return '${pct.toStringAsFixed(1).replaceAll('.', ',')}%';
+}
+
+String _mapGoalToApi(String goalId) {
+  switch (goalId) {
+    case 'alat':
+    case 'tambah_alat':
+      return 'tambah_alat';
+    case 'cabang':
+    case 'buka_cabang':
+      return 'buka_cabang';
+    case 'stok':
+    case 'tambah_stok':
+      return 'tambah_stok';
+    default:
+      return 'tambah_alat';
+  }
+}
+
+IconData _indicatorIconForCode(String code) {
+  switch (code.toUpperCase()) {
+    case 'P':
+      return Icons.percent_rounded;
+    case 'C':
+      return Icons.payments_outlined;
+    case 'G':
+      return Icons.show_chart_rounded;
+    case 'E':
+      return Icons.inventory_2_outlined;
+    case 'D':
+      return Icons.edit_calendar_rounded;
+    case 'B':
+      return Icons.account_balance_outlined;
+    case 'A':
+      return Icons.account_balance_wallet_outlined;
+    default:
+      return Icons.insights_rounded;
+  }
+}
+
+String _shortMonthLabel(String isoDate) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final parsed = DateTime.tryParse(isoDate);
+  if (parsed == null) return isoDate;
+  return months[(parsed.month - 1).clamp(0, 11)];
+}
+
+String _mapGranularityLabel(String raw, int fallbackDays) {
+  switch (raw.toLowerCase()) {
+    case 'harian':
+    case 'daily':
+      return 'Harian';
+    case 'mingguan':
+    case 'weekly':
+      return 'Mingguan';
+    case 'bulanan':
+    case 'monthly':
+      return 'Bulanan';
+    default:
+      return reportGranularityForDays(fallbackDays);
+  }
+}
+
 class RemoteReportRepository implements ReportRepository {
   RemoteReportRepository(this._api, this._localStore);
 
   final BussnApiClient _api;
   final DemoLocalStore _localStore;
 
+  ReportPeriodSample _mapReportPeriod({
+    required String id,
+    required String label,
+    required String dateRange,
+    required Map<String, dynamic> pl,
+    required Map<String, dynamic> cf,
+    required Map<String, dynamic> bs,
+    required Map<String, dynamic>? trends,
+    required int rangeDays,
+    required ReportPeriodSample fallback,
+  }) {
+    final omzet = (pl['omzet'] as num?)?.toInt() ?? 0;
+    final hpp = (pl['hpp'] as num?)?.toInt() ?? 0;
+    final labaKotor = (pl['laba_kotor'] as num?)?.toInt() ?? (omzet - hpp);
+    final opexTotal = (pl['opex_total'] as num?)?.toInt() ?? 0;
+    final opexByCat =
+        (pl['opex_by_category'] as Map<String, dynamic>? ?? const {});
+    final labaOp = (pl['laba_operasional'] as num?)?.toInt() ?? 0;
+    final hppLabel = (pl['hpp_label'] as String?) ??
+        (pl['hpp_method'] as String?) ??
+        'estimasi dari pembelian bahan';
+    final grossMarginText = _formatPercentFromRatio(pl['gm']);
+    final netMarginText = _formatPercentFromRatio(pl['nm']);
+
+    final kasMasuk = (cf['kas_masuk'] as num?)?.toInt() ?? 0;
+    final kasKeluar = (cf['kas_keluar'] as num?)?.toInt() ?? 0;
+    final arusBersih = (cf['arus_bersih'] as num?)?.toInt() ?? 0;
+    final saldoAkhir = (cf['saldo_akhir'] as num?)?.toInt() ?? 0;
+    final runwayBulan = _toDouble(cf['runway_bulan']);
+    final runwayText = formatRunwayLabel(
+      runwayBulan,
+      hasExpense: kasKeluar > 0,
+    );
+
+    final aset = bs['aset'] as Map<String, dynamic>? ?? const {};
+    final kasAset = (aset['kas'] as num?)?.toInt() ?? 0;
+    final stokAset = (aset['stok'] as num?)?.toInt() ?? 0;
+    final tetapAset = (aset['tetap'] as num?)?.toInt() ?? 0;
+    final totalAset =
+        (aset['total'] as num?)?.toInt() ?? (kasAset + stokAset + tetapAset);
+    final utang = (bs['utang'] as num?)?.toInt() ?? 0;
+    final modal = (bs['modal'] as num?)?.toInt() ?? 0;
+
+    final series = (trends?['series'] as List<dynamic>? ?? const []);
+    final granularity = _mapGranularityLabel(
+      (trends?['granularity'] as String?) ?? '',
+      rangeDays,
+    );
+
+    final liveBars = series.isNotEmpty
+        ? series.asMap().entries.map((entry) {
+            final m = entry.value as Map<String, dynamic>;
+            final dateStr = (m['date'] as String?) ?? '';
+            final labelPt = dateStr.length >= 10
+                ? dateStr.substring(8, 10)
+                : 'T${entry.key + 1}';
+            final omzetVal = ((m['omzet'] as num?)?.toDouble() ?? 0) / 500000.0;
+            return TrendBarSample(labelPt, omzetVal);
+          }).toList()
+        : fallback.bars;
+
+    final expenseBars = series.isNotEmpty
+        ? series.asMap().entries.map((entry) {
+            final m = entry.value as Map<String, dynamic>;
+            final dateStr = (m['date'] as String?) ?? '';
+            final labelPt = dateStr.length >= 10
+                ? dateStr.substring(8, 10)
+                : 'T${entry.key + 1}';
+            final expVal =
+                ((m['pengeluaran'] as num?)?.toDouble() ?? 0) / 500000.0;
+            return TrendBarSample(labelPt, expVal);
+          }).toList()
+        : fallback.expenseBars;
+
+    final marginBars = series.isNotEmpty
+        ? series.asMap().entries.map((entry) {
+            final m = entry.value as Map<String, dynamic>;
+            final dateStr = (m['date'] as String?) ?? '';
+            final labelPt = dateStr.length >= 10
+                ? dateStr.substring(8, 10)
+                : 'T${entry.key + 1}';
+            final rawMargin = _toDouble(m['margin']) ?? 0.0;
+            final pct = rawMargin.abs() <= 1.0 ? rawMargin * 100.0 : rawMargin;
+            return TrendBarSample(labelPt, pct.clamp(0.0, 100.0));
+          }).toList()
+        : fallback.marginBars;
+
+    final maxY = liveBars.fold<double>(
+      8,
+      (mx, b) => b.value + 1 > mx ? b.value + 1 : mx,
+    );
+
+    final plLines = <ReportLineSample>[
+      ReportLineSample(
+        label: 'Pendapatan Penjualan',
+        amountText: formatRupiah(omzet),
+        isPositive: true,
+      ),
+      ReportLineSample(
+        label: 'Harga Pokok Penjualan (HPP)',
+        amountText: '-${formatRupiah(hpp)}',
+        isNegative: true,
+      ),
+      ReportLineSample(
+        label: 'Laba Kotor',
+        amountText: formatRupiah(labaKotor),
+        isTotal: true,
+      ),
+      if (opexByCat.isNotEmpty)
+        for (final entry in opexByCat.entries)
+          ReportLineSample(
+            label: 'Beban: ${entry.key}',
+            amountText: '-${formatRupiah((entry.value as num?)?.toInt() ?? 0)}',
+          )
+      else
+        ReportLineSample(
+          label: 'Total Beban Operasional',
+          amountText: '-${formatRupiah(opexTotal)}',
+        ),
+      ReportLineSample(
+        label: 'Laba Operasional',
+        amountText: formatRupiah(labaOp),
+        isTotal: true,
+        isPositive: labaOp >= 0,
+        isNegative: labaOp < 0,
+      ),
+    ];
+
+    return ReportPeriodSample(
+      id: id,
+      label: label,
+      dateRange: dateRange,
+      netProfitText: formatRupiah(labaOp),
+      netProfitDelta: 'Omzet ${formatRupiah(omzet)} • Margin bersih $netMarginText',
+      netCashText: formatRupiah(arusBersih),
+      netCashDelta: 'Saldo akhir kas ${formatRupiah(saldoAkhir)}',
+      totalAssetsText: formatRupiah(totalAset),
+      balanceCheckText: 'Modal ${formatRupiah(modal)} • Utang ${formatRupiah(utang)}',
+      chartTitle: 'Tren Omzet ($label)',
+      chartUnit: 'x Rp500 rb',
+      chartMaxY: maxY,
+      bars: liveBars,
+      expenseBars: expenseBars,
+      marginBars: marginBars,
+      profitLossLines: plLines,
+      cashFlowLines: [
+        ReportLineSample(
+          label: 'Kas Masuk',
+          amountText: '+${formatRupiah(kasMasuk)}',
+          isPositive: true,
+        ),
+        ReportLineSample(
+          label: 'Kas Keluar',
+          amountText: '-${formatRupiah(kasKeluar)}',
+          isNegative: true,
+        ),
+        ReportLineSample(
+          label: 'Arus Kas Bersih',
+          amountText: formatRupiah(arusBersih),
+          isPositive: arusBersih >= 0,
+          isNegative: arusBersih < 0,
+        ),
+        ReportLineSample(
+          label: 'Saldo Akhir Kas',
+          amountText: formatRupiah(saldoAkhir),
+          isTotal: true,
+          isPositive: saldoAkhir >= 0,
+        ),
+      ],
+      balanceSheetLines: [
+        ReportLineSample(label: 'Aset: Kas & Bank', amountText: formatRupiah(kasAset)),
+        ReportLineSample(label: 'Aset: Nilai Stok', amountText: formatRupiah(stokAset)),
+        ReportLineSample(label: 'Aset: Aset Tetap', amountText: formatRupiah(tetapAset)),
+        ReportLineSample(
+          label: 'Total Aset',
+          amountText: formatRupiah(totalAset),
+          isTotal: true,
+        ),
+        ReportLineSample(label: 'Total Utang', amountText: formatRupiah(utang)),
+        ReportLineSample(
+          label: 'Modal Bersih',
+          amountText: formatRupiah(modal),
+          isTotal: true,
+          isPositive: modal >= 0,
+        ),
+      ],
+      hppMethodLabel: hppLabel,
+      grossMarginText: grossMarginText,
+      netMarginText: netMarginText,
+      runwayText: runwayText,
+      granularityLabel: granularity,
+    );
+  }
+
+  Future<ReportPeriodSample> _fetchReportRange({
+    required String id,
+    required String label,
+    required DateTime start,
+    required DateTime end,
+    required ReportPeriodSample fallback,
+  }) async {
+    final from = _isoDate(start);
+    final to = _isoDate(end);
+    final days = end.difference(start).inDays + 1;
+    final trendRange = days <= 35
+        ? '30d'
+        : days <= 100
+            ? '3m'
+            : days <= 190
+                ? '6m'
+                : '1y';
+
+    final pl = await _api.get(
+      '/reports/profit-loss',
+      query: {'from': from, 'to': to},
+    ) as Map<String, dynamic>;
+    final cf = await _api.get(
+      '/reports/cash-flow',
+      query: {'from': from, 'to': to},
+    ) as Map<String, dynamic>;
+    final bs = await _api.get(
+      '/reports/balance-sheet',
+      query: {'as_of': to},
+    ) as Map<String, dynamic>;
+    final tr = await _api.get(
+      '/reports/trends',
+      query: {'range': trendRange},
+    ) as Map<String, dynamic>?;
+
+    final rangeText =
+        '${BankReadyPdfBuilder.formatDateId(start)} – ${BankReadyPdfBuilder.formatDateId(end)} ($days hari)';
+    return _mapReportPeriod(
+      id: id,
+      label: label,
+      dateRange: rangeText,
+      pl: pl,
+      cf: cf,
+      bs: bs,
+      trends: tr,
+      rangeDays: days,
+      fallback: fallback,
+    );
+  }
+
   @override
   Future<List<ReportPeriodSample>> getAllPeriods() async {
     final fallback = await DemoReportRepository(_localStore).getAllPeriods();
     if (!await _api.hasToken()) return fallback;
     try {
-      final today = _todayIso();
-      final from = '${today.substring(0, 8)}01';
-      final pl = await _api.get(
-        '/reports/profit-loss',
-        query: {'from': from, 'to': today},
-      ) as Map<String, dynamic>;
-      final cf = await _api.get(
-        '/reports/cash-flow',
-        query: {'from': from, 'to': today},
-      ) as Map<String, dynamic>;
-      final bs = await _api.get(
-        '/reports/balance-sheet',
-        query: {'as_of': today},
-      ) as Map<String, dynamic>;
-
-      final omzet = (pl['omzet'] as num?)?.toInt() ?? 0;
-      final hpp = (pl['hpp'] as num?)?.toInt() ?? 0;
-      final labaOp = (pl['laba_operasional'] as num?)?.toInt() ?? 0;
-      final arusBersih = (cf['arus_bersih'] as num?)?.toInt() ?? 0;
-      final saldoAkhir = (cf['saldo_akhir'] as num?)?.toInt() ?? 0;
-      final aset = bs['aset'] as Map<String, dynamic>? ?? const {};
-      final totalAset = ((aset['kas'] as num?)?.toInt() ?? 0) +
-          ((aset['stok'] as num?)?.toInt() ?? 0) +
-          ((aset['tetap'] as num?)?.toInt() ?? 0);
-      final utang = (bs['utang'] as num?)?.toInt() ?? 0;
-      final modal = (bs['modal'] as num?)?.toInt() ?? 0;
-
-      final res = await _api.get('/reports/trends', query: {'range': '30d'})
-          as Map<String, dynamic>?;
-      final series = (res?['series'] as List<dynamic>? ?? const []);
-      final liveBars = series.isNotEmpty
-          ? series.asMap().entries.map((entry) {
-              final m = entry.value as Map<String, dynamic>;
-              final omzetVal = ((m['omzet'] as num?)?.toDouble() ?? 0) / 500000.0;
-              return TrendBarSample('H${entry.key + 1}', omzetVal);
-            }).toList()
-          : fallback.first.bars;
-      final maxY = liveBars.fold<double>(
-        8,
-        (mx, b) => b.value + 1 > mx ? b.value + 1 : mx,
-      );
-
-      final livePeriod = ReportPeriodSample(
+      final now = DateTime.now();
+      final monthStart = DateTime(now.year, now.month, 1);
+      final livePeriod = await _fetchReportRange(
         id: 'live',
         label: 'Bulan Berjalan',
-        dateRange: '$from s.d. $today',
-        netProfitText: formatRupiah(labaOp),
-        netProfitDelta: 'Omzet ${formatRupiah(omzet)}',
-        netCashText: formatRupiah(arusBersih),
-        netCashDelta: 'Saldo akhir kas ${formatRupiah(saldoAkhir)}',
-        totalAssetsText: formatRupiah(totalAset),
-        balanceCheckText: 'Modal ${formatRupiah(modal)}',
-        chartTitle: 'Tren Omzet (Server)',
-        chartUnit: 'x Rp500 rb',
-        chartMaxY: maxY,
-        bars: liveBars,
-        profitLossLines: [
-          ReportLineSample(label: 'Omzet Penjualan', amountText: formatRupiah(omzet)),
-          ReportLineSample(
-            label: 'HPP (${pl['hpp_method'] ?? 'estimasi'})',
-            amountText: formatRupiah(hpp),
-            isNegative: true,
-          ),
-          ReportLineSample(
-            label: 'Laba Operasional',
-            amountText: formatRupiah(labaOp),
-            isTotal: true,
-            isPositive: labaOp >= 0,
-          ),
-        ],
-        cashFlowLines: [
-          ReportLineSample(
-            label: 'Kas Masuk',
-            amountText: formatRupiah((cf['kas_masuk'] as num?)?.toInt() ?? 0),
-          ),
-          ReportLineSample(
-            label: 'Kas Keluar',
-            amountText: formatRupiah((cf['kas_keluar'] as num?)?.toInt() ?? 0),
-            isNegative: true,
-          ),
-          ReportLineSample(
-            label: 'Saldo Akhir Kas',
-            amountText: formatRupiah(saldoAkhir),
-            isTotal: true,
-          ),
-        ],
-        balanceSheetLines: [
-          ReportLineSample(label: 'Total Aset', amountText: formatRupiah(totalAset)),
-          ReportLineSample(label: 'Total Utang', amountText: formatRupiah(utang)),
-          ReportLineSample(
-            label: 'Modal Bersih',
-            amountText: formatRupiah(modal),
-            isTotal: true,
-          ),
-        ],
+        start: monthStart,
+        end: now,
+        fallback: fallback.first,
       );
       return [livePeriod, ...fallback.skip(1)];
     } on ApiException {
@@ -769,8 +1020,140 @@ class RemoteReportRepository implements ReportRepository {
   }
 
   @override
-  Future<PdfExportOutcome> exportPdf(String periodId) =>
-      DemoReportRepository(_localStore).exportPdf(periodId);
+  Future<ReportPeriodSample> getCustomRangeReport(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final safeStart = start.isAfter(end) ? end : start;
+    final safeEnd = start.isAfter(end) ? start : end;
+    final fallback = await DemoReportRepository(_localStore)
+        .getCustomRangeReport(safeStart, safeEnd);
+    if (!await _api.hasToken()) return fallback;
+    try {
+      return await _fetchReportRange(
+        id: 'custom',
+        label: 'Rentang bebas',
+        start: safeStart,
+        end: safeEnd,
+        fallback: fallback,
+      );
+    } on ApiException {
+      return fallback;
+    }
+  }
+
+  @override
+  Future<PdfExportOutcome> exportPdf(String periodId) async {
+    if (!await _api.hasToken()) {
+      return DemoReportRepository(_localStore).exportPdf(periodId);
+    }
+    try {
+      final stopwatch = Stopwatch()..start();
+      final now = DateTime.now();
+      final from = DateTime(now.year, now.month, 1);
+      final pack = await _api.get(
+        '/reports/bank-pack',
+        query: {'from': _isoDate(from), 'to': _isoDate(now)},
+      ) as Map<String, dynamic>;
+
+      final profil = pack['profil'] as Map<String, dynamic>? ?? const {};
+      final skor = pack['skor'] as Map<String, dynamic>? ?? const {};
+      final pl = pack['laba_rugi'] as Map<String, dynamic>? ?? const {};
+      final cf = pack['arus_kas'] as Map<String, dynamic>? ?? const {};
+      final bs = pack['neraca'] as Map<String, dynamic>? ?? const {};
+      final tr = pack['tren'] as Map<String, dynamic>?;
+
+      final fallbackReport =
+          await DemoReportRepository(_localStore).getReport(periodId);
+      final report = _mapReportPeriod(
+        id: periodId,
+        label: 'Bank Pack',
+        dateRange: '${pack['period_start']} s.d. ${pack['period_end']}',
+        pl: pl,
+        cf: cf,
+        bs: bs,
+        trends: tr,
+        rangeDays: now.difference(from).inDays + 1,
+        fallback: fallbackReport,
+      );
+
+      final hariData = (skor['hari_data'] as num?)?.toInt() ?? 0;
+      final confLabel = (skor['confidence_label'] as String?) ?? 'Rendah';
+      final confLower = confLabel.toLowerCase();
+      final confLevel = confLower.contains('tinggi')
+          ? ConfidenceLevel.tinggi
+          : confLower.contains('sedang')
+              ? ConfidenceLevel.sedang
+              : ConfidenceLevel.rendah;
+
+      final fallbackDiag = await DemoDiagnosisRepository(_localStore)
+          .getDiagnosis(_localStore.preferences.scenario);
+      final diag = DiagnosisScenarioSnapshot(
+        scenario: fallbackDiag.scenario,
+        score: (skor['score'] as num?)?.toInt() ?? fallbackDiag.score,
+        scoreSummary: (skor['category'] as String?) ?? fallbackDiag.scoreSummary,
+        streakLabel: fallbackDiag.streakLabel,
+        streakNote: fallbackDiag.streakNote,
+        confidence: ConfidenceSample(
+          level: confLevel,
+          shortReason: confLabel,
+          suggestion: fallbackDiag.confidence.suggestion,
+          factors: fallbackDiag.confidence.factors,
+        ),
+        indicators: fallbackDiag.indicators,
+        bepRevenueText: fallbackDiag.bepRevenueText,
+        bepUnitsText: fallbackDiag.bepUnitsText,
+        bepNote: fallbackDiag.bepNote,
+        problems: fallbackDiag.problems,
+        growthUnlocked: fallbackDiag.growthUnlocked,
+        growthUnlockReason: fallbackDiag.growthUnlockReason,
+        dataDays: hariData,
+        isProvisional: (skor['is_provisional'] as bool?) ?? false,
+      );
+
+      final businessName = (profil['nama_usaha'] as String?)?.trim();
+      final resolvedBusiness = (businessName != null && businessName.isNotEmpty)
+          ? businessName
+          : _localStore.profile.businessName;
+      final generatedAt =
+          DateTime.tryParse((pack['generated_at'] as String?) ?? '') ?? now;
+
+      final payload = BankReadyPdfPayload(
+        ownerName: _localStore.auth.name,
+        businessName: resolvedBusiness,
+        businessCategory:
+            (profil['jenis_usaha'] as String?) ?? _localStore.profile.category,
+        nibStatus: _mapNibFromApi((profil['nib_status'] as String?) ?? 'belum'),
+        separationStatus: (profil['rekening_terpisah'] as bool? ?? false)
+            ? BussnDummy.separationOptions.first
+            : BussnDummy.separationOptions[1],
+        report: report,
+        diagnosis: diag,
+        generatedAt: generatedAt,
+        disclaimerText: BussnDummy.disclaimerText,
+      );
+
+      final pdfBytes = await BankReadyPdfBuilder.build(payload);
+      stopwatch.stop();
+
+      return PdfExportOutcome(
+        fileName: BankReadyPdfBuilder.buildFileName(
+          businessName: resolvedBusiness,
+          periodId: periodId,
+        ),
+        periodLabel: report.label,
+        generatedAtText: BankReadyPdfBuilder.formatDateId(generatedAt),
+        pdfBytes: pdfBytes,
+        sizeBytes: pdfBytes.lengthInBytes,
+        durationMs: stopwatch.elapsedMilliseconds,
+        hppMethodLabel: report.hppMethodLabel,
+        dataDays: hariData,
+        insufficientDataLabel: payload.insufficientDataLabel,
+      );
+    } on ApiException {
+      return DemoReportRepository(_localStore).exportPdf(periodId);
+    }
+  }
 }
 
 class RemoteDiagnosisRepository implements DiagnosisRepository {
@@ -788,6 +1171,98 @@ class RemoteDiagnosisRepository implements DiagnosisRepository {
       final diag = await _api.get('/diagnosis') as Map<String, dynamic>;
       final gate = await _api.get('/diagnosis/gate') as Map<String, dynamic>;
       final probRes = await _api.get('/problems') as Map<String, dynamic>;
+
+      // Panggilan tambahan (riwayat skor bulanan, anomali, narasi AI) bersifat resilient
+      List<TrendBarSample> monthlyTrend = const [];
+      try {
+        final histRes = await _api.get(
+          '/diagnosis/history',
+          query: {'months': '6'},
+        ) as Map<String, dynamic>;
+        final snaps = (histRes['snapshots'] as List<dynamic>? ?? const [])
+            .cast<Map<String, dynamic>>()
+            .toList()
+            .reversed;
+        monthlyTrend = snaps
+            .map(
+              (s) => TrendBarSample(
+                _shortMonthLabel((s['month'] as String?) ?? ''),
+                ((s['score'] as num?)?.toDouble() ?? 0).clamp(0.0, 100.0),
+              ),
+            )
+            .toList();
+      } on ApiException {
+        monthlyTrend = fallback.monthlyScoreTrend;
+      }
+
+      List<AnomalyAlertSample> liveAnomalies = const [];
+      try {
+        final anomRes = await _api.get(
+          '/anomalies',
+          query: {'status': 'baru'},
+        ) as Map<String, dynamic>;
+        final anomItems = (anomRes['items'] as List<dynamic>? ?? const []);
+        liveAnomalies = anomItems.map((raw) {
+          final m = raw as Map<String, dynamic>;
+          final facts = m['facts'] as Map<String, dynamic>? ?? const {};
+          final sevStr = ((m['severity'] as String?) ?? 'sedang').toLowerCase();
+          final sev = sevStr == 'tinggi'
+              ? ProblemSeverity.tinggi
+              : ProblemSeverity.sedang;
+          final oldVal = facts['median_lama'] ??
+              facts['rata_rata'] ??
+              facts['harga_lama'];
+          final newVal = facts['harga_baru'] ??
+              facts['minggu_ini'] ??
+              facts['nilai_baru'];
+          return AnomalyAlertSample(
+            id: (m['id'] as String?) ?? _newUuidV4(),
+            ruleId: (m['code'] as String?) ?? 'A01',
+            title: (m['summary'] as String?)?.isNotEmpty == true
+                ? m['summary'] as String
+                : 'Lonjakan terdeteksi (${m['code'] ?? 'A01'})',
+            oldValueText: oldVal is num
+                ? 'Acuan sebelumnya: ${formatRupiah(oldVal.toInt())}'
+                : 'Acuan sebelumnya: ${oldVal ?? '-'}',
+            newValueText: newVal is num
+                ? 'Nilai terbaru: ${formatRupiah(newVal.toInt())}'
+                : 'Nilai terbaru: ${newVal ?? '-'}',
+            merchantOrCategory: (facts['merchant'] as String?) ??
+                (facts['category'] as String?) ??
+                (facts['item_name'] as String?) ??
+                'Catatan Usaha',
+            severity: sev,
+            detectedDateText: _shortMonthLabel(
+              (m['created_at'] as String?) ?? _todayIso(),
+            ),
+          );
+        }).toList();
+      } on ApiException {
+        liveAnomalies = const [];
+      }
+
+      NarrativeExplanationSample liveNarrative = fallback.narrative;
+      try {
+        final now = DateTime.now();
+        final start = now.subtract(const Duration(days: 29));
+        final narRes = await _api.post(
+          '/ai/narrative',
+          body: {
+            'period': {'start': _isoDate(start), 'end': _isoDate(now)},
+          },
+        ) as Map<String, dynamic>;
+        final narText = (narRes['narrative'] as String?) ?? '';
+        final fallbackUsed = (narRes['fallback_used'] as bool?) ?? false;
+        if (narText.isNotEmpty) {
+          liveNarrative = NarrativeExplanationSample(
+            aiText: fallbackUsed ? fallback.narrative.aiText : narText,
+            fallbackText: fallbackUsed ? narText : fallback.narrative.fallbackText,
+          );
+        }
+      } on ApiException {
+        // AI_CONSENT_REQUIRED atau gagal -> tetap pakai fallback deterministik
+      }
+
       final conf = diag['confidence'] as Map<String, dynamic>? ?? const {};
       final levelStr = ((conf['level'] as String?) ?? 'sedang').toLowerCase();
       final level = ConfidenceLevel.values.firstWhere(
@@ -797,6 +1272,44 @@ class RemoteDiagnosisRepository implements DiagnosisRepository {
       final reasons = (gate['reasons'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList();
+
+      final asOfText = (diag['as_of'] as String?) ?? _todayIso();
+      final rawIndicators = (diag['indicators'] as List<dynamic>? ?? const []);
+      final liveIndicators = rawIndicators.isNotEmpty
+          ? rawIndicators.asMap().entries.map((entry) {
+              final m = entry.value as Map<String, dynamic>;
+              final code = (m['code'] as String?) ?? '';
+              final name = (m['name'] as String?) ?? 'Indikator';
+              final scoreVal = (m['score'] as num?)?.toInt();
+              final missingReq = m['missing_requirement'] as String?;
+              final inputsMap = m['inputs'] as Map<String, dynamic>? ?? const {};
+              final inputSummary = inputsMap.isNotEmpty
+                  ? inputsMap.entries
+                      .take(3)
+                      .map((e) => '${e.key}: ${e.value}')
+                      .join(' • ')
+                  : 'Dihitung dari catatan transaksi bertag usaha.';
+              return IndicatorDetailSample(
+                indicator: IndicatorSample(
+                  name: '${entry.key + 1}. $name',
+                  score: scoreVal,
+                  icon: _indicatorIconForCode(code),
+                  requirementNote: missingReq,
+                ),
+                summary: scoreVal != null
+                    ? 'Skor indikator $name saat ini $scoreVal/100.'
+                    : (missingReq ?? 'Data belum mencukupi untuk indikator ini.'),
+                tip: scoreVal != null && scoreVal < 70
+                    ? 'Fokus perbaiki faktor pendorong utama pada indikator $name.'
+                    : 'Pertahankan konsistensi pencatatan untuk menjaga indikator ini.',
+                formulaPlainText:
+                    'Indikator $name (bobot ${m['weight'] ?? '-'}) dihitung deterministik oleh Rule Engine server.',
+                inputValuesText: inputSummary,
+                dataDateText: 'Data s.d. $asOfText',
+              );
+            }).toList()
+          : fallback.indicators;
+
       final probItems = (probRes['items'] as List<dynamic>? ?? const []);
       final liveProblems = probItems.map((raw) {
         final m = raw as Map<String, dynamic>;
@@ -805,15 +1318,32 @@ class RemoteDiagnosisRepository implements DiagnosisRepository {
           (e) => e.name == sevStr,
           orElse: () => ProblemSeverity.sedang,
         );
+        final facts = m['facts'] as Map<String, dynamic>? ?? const {};
+        final ruleId = (m['rule_id'] as String?) ?? 'R00';
+        final dampak = (m['dampak'] as num?)?.toInt();
+        final kemudahan = (m['kemudahan'] as num?)?.toInt();
+        final priority = (m['priority'] as num?)?.toInt();
         return ProblemSample(
-          title: (m['rule_id'] as String?) ?? 'Masalah',
-          triggerText: 'Prioritas ${m['priority'] ?? 1}',
+          ruleCode: ruleId,
+          title: (facts['title'] as String?) ?? 'Masalah $ruleId',
+          triggerText: (facts['pemicu'] as String?) ??
+              'Prioritas ${priority ?? 1}',
           severity: sev,
-          description: 'Dampak ${m['dampak'] ?? '-'} • Kemudahan ${m['kemudahan'] ?? '-'}',
+          description: (facts['description'] as String?) ??
+              'Terdeteksi oleh Rule Engine ($ruleId).',
+          impactScore: dampak,
+          easeScore: kemudahan,
+          priorityScore: priority,
         );
       }).toList();
+
       final bepMap = diag['breakeven'] as Map<String, dynamic>?;
-      final bepOmzet = (bepMap?['be_omzet'] as num?)?.toInt();
+      final bepCanCompute = (bepMap?['dapat_dihitung'] as bool?) ?? false;
+      final bepHarian = (bepMap?['bep_harian'] as num?)?.toInt();
+      final bepUnit = (bepMap?['bep_unit'] as num?)?.toInt();
+      final omzetHarian = (bepMap?['omzet_rata_harian'] as num?)?.toInt();
+      final rasioAman = _toDouble(bepMap?['rasio_aman']);
+      final bepWarning = (bepMap?['peringatan'] as bool?) ?? false;
 
       return DiagnosisScenarioSnapshot(
         scenario: scenario,
@@ -823,19 +1353,39 @@ class RemoteDiagnosisRepository implements DiagnosisRepository {
         streakNote: fallback.streakNote,
         confidence: ConfidenceSample(
           level: level,
-          shortReason: (conf['reason'] as String?) ?? fallback.confidence.shortReason,
-          suggestion: fallback.confidence.suggestion,
+          shortReason: (conf['label'] as String?) ??
+              (conf['reason'] as String?) ??
+              fallback.confidence.shortReason,
+          suggestion: (conf['reason'] as String?) ?? fallback.confidence.suggestion,
           factors: fallback.confidence.factors,
         ),
-        indicators: fallback.indicators,
-        bepRevenueText: bepOmzet != null ? formatRupiah(bepOmzet) : fallback.bepRevenueText,
-        bepUnitsText: fallback.bepUnitsText,
-        bepNote: fallback.bepNote,
-        problems: liveProblems.isNotEmpty ? liveProblems : fallback.problems,
+        indicators: liveIndicators,
+        bepRevenueText: bepCanCompute && bepHarian != null
+            ? '${formatRupiah(bepHarian)} / hari'
+            : (bepMap != null ? 'tidak dapat dihitung' : fallback.bepRevenueText),
+        bepUnitsText: bepUnit != null
+            ? '$bepUnit unit / hari'
+            : fallback.bepUnitsText,
+        bepNote: (bepMap?['keterangan'] as String?) ?? fallback.bepNote,
+        bepDailyAverageText: omzetHarian != null
+            ? '${formatRupiah(omzetHarian)} / hari'
+            : fallback.bepDailyAverageText,
+        bepSafetyRatioText: rasioAman != null
+            ? '${rasioAman.toStringAsFixed(1).replaceAll('.', ',')}x ${bepWarning ? "(Di bawah titik impas)" : "(Aman)"}'
+            : fallback.bepSafetyRatioText,
+        bepBelowSafe: bepWarning,
+        problems: liveProblems,
         growthUnlocked: (gate['met'] as bool?) ?? fallback.growthUnlocked,
         growthUnlockReason: reasons.isNotEmpty
             ? reasons.join(' • ')
             : fallback.growthUnlockReason,
+        dataDays: (diag['hari_data'] as num?)?.toInt() ?? fallback.dataDays,
+        isProvisional: (diag['is_provisional'] as bool?) ?? false,
+        scoredIndicatorCount:
+            (diag['n_ind'] as num?)?.toInt() ?? fallback.scoredIndicatorCount,
+        monthlyScoreTrend: monthlyTrend,
+        anomalies: liveAnomalies,
+        narrative: liveNarrative,
       );
     } on ApiException {
       return fallback;
@@ -848,7 +1398,7 @@ class RemoteDiagnosisRepository implements DiagnosisRepository {
     try {
       final res = await _api.get('/action-cards') as Map<String, dynamic>;
       final cards = (res['cards'] as List<dynamic>? ?? const []);
-      return cards.map((raw) {
+      return cards.take(5).map((raw) {
         final m = raw as Map<String, dynamic>;
         final st = (m['status'] as String?) ?? 'belum_mulai';
         final status = st == 'selesai'
@@ -920,16 +1470,97 @@ class RemoteDiagnosisRepository implements DiagnosisRepository {
       await _api.post(
         '/growth/plan',
         body: {
-          'goal': plan.goalId,
-          'investasi_min': 2000000,
-          'investasi_maks': 5000000,
-          'assumptions': const <String, dynamic>{},
+          'goal': _mapGoalToApi(plan.goalId),
+          'investasi_min': plan.minInvestRp,
+          'investasi_maks': plan.maxInvestRp,
+          'assumptions': {
+            'mk_min_bulan': plan.workingCapitalMonths,
+            'mk_maks_bulan': plan.workingCapitalMonths,
+            'cadangan': '0.10',
+          },
         },
       );
     }
     _localStore.growthPlan = plan;
     await _localStore.persist();
     return plan;
+  }
+
+  @override
+  Future<CapitalProjectionResult> previewCapitalProjection({
+    required String goalId,
+    required int minInvestRp,
+    required int maxInvestRp,
+    required int workingCapitalMonths,
+    bool isMarginThinOrDeclining = false,
+  }) async {
+    if (!await _api.hasToken()) {
+      return DemoDiagnosisRepository(_localStore).previewCapitalProjection(
+        goalId: goalId,
+        minInvestRp: minInvestRp,
+        maxInvestRp: maxInvestRp,
+        workingCapitalMonths: workingCapitalMonths,
+        isMarginThinOrDeclining: isMarginThinOrDeclining,
+      );
+    }
+    try {
+      final safeMin = minInvestRp > 0 ? minInvestRp : 1000000;
+      final safeMax = maxInvestRp >= safeMin ? maxInvestRp : safeMin;
+      final months = workingCapitalMonths.clamp(1, 2);
+      final res = await _api.post(
+        '/growth/projection',
+        body: {
+          'goal': _mapGoalToApi(goalId),
+          'investasi_min': safeMin,
+          'investasi_maks': safeMax,
+          'assumptions': {
+            'mk_min_bulan': months,
+            'mk_maks_bulan': months,
+            'cadangan': '0.10',
+          },
+        },
+      ) as Map<String, dynamic>;
+
+      final mk = res['modal_kerja'] as Map<String, dynamic>? ?? const {};
+      final warnings = (res['warnings'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList();
+      final paybackNote = res['payback_note'] as String?;
+
+      return CapitalProjectionResult(
+        minTotalRp: (res['kebutuhan_min'] as num?)?.toInt() ?? safeMin,
+        maxTotalRp: (res['kebutuhan_maks'] as num?)?.toInt() ?? safeMax,
+        rangeText: (res['kebutuhan_display'] as String?) ??
+            '${formatRupiah(safeMin)} – ${formatRupiah(safeMax)}',
+        workingCapitalText:
+            'Modal kerja: ${(mk['display'] as String?) ?? '-'}',
+        reserveBufferText: 'Termasuk cadangan risiko 10% (Rule Engine server)',
+        paybackText:
+            (res['payback_display'] as String?) ?? 'tidak dapat dihitung',
+        paybackWarning: warnings.isNotEmpty
+            ? warnings.join(' • ')
+            : paybackNote,
+        disclaimerText: (res['disclaimer'] as String?) ??
+            'Rentang ini perkiraan, bukan jaminan pembiayaan.',
+      );
+    } on ApiException {
+      return DemoDiagnosisRepository(_localStore).previewCapitalProjection(
+        goalId: goalId,
+        minInvestRp: minInvestRp,
+        maxInvestRp: maxInvestRp,
+        workingCapitalMonths: workingCapitalMonths,
+        isMarginThinOrDeclining: isMarginThinOrDeclining,
+      );
+    }
+  }
+
+  @override
+  Future<void> markAnomaly(String anomalyId, AnomalyFeedback feedback) async {
+    if (!await _api.hasToken()) return;
+    if (feedback == AnomalyFeedback.belumDitandai) return;
+    final apiStatus =
+        feedback == AnomalyFeedback.wajar ? 'wajar' : 'salah_catat';
+    await _api.patch('/anomalies/$anomalyId', body: {'status': apiStatus});
   }
 }
 
