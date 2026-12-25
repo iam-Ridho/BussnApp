@@ -461,6 +461,12 @@ class BussnAppController extends Notifier<BussnAppState> {
         );
   }
 
+  Future<void> markAnomaly(String anomalyId, AnomalyFeedback feedback) {
+    return ref
+        .read(diagnosisRepositoryProvider)
+        .markAnomaly(anomalyId, feedback);
+  }
+
   // --- Chat AI ---
 
   Future<void> sendChatMessage(String prompt) async {

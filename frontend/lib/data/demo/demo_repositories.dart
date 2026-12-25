@@ -947,6 +947,11 @@ class DemoDiagnosisRepository implements DiagnosisRepository {
       disclaimerText: 'Rentang ini perkiraan, bukan jaminan pembiayaan.',
     );
   }
+
+  @override
+  Future<void> markAnomaly(String anomalyId, AnomalyFeedback feedback) async {
+    await _store.hydrate();
+  }
 }
 
 /// Implementasi demo AiChatRepository (balasan tiruan dengan jeda singkat).

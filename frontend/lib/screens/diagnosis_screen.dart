@@ -36,11 +36,22 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
       <String, AnomalyFeedback>{};
   int _replayKey = 0;
 
-  void _markAnomaly(AnomalyAlertSample anomaly, AnomalyFeedback feedback) {
+  Future<void> _markAnomaly(
+    AnomalyAlertSample anomaly,
+    AnomalyFeedback feedback,
+  ) async {
     BussnMotion.lightHaptic();
     setState(() {
       _anomalyFeedback[anomaly.id] = feedback;
     });
+    try {
+      await ref
+          .read(bussnAppProvider.notifier)
+          .markAnomaly(anomaly.id, feedback);
+    } catch (_) {
+      // Tetap tampilkan status lokal bila belum tersinkron ke server
+    }
+    if (!mounted) return;
     final label =
         feedback == AnomalyFeedback.wajar ? 'Wajar' : 'Salah catat';
     ScaffoldMessenger.of(context)

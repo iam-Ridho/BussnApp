@@ -25,4 +25,6 @@ abstract interface class DiagnosisRepository {
     required int workingCapitalMonths,
     bool isMarginThinOrDeclining = false,
   });
+
+  Future<void> markAnomaly(String anomalyId, AnomalyFeedback feedback);
 }
