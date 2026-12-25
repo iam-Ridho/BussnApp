@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/ai/task3_action_plan.input.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task",
+    "schema_version",
+    "locale",
+    "constraints",
+    "problems"
+  ],
+  "properties": {
+    "task": {
+      "const": "action_plan"
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "locale": {
+      "const": "id-ID"
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_cards",
+        "max_steps_per_card",
+        "max_title_chars"
+      ],
+      "properties": {
+        "max_cards": {
+          "const": 5
+        },
+        "max_steps_per_card": {
+          "const": 3
+        },
+        "max_title_chars": {
+          "const": 60
+        }
+      }
+    },
+    "problems": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "problem_id",
+          "rule_id",
+          "title",
+          "severity",
+          "rank",
+          "target_weeks",
+          "facts"
+        ],
+        "properties": {
+          "problem_id": {
+            "type": "string"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "Sedang",
+              "Tinggi"
+            ]
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "target_weeks": {
+            "enum": [
+              2,
+              4
+            ]
+          },
+          "facts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "display"
+              ],
+              "properties": {
+                "value": {
+                  "type": [
+                    "number",
+                    "string"
+                  ]
+                },
+                "display": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

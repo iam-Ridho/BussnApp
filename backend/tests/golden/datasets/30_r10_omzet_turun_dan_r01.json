@@ -1,0 +1,76 @@
+{
+  "id": 30,
+  "name": "r10_omzet_turun_dan_r01",
+  "description": "60 hari: omzet W30 turun 20% dan margin turun 14 poin -> R01 dan R10 Tinggi.",
+  "derivation": "g = (30jt-37.5jt)/37.5jt = -0.20 -> R10 Tinggi. CMR W60 = (67.5-24)/67.5 = 0.6444; Dampak Rp = 7.5jt x 0.6444 = 4.83jt; rasio 0.161 -> Dampak 5; Kemudahan 2 -> 10. R01 (paruh): NM lama = (37.5-12-9)/37.5 = 0.44; NM baru = (30-12-9)/30 = 0.30; selisih -0.14 -> Tinggi; Dampak Rp = 0.14 x 30jt = 4.2jt (rasio 0.14) -> 5; Kemudahan 3 -> 15. Urutan: R01 (15), R10 (10). R02: 12/21 = 0.57; runway 6 bulan: tidak ada masalah lain.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 100000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-10-02",
+      "to": "2026-10-31",
+      "every": 1,
+      "sale": 1250000,
+      "expense": 700000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "tenaga_kerja": 200000,
+        "sewa": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 700000
+    },
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 700000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "tenaga_kerja": 200000,
+        "sewa": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 700000
+    }
+  ],
+  "source_values": {
+    "manual": 135000000
+  },
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R01",
+        "severity": "Tinggi",
+        "dampak": 5,
+        "kemudahan": 3,
+        "priority": 15,
+        "rank": 1,
+        "target_weeks": 2,
+        "trigger_value": "-0.1400"
+      },
+      {
+        "rule_id": "R10",
+        "severity": "Tinggi",
+        "dampak": 5,
+        "kemudahan": 2,
+        "priority": 10,
+        "rank": 2,
+        "target_weeks": 2,
+        "trigger_value": "-0.2000"
+      }
+    ]
+  }
+}

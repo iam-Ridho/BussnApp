@@ -1,0 +1,50 @@
+{
+  "id": 25,
+  "name": "r05_runway_pendek_tinggi",
+  "description": "Kas hanya cukup 0.31 bulan -> R05 Tinggi.",
+  "derivation": "Saldo = 7jt - 4.2jt = 2.8jt; burn = 30 x 4.2jt/14 = 9jt; runway = 0.3111 (< 1) -> Tinggi, Dampak 5, Kemudahan 2 -> Prioritas 10. Bahan 200/300 = 0.667 (< 0.70); RasioAman 3.6: tidak ada masalah lain.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-17",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 500000,
+      "expense": 300000,
+      "expense_by_category": {
+        "bahan_baku": 200000,
+        "sewa": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 300000
+    }
+  ],
+  "source_values": {
+    "manual": 11200000
+  },
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R05",
+        "severity": "Tinggi",
+        "dampak": 5,
+        "kemudahan": 2,
+        "priority": 10,
+        "rank": 1,
+        "target_weeks": 2,
+        "trigger_value": "0.3111"
+      }
+    ]
+  }
+}

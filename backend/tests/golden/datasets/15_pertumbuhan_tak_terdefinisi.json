@@ -1,0 +1,58 @@
+{
+  "id": 15,
+  "name": "pertumbuhan_tak_terdefinisi",
+  "description": "60 hari, tetapi omzet 30 hari sebelumnya 0 -> indikator G tidak dihitung.",
+  "derivation": "Jendela sebelumnya 2026-10-02..10-31 hanya pengeluaran (omzet 0) -> g tak terdefinisi, G dikeluarkan. P, C, E, D, B, A dihitung -> n_ind = 6.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 1000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-10-02",
+      "to": "2026-10-31",
+      "every": 1,
+      "expense": 100000,
+      "expense_by_category": {
+        "bahan_baku": 100000
+      },
+      "tx_count": 1,
+      "classified_count": 1,
+      "acct_expense": 100000
+    },
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 100000,
+      "expense_by_category": {
+        "bahan_baku": 100000
+      },
+      "tx_count": 2,
+      "classified_count": 2,
+      "acct_expense": 100000
+    }
+  ],
+  "source_values": {
+    "manual": 36000000
+  },
+  "expected": {
+    "n_ind": 6,
+    "is_provisional": false,
+    "hari_data": 60,
+    "indicators": {
+      "G": null
+    },
+    "unavailable": {
+      "G": "butuh omzet lebih dari 0 pada 30 hari sebelumnya"
+    }
+  }
+}

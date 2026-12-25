@@ -1,0 +1,37 @@
+{
+  "id": 37,
+  "name": "a02_syarat_pembelian_dan_median",
+  "kind": "a02",
+  "description": "A02 butuh >= 2 pembelian sebelumnya, memakai maksimal 3 terakhir, median genap = rata-rata dua tengah.",
+  "derivation": "1 pembelian -> tidak ada. [10000,12000] median 11000; 12650 -> +15% -> Sedang. Riwayat terbaru dulu [10000,20000,20000,1000,1000,1000]: hanya 3 terbaru dipakai, median 20000; 21000 -> +5% -> tidak ada (bila semua 6 dipakai median 5500 dan salah menyala Tinggi).",
+  "cases": [
+    {
+      "new": 50000,
+      "previous": [
+        10000
+      ],
+      "severity": null
+    },
+    {
+      "new": 12650,
+      "previous": [
+        10000,
+        12000
+      ],
+      "severity": "Sedang",
+      "kenaikan": "0.1500"
+    },
+    {
+      "new": 21000,
+      "previous": [
+        10000,
+        20000,
+        20000,
+        1000,
+        1000,
+        1000
+      ],
+      "severity": null
+    }
+  ]
+}

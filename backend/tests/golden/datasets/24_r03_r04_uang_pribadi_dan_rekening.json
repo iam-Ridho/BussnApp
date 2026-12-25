@@ -1,0 +1,61 @@
+{
+  "id": 24,
+  "name": "r03_r04_uang_pribadi_dan_rekening",
+  "description": "30% pengeluaran akun usaha adalah pribadi dan rekening belum terpisah: dua masalah berprioritas sama.",
+  "derivation": "Campur = 150rb/500rb = 0.30 (> 0.25) -> R03 Tinggi, Dampak tetap 3, Kemudahan 4 -> 12. R04 Sedang, Dampak 3, Kemudahan 4 -> 12. Prioritas sama, severity Tinggi lebih dulu: R03 peringkat 1, R04 peringkat 2. Runway 2.8 bulan, bahan 43% pengeluaran, RasioAman > 1: tidak ada masalah lain.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": false,
+    "setup_lengkap": true,
+    "opening_cash": 20000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-17",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 350000,
+      "expense_by_category": {
+        "bahan_baku": 150000,
+        "sewa": 100000,
+        "tenaga_kerja": 100000
+      },
+      "tx_count": 4,
+      "classified_count": 4,
+      "acct_expense": 500000,
+      "acct_expense_pribadi": 150000
+    }
+  ],
+  "source_values": {
+    "manual": 18900000
+  },
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R03",
+        "severity": "Tinggi",
+        "dampak": 3,
+        "kemudahan": 4,
+        "priority": 12,
+        "rank": 1,
+        "target_weeks": 2,
+        "trigger_value": "0.3000"
+      },
+      {
+        "rule_id": "R04",
+        "severity": "Sedang",
+        "dampak": 3,
+        "kemudahan": 4,
+        "priority": 12,
+        "rank": 2,
+        "target_weeks": 2
+      }
+    ]
+  }
+}

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/demo/demo_local_store.dart';
 import '../data/demo/demo_repositories.dart';
+import '../data/remote/api_client.dart';
+import '../data/remote/remote_repositories.dart';
 import '../data/dummy.dart';
 import '../domain/models/app_models.dart';
 import '../domain/repositories/ai_chat_repository.dart';
@@ -20,32 +22,50 @@ final demoLocalStoreProvider = Provider<DemoLocalStore>((ref) {
   return DemoLocalStore();
 });
 
+final apiClientProvider = Provider<BussnApiClient>((ref) {
+  return BussnApiClient();
+});
+
 final authProfileRepositoryProvider = Provider<AuthProfileRepository>((ref) {
-  return DemoAuthProfileRepository(ref.watch(demoLocalStoreProvider));
+  final store = ref.watch(demoLocalStoreProvider);
+  if (useDemoMode) return DemoAuthProfileRepository(store);
+  return RemoteAuthProfileRepository(ref.watch(apiClientProvider), store);
 });
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
-  return DemoTransactionRepository(ref.watch(demoLocalStoreProvider));
+  final store = ref.watch(demoLocalStoreProvider);
+  if (useDemoMode) return DemoTransactionRepository(store);
+  return RemoteTransactionRepository(ref.watch(apiClientProvider), store);
 });
 
 final receiptRepositoryProvider = Provider<ReceiptRepository>((ref) {
-  return DemoReceiptRepository(ref.watch(demoLocalStoreProvider));
+  final store = ref.watch(demoLocalStoreProvider);
+  if (useDemoMode) return DemoReceiptRepository(store);
+  return RemoteReceiptRepository(ref.watch(apiClientProvider), store);
 });
 
 final catalogStockRepositoryProvider = Provider<CatalogStockRepository>((ref) {
-  return DemoCatalogStockRepository(ref.watch(demoLocalStoreProvider));
+  final store = ref.watch(demoLocalStoreProvider);
+  if (useDemoMode) return DemoCatalogStockRepository(store);
+  return RemoteCatalogStockRepository(ref.watch(apiClientProvider), store);
 });
 
 final reportRepositoryProvider = Provider<ReportRepository>((ref) {
-  return DemoReportRepository(ref.watch(demoLocalStoreProvider));
+  final store = ref.watch(demoLocalStoreProvider);
+  if (useDemoMode) return DemoReportRepository(store);
+  return RemoteReportRepository(ref.watch(apiClientProvider), store);
 });
 
 final diagnosisRepositoryProvider = Provider<DiagnosisRepository>((ref) {
-  return DemoDiagnosisRepository(ref.watch(demoLocalStoreProvider));
+  final store = ref.watch(demoLocalStoreProvider);
+  if (useDemoMode) return DemoDiagnosisRepository(store);
+  return RemoteDiagnosisRepository(ref.watch(apiClientProvider), store);
 });
 
 final aiChatRepositoryProvider = Provider<AiChatRepository>((ref) {
-  return DemoAiChatRepository(ref.watch(demoLocalStoreProvider));
+  final store = ref.watch(demoLocalStoreProvider);
+  if (useDemoMode) return DemoAiChatRepository(store);
+  return RemoteAiChatRepository(ref.watch(apiClientProvider), store);
 });
 
 // ---------------------------------------------------------------------------

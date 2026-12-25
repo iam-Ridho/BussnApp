@@ -36,3 +36,8 @@ def lin(x: Decimal, a: Decimal, b: Decimal) -> Decimal:
     if a == b:
         raise ValueError("lin() butuh a != b")
     return HUNDRED * clip((x - a) / (b - a), ZERO, ONE)
+
+
+def round_places(x: Decimal, places: int) -> Decimal:
+    """Bulatkan ke `places` desimal dengan ROUND_HALF_UP (untuk nilai yang ditampilkan)."""
+    return x.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)

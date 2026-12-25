@@ -1,6 +1,1801 @@
 {
   "components": {
     "schemas": {
+      "AccountOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_business": {
+            "title": "Is Business",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opening_balance": {
+            "title": "Opening Balance",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "is_business",
+          "opening_balance"
+        ],
+        "title": "AccountOut",
+        "type": "object"
+      },
+      "AnomalyListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AnomalyListOut",
+        "type": "object"
+      },
+      "AnomalyOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "title": "Facts",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_master_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Master Id"
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Id"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "severity",
+          "summary",
+          "facts",
+          "status",
+          "transaction_id",
+          "receipt_id",
+          "item_master_id",
+          "created_at"
+        ],
+        "title": "AnomalyOut",
+        "type": "object"
+      },
+      "AnomalyPatchIn": {
+        "properties": {
+          "status": {
+            "enum": [
+              "wajar",
+              "salah_catat"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AnomalyPatchIn",
+        "type": "object"
+      },
+      "AssetsOut": {
+        "properties": {
+          "kas": {
+            "title": "Kas",
+            "type": "integer"
+          },
+          "stok": {
+            "title": "Stok",
+            "type": "integer"
+          },
+          "tetap": {
+            "title": "Tetap",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kas",
+          "stok",
+          "tetap",
+          "total"
+        ],
+        "title": "AssetsOut",
+        "type": "object"
+      },
+      "AssumptionsIn": {
+        "properties": {
+          "cadangan": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.10",
+            "title": "Cadangan"
+          },
+          "mk_maks_bulan": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "2",
+            "title": "Mk Maks Bulan"
+          },
+          "mk_min_bulan": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Mk Min Bulan"
+          },
+          "u_rendah": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "U Rendah"
+          },
+          "u_tinggi": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "U Tinggi"
+          }
+        },
+        "title": "AssumptionsIn",
+        "type": "object"
+      },
+      "BalanceSheetOut": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "aset": {
+            "$ref": "#/components/schemas/AssetsOut"
+          },
+          "modal": {
+            "title": "Modal",
+            "type": "integer"
+          },
+          "utang": {
+            "title": "Utang",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "as_of",
+          "aset",
+          "utang",
+          "modal"
+        ],
+        "title": "BalanceSheetOut",
+        "type": "object"
+      },
+      "BankIndicatorOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "score",
+          "available"
+        ],
+        "title": "BankIndicatorOut",
+        "type": "object"
+      },
+      "BankPackOut": {
+        "properties": {
+          "arus_kas": {
+            "$ref": "#/components/schemas/CashFlowOut"
+          },
+          "asumsi": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Asumsi",
+            "type": "array"
+          },
+          "catatan": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Catatan",
+            "type": "array"
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "indikator": {
+            "items": {
+              "$ref": "#/components/schemas/BankIndicatorOut"
+            },
+            "title": "Indikator",
+            "type": "array"
+          },
+          "laba_rugi": {
+            "$ref": "#/components/schemas/ProfitLossOut"
+          },
+          "neraca": {
+            "$ref": "#/components/schemas/BalanceSheetOut"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "profil": {
+            "$ref": "#/components/schemas/BankProfileOut"
+          },
+          "skor": {
+            "$ref": "#/components/schemas/BankScoreOut"
+          },
+          "tren": {
+            "$ref": "#/components/schemas/TrendsOut"
+          }
+        },
+        "required": [
+          "generated_at",
+          "period_start",
+          "period_end",
+          "data_version",
+          "profil",
+          "skor",
+          "indikator",
+          "laba_rugi",
+          "arus_kas",
+          "neraca",
+          "tren",
+          "asumsi",
+          "catatan"
+        ],
+        "title": "BankPackOut",
+        "type": "object"
+      },
+      "BankProfileOut": {
+        "properties": {
+          "jenis_usaha": {
+            "title": "Jenis Usaha",
+            "type": "string"
+          },
+          "jumlah_karyawan": {
+            "title": "Jumlah Karyawan",
+            "type": "integer"
+          },
+          "lama_usaha_bulan": {
+            "title": "Lama Usaha Bulan",
+            "type": "integer"
+          },
+          "nama_usaha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nama Usaha"
+          },
+          "nib_status": {
+            "title": "Nib Status",
+            "type": "string"
+          },
+          "rekening_terpisah": {
+            "title": "Rekening Terpisah",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nama_usaha",
+          "jenis_usaha",
+          "lama_usaha_bulan",
+          "jumlah_karyawan",
+          "nib_status",
+          "rekening_terpisah"
+        ],
+        "title": "BankProfileOut",
+        "type": "object"
+      },
+      "BankScoreOut": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "confidence_label": {
+            "title": "Confidence Label",
+            "type": "string"
+          },
+          "hari_data": {
+            "title": "Hari Data",
+            "type": "integer"
+          },
+          "is_provisional": {
+            "title": "Is Provisional",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "as_of",
+          "score",
+          "category",
+          "is_provisional",
+          "confidence_label",
+          "hari_data"
+        ],
+        "title": "BankScoreOut",
+        "type": "object"
+      },
+      "Body_scan_receipt_api_v1_receipts_scan_post": {
+        "properties": {
+          "client_uuid": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Uuid"
+          },
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "title": "Body_scan_receipt_api_v1_receipts_scan_post",
+        "type": "object"
+      },
+      "Body_upload_bank_csv_api_v1_imports_bank_csv_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_bank_csv_api_v1_imports_bank_csv_post",
+        "type": "object"
+      },
+      "BreakevenOut": {
+        "properties": {
+          "bep_harian": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bep Harian"
+          },
+          "bep_unit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bep Unit"
+          },
+          "biaya_tetap_bulanan": {
+            "title": "Biaya Tetap Bulanan",
+            "type": "integer"
+          },
+          "cmr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cmr"
+          },
+          "dapat_dihitung": {
+            "title": "Dapat Dihitung",
+            "type": "boolean"
+          },
+          "keterangan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keterangan"
+          },
+          "omzet_rata_harian": {
+            "title": "Omzet Rata Harian",
+            "type": "integer"
+          },
+          "peringatan": {
+            "title": "Peringatan",
+            "type": "boolean"
+          },
+          "rasio_aman": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rasio Aman"
+          }
+        },
+        "required": [
+          "dapat_dihitung",
+          "keterangan",
+          "biaya_tetap_bulanan",
+          "cmr",
+          "bep_harian",
+          "bep_unit",
+          "omzet_rata_harian",
+          "rasio_aman",
+          "peringatan"
+        ],
+        "title": "BreakevenOut",
+        "type": "object"
+      },
+      "BulkTagIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Ids",
+            "type": "array"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkTagRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tag": {
+            "enum": [
+              "usaha",
+              "pribadi",
+              "belum_ditag"
+            ],
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag"
+        ],
+        "title": "BulkTagIn",
+        "type": "object"
+      },
+      "BulkTagOut": {
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/MetaOut"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated",
+          "meta"
+        ],
+        "title": "BulkTagOut",
+        "type": "object"
+      },
+      "BulkTagRule": {
+        "properties": {
+          "description_contains": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Description Contains",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description_contains"
+        ],
+        "title": "BulkTagRule",
+        "type": "object"
+      },
+      "BusinessDetailOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/SetupAssetOut"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "business": {
+            "$ref": "#/components/schemas/BusinessOut"
+          },
+          "debts": {
+            "items": {
+              "$ref": "#/components/schemas/SetupDebtOut"
+            },
+            "title": "Debts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "business",
+          "accounts",
+          "assets",
+          "debts"
+        ],
+        "title": "BusinessDetailOut",
+        "type": "object"
+      },
+      "BusinessOut": {
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "jenis_usaha": {
+            "title": "Jenis Usaha",
+            "type": "string"
+          },
+          "jumlah_karyawan": {
+            "title": "Jumlah Karyawan",
+            "type": "integer"
+          },
+          "lama_usaha_bulan": {
+            "title": "Lama Usaha Bulan",
+            "type": "integer"
+          },
+          "modal_awal": {
+            "title": "Modal Awal",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "nib_status": {
+            "title": "Nib Status",
+            "type": "string"
+          },
+          "rekening_terpisah": {
+            "title": "Rekening Terpisah",
+            "type": "boolean"
+          },
+          "setup_complete": {
+            "title": "Setup Complete",
+            "type": "boolean"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "jenis_usaha",
+          "lama_usaha_bulan",
+          "jumlah_karyawan",
+          "nib_status",
+          "rekening_terpisah",
+          "modal_awal",
+          "setup_complete",
+          "timezone",
+          "data_version"
+        ],
+        "title": "BusinessOut",
+        "type": "object"
+      },
+      "BusinessProfileIn": {
+        "properties": {
+          "jenis_usaha": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Jenis Usaha",
+            "type": "string"
+          },
+          "jumlah_karyawan": {
+            "minimum": 0.0,
+            "title": "Jumlah Karyawan",
+            "type": "integer"
+          },
+          "lama_usaha_bulan": {
+            "minimum": 0.0,
+            "title": "Lama Usaha Bulan",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "nib_status": {
+            "enum": [
+              "punya",
+              "proses",
+              "belum"
+            ],
+            "title": "Nib Status",
+            "type": "string"
+          },
+          "rekening_terpisah": {
+            "title": "Rekening Terpisah",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "jenis_usaha",
+          "lama_usaha_bulan",
+          "jumlah_karyawan",
+          "nib_status",
+          "rekening_terpisah"
+        ],
+        "title": "BusinessProfileIn",
+        "type": "object"
+      },
+      "BusinessSetupIn": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/SetupAssetIn"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "debts": {
+            "items": {
+              "$ref": "#/components/schemas/SetupDebtIn"
+            },
+            "title": "Debts",
+            "type": "array"
+          },
+          "lewati": {
+            "default": false,
+            "title": "Lewati",
+            "type": "boolean"
+          },
+          "modal_awal": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Modal Awal",
+            "type": "integer"
+          },
+          "saldo_kas_awal": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Saldo Kas Awal",
+            "type": "integer"
+          },
+          "stok_awal": {
+            "items": {
+              "$ref": "#/components/schemas/StockInitialIn"
+            },
+            "title": "Stok Awal",
+            "type": "array"
+          }
+        },
+        "title": "BusinessSetupIn",
+        "type": "object"
+      },
+      "BusinessSetupOut": {
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "diagnosis_awal": {
+            "$ref": "#/components/schemas/DiagnosisAwalOut"
+          },
+          "setup_complete": {
+            "title": "Setup Complete",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "setup_complete",
+          "data_version",
+          "diagnosis_awal"
+        ],
+        "title": "BusinessSetupOut",
+        "type": "object"
+      },
+      "BusinessSummaryOut": {
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "jenis_usaha": {
+            "title": "Jenis Usaha",
+            "type": "string"
+          },
+          "jumlah_karyawan": {
+            "title": "Jumlah Karyawan",
+            "type": "integer"
+          },
+          "lama_usaha_bulan": {
+            "title": "Lama Usaha Bulan",
+            "type": "integer"
+          },
+          "modal_awal": {
+            "title": "Modal Awal",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "nib_status": {
+            "title": "Nib Status",
+            "type": "string"
+          },
+          "rekening_terpisah": {
+            "title": "Rekening Terpisah",
+            "type": "boolean"
+          },
+          "setup_complete": {
+            "title": "Setup Complete",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "jenis_usaha",
+          "lama_usaha_bulan",
+          "jumlah_karyawan",
+          "nib_status",
+          "rekening_terpisah",
+          "modal_awal",
+          "setup_complete",
+          "data_version"
+        ],
+        "title": "BusinessSummaryOut",
+        "type": "object"
+      },
+      "CardListOut": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cards"
+        ],
+        "title": "CardListOut",
+        "type": "object"
+      },
+      "CardOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "problem_id": {
+            "format": "uuid",
+            "title": "Problem Id",
+            "type": "string"
+          },
+          "problem_status": {
+            "title": "Problem Status",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verified_by_data": {
+            "title": "Verified By Data",
+            "type": "boolean"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "problem_id",
+          "rule_id",
+          "severity",
+          "problem_status",
+          "title",
+          "steps",
+          "why",
+          "rank",
+          "target_date",
+          "status",
+          "verified_by_data"
+        ],
+        "title": "CardOut",
+        "type": "object"
+      },
+      "CardPatchIn": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "belum_mulai",
+                  "dikerjakan",
+                  "selesai",
+                  "dilewati"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "title": "CardPatchIn",
+        "type": "object"
+      },
+      "CashFlowOut": {
+        "properties": {
+          "arus_bersih": {
+            "title": "Arus Bersih",
+            "type": "integer"
+          },
+          "burn_bulanan": {
+            "title": "Burn Bulanan",
+            "type": "integer"
+          },
+          "kas_keluar": {
+            "title": "Kas Keluar",
+            "type": "integer"
+          },
+          "kas_masuk": {
+            "title": "Kas Masuk",
+            "type": "integer"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "runway_bulan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runway Bulan"
+          },
+          "saldo_akhir": {
+            "title": "Saldo Akhir",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period_start",
+          "period_end",
+          "kas_masuk",
+          "kas_keluar",
+          "arus_bersih",
+          "saldo_akhir",
+          "burn_bulanan",
+          "runway_bulan"
+        ],
+        "title": "CashFlowOut",
+        "type": "object"
+      },
+      "ChatHistoryOut": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "messages",
+          "next_before"
+        ],
+        "title": "ChatHistoryOut",
+        "type": "object"
+      },
+      "ChatMessageOut": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fact_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Refs",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "content",
+          "scope",
+          "fact_refs",
+          "created_at"
+        ],
+        "title": "ChatMessageOut",
+        "type": "object"
+      },
+      "ConfidenceOut": {
+        "properties": {
+          "k": {
+            "title": "K",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "k",
+          "level",
+          "label",
+          "reason"
+        ],
+        "title": "ConfidenceOut",
+        "type": "object"
+      },
+      "ConfirmItemIn": {
+        "properties": {
+          "category_code": {
+            "default": "bahan_baku",
+            "title": "Category Code",
+            "type": "string"
+          },
+          "item_master_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Master Id"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Qty"
+          },
+          "subtotal": {
+            "minimum": 0.0,
+            "title": "Subtotal",
+            "type": "integer"
+          },
+          "unit_price": {
+            "minimum": 0.0,
+            "title": "Unit Price",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "qty",
+          "unit_price",
+          "subtotal"
+        ],
+        "title": "ConfirmItemIn",
+        "type": "object"
+      },
+      "ConsentIn": {
+        "properties": {
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "financial_processing",
+              "ai_processing"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "version",
+          "granted"
+        ],
+        "title": "ConsentIn",
+        "type": "object"
+      },
+      "ConsentOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "financial_processing",
+              "ai_processing"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "version",
+          "granted",
+          "created_at"
+        ],
+        "title": "ConsentOut",
+        "type": "object"
+      },
+      "ConsentUpdateIn": {
+        "properties": {
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "financial_processing",
+              "ai_processing"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "version",
+          "granted"
+        ],
+        "title": "ConsentUpdateIn",
+        "type": "object"
+      },
+      "ConsentsListOut": {
+        "properties": {
+          "consents": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentOut"
+            },
+            "title": "Consents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "consents"
+        ],
+        "title": "ConsentsListOut",
+        "type": "object"
+      },
+      "ConsultIn": {
+        "properties": {
+          "question": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "ConsultIn",
+        "type": "object"
+      },
+      "ConsultOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "fact_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Refs",
+            "type": "array"
+          },
+          "fallback_used": {
+            "title": "Fallback Used",
+            "type": "boolean"
+          },
+          "message_id": {
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "refusal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal Reason"
+          },
+          "remaining_today": {
+            "title": "Remaining Today",
+            "type": "integer"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "scope",
+          "answer",
+          "fact_refs",
+          "refusal_reason",
+          "fallback_used",
+          "remaining_today"
+        ],
+        "title": "ConsultOut",
+        "type": "object"
+      },
+      "DailyRecapIn": {
+        "properties": {
+          "recap_date": {
+            "format": "date",
+            "title": "Recap Date",
+            "type": "string"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recap_date",
+          "total"
+        ],
+        "title": "DailyRecapIn",
+        "type": "object"
+      },
+      "DailyRecapOut": {
+        "properties": {
+          "added_amount": {
+            "title": "Added Amount",
+            "type": "integer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MetaOut"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          }
+        },
+        "required": [
+          "added_amount",
+          "transaction_id",
+          "meta"
+        ],
+        "title": "DailyRecapOut",
+        "type": "object"
+      },
+      "DeleteAccountIn": {
+        "properties": {
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "DeleteAccountIn",
+        "type": "object"
+      },
+      "DiagnosisAwalOut": {
+        "properties": {
+          "n_ind": {
+            "title": "N Ind",
+            "type": "integer"
+          },
+          "provisional": {
+            "title": "Provisional",
+            "type": "boolean"
+          },
+          "skor": {
+            "title": "Skor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skor",
+          "n_ind",
+          "provisional"
+        ],
+        "title": "DiagnosisAwalOut",
+        "type": "object"
+      },
+      "DiagnosisOut": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "breakeven": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BreakevenOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/ConfidenceOut"
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "diagnosis_awal": {
+            "title": "Diagnosis Awal",
+            "type": "boolean"
+          },
+          "disclaimer": {
+            "default": "Skor ini pemandu kesiapan usaha, bukan penilaian kelayakan kredit.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "hari_data": {
+            "title": "Hari Data",
+            "type": "integer"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorOut"
+            },
+            "title": "Indicators",
+            "type": "array"
+          },
+          "is_provisional": {
+            "title": "Is Provisional",
+            "type": "boolean"
+          },
+          "n_ind": {
+            "title": "N Ind",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "as_of",
+          "data_version",
+          "score",
+          "category",
+          "color",
+          "is_provisional",
+          "n_ind",
+          "hari_data",
+          "diagnosis_awal",
+          "confidence",
+          "indicators",
+          "breakeven"
+        ],
+        "title": "DiagnosisOut",
+        "type": "object"
+      },
+      "GateBrief": {
+        "properties": {
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "met",
+          "reasons"
+        ],
+        "title": "GateBrief",
+        "type": "object"
+      },
+      "GateOut": {
+        "properties": {
+          "confidence_level": {
+            "title": "Confidence Level",
+            "type": "string"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "score_min": {
+            "title": "Score Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "met",
+          "reasons",
+          "score",
+          "score_min",
+          "confidence_level"
+        ],
+        "title": "GateOut",
+        "type": "object"
+      },
+      "GenerateOut": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "fallback_used": {
+            "title": "Fallback Used",
+            "type": "boolean"
+          },
+          "generated": {
+            "title": "Generated",
+            "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "cards",
+          "generated",
+          "fallback_used",
+          "fallback_reason",
+          "label"
+        ],
+        "title": "GenerateOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HealthOut": {
         "properties": {
           "status": {
@@ -13,6 +1808,2852 @@
         ],
         "title": "HealthOut",
         "type": "object"
+      },
+      "HighlightOut": {
+        "properties": {
+          "fact_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Refs",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "fact_refs"
+        ],
+        "title": "HighlightOut",
+        "type": "object"
+      },
+      "HistoryOut": {
+        "properties": {
+          "snapshots": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotOut"
+            },
+            "title": "Snapshots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshots"
+        ],
+        "title": "HistoryOut",
+        "type": "object"
+      },
+      "ImportCommitIn": {
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ImportDecisionIn"
+            },
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "title": "ImportCommitIn",
+        "type": "object"
+      },
+      "ImportCommitOut": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "skipped",
+          "data_version"
+        ],
+        "title": "ImportCommitOut",
+        "type": "object"
+      },
+      "ImportDecisionIn": {
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "skip"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "row_id": {
+            "format": "uuid",
+            "title": "Row Id",
+            "type": "string"
+          },
+          "tag": {
+            "default": "belum_ditag",
+            "enum": [
+              "usaha",
+              "pribadi",
+              "belum_ditag"
+            ],
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_id",
+          "action"
+        ],
+        "title": "ImportDecisionIn",
+        "type": "object"
+      },
+      "ImportPreviewOut": {
+        "properties": {
+          "import_id": {
+            "format": "uuid",
+            "title": "Import Id",
+            "type": "string"
+          },
+          "rows_preview": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowOut"
+            },
+            "title": "Rows Preview",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ImportSummaryOut"
+          }
+        },
+        "required": [
+          "import_id",
+          "rows_preview",
+          "summary"
+        ],
+        "title": "ImportPreviewOut",
+        "type": "object"
+      },
+      "ImportRowOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "match_status": {
+            "title": "Match Status",
+            "type": "string"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurred_on",
+          "description",
+          "direction",
+          "amount",
+          "match_status"
+        ],
+        "title": "ImportRowOut",
+        "type": "object"
+      },
+      "ImportSummaryOut": {
+        "properties": {
+          "belum_tercatat": {
+            "title": "Belum Tercatat",
+            "type": "integer"
+          },
+          "cocok": {
+            "title": "Cocok",
+            "type": "integer"
+          },
+          "duplikat": {
+            "title": "Duplikat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cocok",
+          "belum_tercatat",
+          "duplikat"
+        ],
+        "title": "ImportSummaryOut",
+        "type": "object"
+      },
+      "IndicatorOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "missing_requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Requirement"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "weight",
+          "available",
+          "score",
+          "color",
+          "missing_requirement",
+          "inputs"
+        ],
+        "title": "IndicatorOut",
+        "type": "object"
+      },
+      "ItemListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemMasterOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ItemListOut",
+        "type": "object"
+      },
+      "ItemMasterOut": {
+        "properties": {
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_unit_price": {
+            "title": "Last Unit Price",
+            "type": "integer"
+          },
+          "min_stock": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Stock"
+          },
+          "stock_qty": {
+            "title": "Stock Qty",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "canonical_name",
+          "unit",
+          "last_unit_price",
+          "stock_qty",
+          "min_stock",
+          "category_code"
+        ],
+        "title": "ItemMasterOut",
+        "type": "object"
+      },
+      "ItemPatchIn": {
+        "properties": {
+          "alias_baru": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias Baru"
+          },
+          "canonical_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Name"
+          },
+          "min_stock": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Stock"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "title": "ItemPatchIn",
+        "type": "object"
+      },
+      "JobAcceptedOut": {
+        "properties": {
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "JobAcceptedOut",
+        "type": "object"
+      },
+      "JobOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "created_at",
+          "finished_at",
+          "expires_at",
+          "download_url",
+          "error"
+        ],
+        "title": "JobOut",
+        "type": "object"
+      },
+      "LoginIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginIn",
+        "type": "object"
+      },
+      "MeOut": {
+        "properties": {
+          "business": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consents": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentOut"
+            },
+            "title": "Consents",
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user",
+          "business",
+          "consents"
+        ],
+        "title": "MeOut",
+        "type": "object"
+      },
+      "MetaOut": {
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data_version"
+        ],
+        "title": "MetaOut",
+        "type": "object"
+      },
+      "MoneyRange": {
+        "properties": {
+          "display": {
+            "title": "Display",
+            "type": "string"
+          },
+          "maks": {
+            "title": "Maks",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min",
+          "maks",
+          "display"
+        ],
+        "title": "MoneyRange",
+        "type": "object"
+      },
+      "NarrativeIn": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/PeriodIn"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "NarrativeIn",
+        "type": "object"
+      },
+      "NarrativeOut": {
+        "properties": {
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "caveat": {
+            "title": "Caveat",
+            "type": "string"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "fallback_used": {
+            "title": "Fallback Used",
+            "type": "boolean"
+          },
+          "highlights": {
+            "items": {
+              "$ref": "#/components/schemas/HighlightOut"
+            },
+            "title": "Highlights",
+            "type": "array"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "narrative": {
+            "title": "Narrative",
+            "type": "string"
+          }
+        },
+        "required": [
+          "narrative",
+          "highlights",
+          "caveat",
+          "fallback_used",
+          "fallback_reason",
+          "label",
+          "cached"
+        ],
+        "title": "NarrativeOut",
+        "type": "object"
+      },
+      "OcrFieldNum": {
+        "properties": {
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "confidence"
+        ],
+        "title": "OcrFieldNum",
+        "type": "object"
+      },
+      "OcrFieldStr": {
+        "properties": {
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "confidence"
+        ],
+        "title": "OcrFieldStr",
+        "type": "object"
+      },
+      "OcrImageQuality": {
+        "properties": {
+          "blur_score": {
+            "default": 0.1,
+            "title": "Blur Score",
+            "type": "number"
+          },
+          "readable": {
+            "default": true,
+            "title": "Readable",
+            "type": "boolean"
+          }
+        },
+        "title": "OcrImageQuality",
+        "type": "object"
+      },
+      "OcrItemOut": {
+        "properties": {
+          "category_confidence": {
+            "default": 0.8,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Category Confidence",
+            "type": "number"
+          },
+          "name": {
+            "$ref": "#/components/schemas/OcrFieldStr"
+          },
+          "qty": {
+            "$ref": "#/components/schemas/OcrFieldNum"
+          },
+          "subtotal": {
+            "$ref": "#/components/schemas/OcrFieldNum"
+          },
+          "suggested_category": {
+            "default": "bahan_baku",
+            "title": "Suggested Category",
+            "type": "string"
+          },
+          "unit_price": {
+            "$ref": "#/components/schemas/OcrFieldNum"
+          }
+        },
+        "required": [
+          "name",
+          "qty",
+          "unit_price",
+          "subtotal"
+        ],
+        "title": "OcrItemOut",
+        "type": "object"
+      },
+      "OcrModelMeta": {
+        "properties": {
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "latency_ms"
+        ],
+        "title": "OcrModelMeta",
+        "type": "object"
+      },
+      "OcrReceiptOut": {
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/OcrFieldStr"
+          },
+          "image_quality": {
+            "$ref": "#/components/schemas/OcrImageQuality"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OcrItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "merchant": {
+            "$ref": "#/components/schemas/OcrFieldStr"
+          },
+          "model": {
+            "$ref": "#/components/schemas/OcrModelMeta"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/OcrFieldNum"
+          }
+        },
+        "required": [
+          "request_id",
+          "merchant",
+          "date",
+          "items",
+          "total",
+          "image_quality",
+          "model"
+        ],
+        "title": "OcrReceiptOut",
+        "type": "object"
+      },
+      "PeriodIn": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "PeriodIn",
+        "type": "object"
+      },
+      "PlanOut": {
+        "properties": {
+          "banner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banner"
+          },
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "caveat": {
+            "title": "Caveat",
+            "type": "string"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "fallback_used": {
+            "title": "Fallback Used",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "projection": {
+            "$ref": "#/components/schemas/ProjectionOut"
+          },
+          "ringkasan": {
+            "title": "Ringkasan",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStageOut"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plan_id",
+          "ringkasan",
+          "stages",
+          "caveat",
+          "banner",
+          "projection",
+          "fallback_used",
+          "fallback_reason",
+          "label",
+          "cached"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "PlanStageOut": {
+        "properties": {
+          "aktivitas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aktivitas",
+            "type": "array"
+          },
+          "fact_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Refs",
+            "type": "array"
+          },
+          "indikator_keberhasilan": {
+            "title": "Indikator Keberhasilan",
+            "type": "string"
+          },
+          "minggu": {
+            "title": "Minggu",
+            "type": "string"
+          },
+          "tahap": {
+            "title": "Tahap",
+            "type": "integer"
+          },
+          "tujuan": {
+            "title": "Tujuan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tahap",
+          "minggu",
+          "tujuan",
+          "aktivitas",
+          "indikator_keberhasilan",
+          "fact_refs"
+        ],
+        "title": "PlanStageOut",
+        "type": "object"
+      },
+      "ProblemListOut": {
+        "properties": {
+          "confidence_label": {
+            "title": "Confidence Label",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "required": [
+          "items",
+          "confidence_label",
+          "message"
+        ],
+        "title": "ProblemListOut",
+        "type": "object"
+      },
+      "ProblemOut": {
+        "properties": {
+          "dampak": {
+            "title": "Dampak",
+            "type": "integer"
+          },
+          "dampak_rp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dampak Rp"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "title": "Facts",
+            "type": "object"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kemudahan": {
+            "title": "Kemudahan",
+            "type": "integer"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snoozed Until"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "target_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weeks"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trigger_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Value"
+          }
+        },
+        "required": [
+          "id",
+          "rule_id",
+          "title",
+          "summary",
+          "severity",
+          "dampak",
+          "kemudahan",
+          "priority",
+          "rank",
+          "target_weeks",
+          "trigger_value",
+          "dampak_rp",
+          "facts",
+          "status",
+          "first_seen_at",
+          "resolved_at",
+          "snoozed_until"
+        ],
+        "title": "ProblemOut",
+        "type": "object"
+      },
+      "ProblemPatchIn": {
+        "properties": {
+          "status": {
+            "const": "diabaikan",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ProblemPatchIn",
+        "type": "object"
+      },
+      "ProductIn": {
+        "properties": {
+          "kemasan_cost": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Kemasan Cost",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "minimum": 0.0,
+            "title": "Price",
+            "type": "integer"
+          },
+          "recipe": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeIn"
+            },
+            "title": "Recipe",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "price"
+        ],
+        "title": "ProductIn",
+        "type": "object"
+      },
+      "ProductListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ProductListOut",
+        "type": "object"
+      },
+      "ProductOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "hpp": {
+            "title": "Hpp",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kemasan_cost": {
+            "title": "Kemasan Cost",
+            "type": "integer"
+          },
+          "low_margin": {
+            "title": "Low Margin",
+            "type": "boolean"
+          },
+          "margin_pct": {
+            "title": "Margin Pct",
+            "type": "string"
+          },
+          "margin_rp": {
+            "title": "Margin Rp",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price",
+          "kemasan_cost",
+          "active",
+          "hpp",
+          "margin_rp",
+          "margin_pct",
+          "low_margin"
+        ],
+        "title": "ProductOut",
+        "type": "object"
+      },
+      "ProfitLossOut": {
+        "properties": {
+          "gm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gm"
+          },
+          "hari_data": {
+            "title": "Hari Data",
+            "type": "integer"
+          },
+          "hpp": {
+            "title": "Hpp",
+            "type": "integer"
+          },
+          "hpp_label": {
+            "title": "Hpp Label",
+            "type": "string"
+          },
+          "hpp_method": {
+            "title": "Hpp Method",
+            "type": "string"
+          },
+          "laba_kotor": {
+            "title": "Laba Kotor",
+            "type": "integer"
+          },
+          "laba_operasional": {
+            "title": "Laba Operasional",
+            "type": "integer"
+          },
+          "nm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nm"
+          },
+          "omzet": {
+            "title": "Omzet",
+            "type": "integer"
+          },
+          "opex_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Opex By Category",
+            "type": "object"
+          },
+          "opex_total": {
+            "title": "Opex Total",
+            "type": "integer"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_start",
+          "period_end",
+          "hari_data",
+          "omzet",
+          "hpp",
+          "hpp_method",
+          "hpp_label",
+          "laba_kotor",
+          "opex_by_category",
+          "opex_total",
+          "laba_operasional",
+          "gm",
+          "nm"
+        ],
+        "title": "ProfitLossOut",
+        "type": "object"
+      },
+      "ProjectionIn": {
+        "properties": {
+          "assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssumptionsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal": {
+            "enum": [
+              "tambah_alat",
+              "buka_cabang",
+              "tambah_stok"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "investasi_maks": {
+            "exclusiveMinimum": 0.0,
+            "title": "Investasi Maks",
+            "type": "integer"
+          },
+          "investasi_min": {
+            "exclusiveMinimum": 0.0,
+            "title": "Investasi Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goal",
+          "investasi_min",
+          "investasi_maks"
+        ],
+        "title": "ProjectionIn",
+        "type": "object"
+      },
+      "ProjectionOut": {
+        "properties": {
+          "assumptions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/GateBrief"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "hari_data": {
+            "title": "Hari Data",
+            "type": "integer"
+          },
+          "kebutuhan_display": {
+            "title": "Kebutuhan Display",
+            "type": "string"
+          },
+          "kebutuhan_maks": {
+            "title": "Kebutuhan Maks",
+            "type": "integer"
+          },
+          "kebutuhan_min": {
+            "title": "Kebutuhan Min",
+            "type": "integer"
+          },
+          "min_data_met": {
+            "title": "Min Data Met",
+            "type": "boolean"
+          },
+          "modal_kerja": {
+            "$ref": "#/components/schemas/MoneyRange"
+          },
+          "payback_display": {
+            "title": "Payback Display",
+            "type": "string"
+          },
+          "payback_maks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Maks"
+          },
+          "payback_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Min"
+          },
+          "payback_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Note"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "goal",
+          "modal_kerja",
+          "kebutuhan_min",
+          "kebutuhan_maks",
+          "kebutuhan_display",
+          "payback_min",
+          "payback_maks",
+          "payback_display",
+          "payback_note",
+          "warnings",
+          "assumptions",
+          "gate",
+          "hari_data",
+          "min_data_met",
+          "disclaimer"
+        ],
+        "title": "ProjectionOut",
+        "type": "object"
+      },
+      "QuickSaleIn": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "client_uuid": {
+            "format": "uuid",
+            "title": "Client Uuid",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuickSaleItemIn"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          }
+        },
+        "required": [
+          "client_uuid"
+        ],
+        "title": "QuickSaleIn",
+        "type": "object"
+      },
+      "QuickSaleItemIn": {
+        "properties": {
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Qty"
+          }
+        },
+        "required": [
+          "product_id",
+          "qty"
+        ],
+        "title": "QuickSaleItemIn",
+        "type": "object"
+      },
+      "ReceiptConfirmIn": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "category_code": {
+            "default": "bahan_baku",
+            "title": "Category Code",
+            "type": "string"
+          },
+          "client_uuid": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Uuid"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "force_duplicate": {
+            "default": false,
+            "title": "Force Duplicate",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmItemIn"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "merchant": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Merchant",
+            "type": "string"
+          },
+          "total": {
+            "exclusiveMinimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "merchant",
+          "date",
+          "total"
+        ],
+        "title": "ReceiptConfirmIn",
+        "type": "object"
+      },
+      "ReceiptConfirmOut": {
+        "properties": {
+          "impacts": {
+            "$ref": "#/components/schemas/ReceiptImpactsOut"
+          },
+          "transaction_id": {
+            "format": "uuid",
+            "title": "Transaction Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transaction_id",
+          "impacts"
+        ],
+        "title": "ReceiptConfirmOut",
+        "type": "object"
+      },
+      "ReceiptDuplicateOut": {
+        "properties": {
+          "level": {
+            "enum": [
+              "none",
+              "soft",
+              "hard"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "similar_receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similar Receipt Id"
+          }
+        },
+        "required": [
+          "level"
+        ],
+        "title": "ReceiptDuplicateOut",
+        "type": "object"
+      },
+      "ReceiptFlagsOut": {
+        "properties": {
+          "kolom_kuning": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kolom Kuning",
+            "type": "array"
+          },
+          "total_mismatch": {
+            "title": "Total Mismatch",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kolom_kuning",
+          "total_mismatch"
+        ],
+        "title": "ReceiptFlagsOut",
+        "type": "object"
+      },
+      "ReceiptImpactsOut": {
+        "properties": {
+          "anomalies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Anomalies",
+            "type": "array"
+          },
+          "hpp_updated": {
+            "title": "Hpp Updated",
+            "type": "integer"
+          },
+          "stok_updated": {
+            "title": "Stok Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stok_updated",
+          "hpp_updated",
+          "anomalies"
+        ],
+        "title": "ReceiptImpactsOut",
+        "type": "object"
+      },
+      "ReceiptScanOut": {
+        "properties": {
+          "duplicate": {
+            "$ref": "#/components/schemas/ReceiptDuplicateOut"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/ReceiptFlagsOut"
+          },
+          "ocr": {
+            "$ref": "#/components/schemas/OcrReceiptOut"
+          },
+          "receipt_id": {
+            "format": "uuid",
+            "title": "Receipt Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "ocr",
+          "flags",
+          "duplicate"
+        ],
+        "title": "ReceiptScanOut",
+        "type": "object"
+      },
+      "RecipeIn": {
+        "properties": {
+          "item_master_id": {
+            "format": "uuid",
+            "title": "Item Master Id",
+            "type": "string"
+          },
+          "qty_per_unit": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Qty Per Unit"
+          }
+        },
+        "required": [
+          "item_master_id",
+          "qty_per_unit"
+        ],
+        "title": "RecipeIn",
+        "type": "object"
+      },
+      "RefreshIn": {
+        "properties": {
+          "refresh_token": {
+            "minLength": 1,
+            "title": "Refresh Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshIn",
+        "type": "object"
+      },
+      "RegisterIn": {
+        "properties": {
+          "consents": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentIn"
+            },
+            "minItems": 1,
+            "title": "Consents",
+            "type": "array"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "consents"
+        ],
+        "title": "RegisterIn",
+        "type": "object"
+      },
+      "RegisterOut": {
+        "properties": {
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "RegisterOut",
+        "type": "object"
+      },
+      "SetupAssetIn": {
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "minimum": 0.0,
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "SetupAssetIn",
+        "type": "object"
+      },
+      "SetupAssetOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "value"
+        ],
+        "title": "SetupAssetOut",
+        "type": "object"
+      },
+      "SetupDebtIn": {
+        "properties": {
+          "creditor": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Creditor",
+            "type": "string"
+          },
+          "monthly_installment": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Monthly Installment",
+            "type": "integer"
+          },
+          "remaining": {
+            "minimum": 0.0,
+            "title": "Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "creditor",
+          "remaining"
+        ],
+        "title": "SetupDebtIn",
+        "type": "object"
+      },
+      "SetupDebtOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "creditor": {
+            "title": "Creditor",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "monthly_installment": {
+            "title": "Monthly Installment",
+            "type": "integer"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "creditor",
+          "remaining",
+          "monthly_installment",
+          "active"
+        ],
+        "title": "SetupDebtOut",
+        "type": "object"
+      },
+      "SnapshotOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "confidence_k": {
+            "title": "Confidence K",
+            "type": "string"
+          },
+          "confidence_level": {
+            "title": "Confidence Level",
+            "type": "string"
+          },
+          "delta_prev": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Prev"
+          },
+          "hari_data": {
+            "title": "Hari Data",
+            "type": "integer"
+          },
+          "is_live": {
+            "title": "Is Live",
+            "type": "boolean"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "n_ind": {
+            "title": "N Ind",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "score",
+          "category",
+          "confidence_level",
+          "confidence_k",
+          "hari_data",
+          "n_ind",
+          "delta_prev",
+          "is_live"
+        ],
+        "title": "SnapshotOut",
+        "type": "object"
+      },
+      "StockAdjustIn": {
+        "properties": {
+          "delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Delta"
+          },
+          "item_master_id": {
+            "format": "uuid",
+            "title": "Item Master Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "adjust",
+            "enum": [
+              "opening",
+              "purchase",
+              "sale",
+              "adjust"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_master_id",
+          "delta"
+        ],
+        "title": "StockAdjustIn",
+        "type": "object"
+      },
+      "StockInitialIn": {
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "qty": {
+            "minimum": 0.0,
+            "title": "Qty",
+            "type": "number"
+          },
+          "unit": {
+            "default": "pcs",
+            "maxLength": 32,
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "qty"
+        ],
+        "title": "StockInitialIn",
+        "type": "object"
+      },
+      "StockItemOut": {
+        "properties": {
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "days_cover": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Cover"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "low": {
+            "title": "Low",
+            "type": "boolean"
+          },
+          "stock_qty": {
+            "title": "Stock Qty",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "canonical_name",
+          "unit",
+          "stock_qty",
+          "days_cover",
+          "low"
+        ],
+        "title": "StockItemOut",
+        "type": "object"
+      },
+      "StockListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StockItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "StockListOut",
+        "type": "object"
+      },
+      "StockMovementOut": {
+        "properties": {
+          "delta": {
+            "title": "Delta",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_master_id": {
+            "format": "uuid",
+            "title": "Item Master Id",
+            "type": "string"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "item_master_id",
+          "delta",
+          "reason",
+          "occurred_on"
+        ],
+        "title": "StockMovementOut",
+        "type": "object"
+      },
+      "SyncBatchIn": {
+        "properties": {
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/SyncOperationIn"
+            },
+            "maxItems": 100,
+            "title": "Operations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "title": "SyncBatchIn",
+        "type": "object"
+      },
+      "SyncBatchOut": {
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SyncOpResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "data_version"
+        ],
+        "title": "SyncBatchOut",
+        "type": "object"
+      },
+      "SyncChangeOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "amount",
+          "occurred_on",
+          "tag",
+          "deleted_at",
+          "updated_at"
+        ],
+        "title": "SyncChangeOut",
+        "type": "object"
+      },
+      "SyncChangesOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SyncChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "next_cursor": {
+            "title": "Next Cursor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes",
+          "next_cursor"
+        ],
+        "title": "SyncChangesOut",
+        "type": "object"
+      },
+      "SyncOpResultOut": {
+        "properties": {
+          "client_uuid": {
+            "format": "uuid",
+            "title": "Client Uuid",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "server_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Id"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "duplicate",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_uuid",
+          "status"
+        ],
+        "title": "SyncOpResultOut",
+        "type": "object"
+      },
+      "SyncOperationIn": {
+        "properties": {
+          "client_uuid": {
+            "format": "uuid",
+            "title": "Client Uuid",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "type": {
+            "enum": [
+              "create_transaction",
+              "delete_transaction"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "client_uuid",
+          "payload"
+        ],
+        "title": "SyncOperationIn",
+        "type": "object"
+      },
+      "TokenOut": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "refresh_token",
+          "expires_in"
+        ],
+        "title": "TokenOut",
+        "type": "object"
+      },
+      "TrendPointOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "omzet": {
+            "title": "Omzet",
+            "type": "integer"
+          },
+          "pengeluaran": {
+            "title": "Pengeluaran",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "omzet",
+          "pengeluaran",
+          "margin"
+        ],
+        "title": "TrendPointOut",
+        "type": "object"
+      },
+      "TrendsOut": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "granularity": {
+            "title": "Granularity",
+            "type": "string"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPointOut"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "range",
+          "granularity",
+          "start",
+          "end",
+          "series"
+        ],
+        "title": "TrendsOut",
+        "type": "object"
+      },
+      "TxCreateIn": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "amount": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "client_uuid": {
+            "format": "uuid",
+            "title": "Client Uuid",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "source": {
+            "default": "manual",
+            "enum": [
+              "receipt",
+              "bank_import",
+              "quick_sale",
+              "manual",
+              "daily_recap"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "tag": {
+            "default": "usaha",
+            "enum": [
+              "usaha",
+              "pribadi",
+              "belum_ditag"
+            ],
+            "title": "Tag",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "sale",
+              "expense",
+              "capital_in",
+              "asset_purchase",
+              "debt_payment"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_uuid",
+          "type",
+          "amount",
+          "occurred_on"
+        ],
+        "title": "TxCreateIn",
+        "type": "object"
+      },
+      "TxCreateOut": {
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/MetaOut"
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/TxOut"
+          }
+        },
+        "required": [
+          "transaction",
+          "meta"
+        ],
+        "title": "TxCreateOut",
+        "type": "object"
+      },
+      "TxListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TxOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "TxListOut",
+        "type": "object"
+      },
+      "TxOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "client_uuid": {
+            "format": "uuid",
+            "title": "Client Uuid",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "occurred_on": {
+            "format": "date",
+            "title": "Occurred On",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "type",
+          "category_code",
+          "amount",
+          "occurred_on",
+          "tag",
+          "source",
+          "client_uuid",
+          "note",
+          "created_at"
+        ],
+        "title": "TxOut",
+        "type": "object"
+      },
+      "TxPatchIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "occurred_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred On"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "enum": [
+                  "usaha",
+                  "pribadi",
+                  "belum_ditag"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          }
+        },
+        "title": "TxPatchIn",
+        "type": "object"
+      },
+      "UserOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "created_at"
+        ],
+        "title": "UserOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -22,6 +4663,897 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/action-cards": {
+      "get": {
+        "operationId": "list_cards_api_v1_action_cards_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "belum_mulai",
+                    "dikerjakan",
+                    "selesai",
+                    "dilewati"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Cards",
+        "tags": [
+          "action-plan"
+        ]
+      }
+    },
+    "/api/v1/action-cards/{card_id}": {
+      "patch": {
+        "operationId": "patch_card_api_v1_action_cards__card_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Card",
+        "tags": [
+          "action-plan"
+        ]
+      }
+    },
+    "/api/v1/action-plan/generate": {
+      "post": {
+        "description": "Buat kartu untuk maksimal 5 masalah aktif teratas yang belum punya kartu.",
+        "operationId": "generate_action_plan_api_v1_action_plan_generate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Generate Action Plan",
+        "tags": [
+          "action-plan"
+        ]
+      }
+    },
+    "/api/v1/ai/consult": {
+      "post": {
+        "description": "Tanya jawab berbasis ringkasan angka (bukan data mentah). Batas 30 pesan per hari.",
+        "operationId": "consult_api_v1_ai_consult_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consult",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/consult/history": {
+      "get": {
+        "description": "Riwayat terbaru lebih dulu; `next_before` untuk halaman berikutnya (isi didekripsi).",
+        "operationId": "consult_history_api_v1_ai_consult_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consult History",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/narrative": {
+      "post": {
+        "description": "Narasi <= 120 kata dari angka Rule Engine. Tanpa persetujuan AI, atau bila AI gagal\nvalidasi, yang tampil adalah template tetap berlabel 'penjelasan otomatis sederhana'.",
+        "operationId": "narrative_api_v1_ai_narrative_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NarrativeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NarrativeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Narrative",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/anomalies": {
+      "get": {
+        "operationId": "list_anomalies_api_v1_anomalies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "baru",
+              "enum": [
+                "baru",
+                "wajar",
+                "salah_catat"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Anomalies",
+        "tags": [
+          "anomalies"
+        ]
+      }
+    },
+    "/api/v1/anomalies/{anomaly_id}": {
+      "patch": {
+        "description": "'wajar': tidak dihitung di A_tinggi. 'salah_catat': pengguna mengoreksi transaksi terkait.",
+        "operationId": "patch_anomaly_api_v1_anomalies__anomaly_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "anomaly_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Anomaly Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnomalyPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Anomaly",
+        "tags": [
+          "anomalies"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_auth_logout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "refresh_api_v1_auth_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/business": {
+      "get": {
+        "operationId": "get_business_api_v1_business_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Business",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/business/profile": {
+      "put": {
+        "operationId": "upsert_profile_api_v1_business_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upsert Profile",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/business/setup": {
+      "put": {
+        "operationId": "update_setup_api_v1_business_setup_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessSetupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSetupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Setup",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/diagnosis": {
+      "get": {
+        "operationId": "get_diagnosis_api_v1_diagnosis_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosisOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Diagnosis",
+        "tags": [
+          "diagnosis"
+        ]
+      }
+    },
+    "/api/v1/diagnosis/gate": {
+      "get": {
+        "description": "Gerbang langkah 10 (PRD 2.3): rekomendasi, bukan penghalang.",
+        "operationId": "get_gate_api_v1_diagnosis_gate_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Gate",
+        "tags": [
+          "diagnosis"
+        ]
+      }
+    },
+    "/api/v1/diagnosis/history": {
+      "get": {
+        "description": "Snapshot bulanan non-sementara (PRD 3.6, E1-04) ditambah bulan berjalan secara langsung.\n\nSnapshot ditulis oleh pekerjaan terjadwal di Tahap 5; sampai itu ada, riwayat hanya\nberisi bulan berjalan bila skornya bukan sementara. Selisih antarbulan dihitung di sini\n(kode), bukan oleh AI.",
+        "operationId": "diagnosis_history_api_v1_diagnosis_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "months",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Months",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Diagnosis History",
+        "tags": [
+          "diagnosis"
+        ]
+      }
+    },
+    "/api/v1/growth/plan": {
+      "post": {
+        "description": "Rencana tumbuh bertahap (F-04). Angka dari Proyeksi Modal; AI hanya menyusun narasinya.\nButuh minimal 30 hari data. Gerbang belum terpenuhi tetap boleh, dengan banner peringatan.",
+        "operationId": "growth_plan_api_v1_growth_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Growth Plan",
+        "tags": [
+          "growth"
+        ]
+      }
+    },
+    "/api/v1/growth/projection": {
+      "post": {
+        "operationId": "growth_projection_api_v1_growth_projection_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Growth Projection",
+        "tags": [
+          "growth"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -61,6 +5593,1743 @@
         "summary": "Health Db",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/imports/bank-csv": {
+      "post": {
+        "operationId": "upload_bank_csv_api_v1_imports_bank_csv_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_bank_csv_api_v1_imports_bank_csv_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Bank Csv",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{import_id}/commit": {
+      "post": {
+        "operationId": "commit_bank_csv_api_v1_imports__import_id__commit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCommitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCommitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Commit Bank Csv",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/items": {
+      "get": {
+        "operationId": "list_items_api_v1_items_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Items",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/items/{item_id}": {
+      "patch": {
+        "operationId": "patch_item_api_v1_items__item_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemMasterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Item",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_api_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/download": {
+      "get": {
+        "operationId": "download_job_api_v1_jobs__job_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "delete": {
+        "description": "Hapus akun dan seluruh data secara permanen. Akun langsung tidak bisa dipakai (token dan\nlogin ditolak); penghapusan data berjalan sebagai pekerjaan latar.",
+        "operationId": "delete_my_account_api_v1_me_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAcceptedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete My Account",
+        "tags": [
+          "me"
+        ]
+      },
+      "get": {
+        "operationId": "get_me_api_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Me",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/consents": {
+      "put": {
+        "operationId": "update_consent_api_v1_me_consents_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentsListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Consent",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "post": {
+        "description": "Ekspor seluruh data (JSON) sebagai pekerjaan latar; ambil lewat GET /jobs/{id}.",
+        "operationId": "export_my_data_api_v1_me_export_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAcceptedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export My Data",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/problems": {
+      "get": {
+        "operationId": "list_problems_api_v1_problems_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "aktif",
+              "enum": [
+                "aktif",
+                "selesai",
+                "diabaikan"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Problems",
+        "tags": [
+          "problems"
+        ]
+      }
+    },
+    "/api/v1/problems/{problem_id}": {
+      "patch": {
+        "description": "Sembunyikan masalah selama 30 hari. Masalah tetap dihitung 'terbuka' oleh gerbang.",
+        "operationId": "patch_problem_api_v1_problems__problem_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "problem_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Problem Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Problem",
+        "tags": [
+          "problems"
+        ]
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "operationId": "list_products_api_v1_products_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Products",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "create_product_api_v1_products_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Product",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/products/{product_id}": {
+      "delete": {
+        "operationId": "delete_product_api_v1_products__product_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Product",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "put": {
+        "operationId": "update_product_api_v1_products__product_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Product",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/receipts/scan": {
+      "post": {
+        "operationId": "scan_receipt_api_v1_receipts_scan_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_scan_receipt_api_v1_receipts_scan_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptScanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scan Receipt",
+        "tags": [
+          "receipts"
+        ]
+      }
+    },
+    "/api/v1/receipts/{receipt_id}": {
+      "delete": {
+        "operationId": "discard_receipt_api_v1_receipts__receipt_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "receipt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Receipt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Discard Receipt",
+        "tags": [
+          "receipts"
+        ]
+      }
+    },
+    "/api/v1/receipts/{receipt_id}/confirm": {
+      "post": {
+        "operationId": "confirm_receipt_api_v1_receipts__receipt_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "receipt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Receipt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptConfirmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Receipt",
+        "tags": [
+          "receipts"
+        ]
+      }
+    },
+    "/api/v1/reports/balance-sheet": {
+      "get": {
+        "operationId": "balance_sheet_api_v1_reports_balance_sheet_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceSheetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Balance Sheet",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/bank-pack": {
+      "get": {
+        "description": "Seluruh data untuk PDF siap-bank; PDF dirakit di aplikasi (Flutter). Semua angka dari\nRule Engine yang sama dengan layar laporan, sehingga PDF dan layar tidak bisa berbeda.",
+        "operationId": "bank_pack_api_v1_reports_bank_pack_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankPackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Bank Pack",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/cash-flow": {
+      "get": {
+        "operationId": "cash_flow_api_v1_reports_cash_flow_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashFlowOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cash Flow",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/profit-loss": {
+      "get": {
+        "operationId": "profit_loss_api_v1_reports_profit_loss_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitLossOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Profit Loss",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/trends": {
+      "get": {
+        "operationId": "trends_api_v1_reports_trends_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "pattern": "^(30d|3m|6m|1y)$",
+              "title": "Range",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Trends",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/sales/daily-recap": {
+      "post": {
+        "description": "Rekap harian hanya menambah selisih positif terhadap penjualan per transaksi (PRD B2-02).",
+        "operationId": "daily_recap_api_v1_sales_daily_recap_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyRecapIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyRecapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Daily Recap",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/v1/sales/quick": {
+      "post": {
+        "operationId": "quick_sale_api_v1_sales_quick_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickSaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxCreateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quick Sale",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/v1/stock": {
+      "get": {
+        "operationId": "get_stock_api_v1_stock_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Stock",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/stock/adjust": {
+      "post": {
+        "operationId": "adjust_stock_api_v1_stock_adjust_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMovementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Adjust Stock",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/sync/batch": {
+      "post": {
+        "operationId": "sync_batch_api_v1_sync_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sync Batch",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/changes": {
+      "get": {
+        "operationId": "sync_changes_api_v1_sync_changes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncChangesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sync Changes",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/transactions": {
+      "get": {
+        "operationId": "list_transactions_api_v1_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tag"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Cursor",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Transactions",
+        "tags": [
+          "transactions"
+        ]
+      },
+      "post": {
+        "operationId": "create_transaction_api_v1_transactions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TxCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxCreateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Transaction",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/bulk-tag": {
+      "post": {
+        "operationId": "bulk_tag_api_v1_transactions_bulk_tag_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkTagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkTagOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Bulk Tag",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/{tx_id}": {
+      "delete": {
+        "operationId": "delete_transaction_api_v1_transactions__tx_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tx_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tx Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Transaction",
+        "tags": [
+          "transactions"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_transaction_api_v1_transactions__tx_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tx_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tx Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TxPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxCreateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Transaction",
+        "tags": [
+          "transactions"
         ]
       }
     }

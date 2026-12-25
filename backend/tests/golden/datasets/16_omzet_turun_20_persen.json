@@ -1,0 +1,57 @@
+{
+  "id": 16,
+  "name": "omzet_turun_20_persen",
+  "description": "60 hari, omzet W30 turun 20% -> Pertumbuhan 0.",
+  "derivation": "g = (30jt - 37.5jt)/37.5jt = -0.2 -> lin(-0.2; -0.1, 0.1) = 0.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 1000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-10-02",
+      "to": "2026-10-31",
+      "every": 1,
+      "sale": 1250000,
+      "expense": 500000,
+      "expense_by_category": {
+        "bahan_baku": 500000
+      },
+      "tx_count": 2,
+      "classified_count": 2,
+      "acct_expense": 500000
+    },
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 500000,
+      "expense_by_category": {
+        "bahan_baku": 500000
+      },
+      "tx_count": 2,
+      "classified_count": 2,
+      "acct_expense": 500000
+    }
+  ],
+  "source_values": {
+    "manual": 60000000
+  },
+  "expected": {
+    "hari_data": 60,
+    "indicators": {
+      "G": 0
+    },
+    "metrics": {
+      "g": "-0.2000"
+    }
+  }
+}

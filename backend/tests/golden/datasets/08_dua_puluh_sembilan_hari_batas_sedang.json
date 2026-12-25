@@ -1,0 +1,61 @@
+{
+  "id": 8,
+  "name": "dua_puluh_sembilan_hari_batas_sedang",
+  "description": "29 hari, semua sumber struk: K >= 0.70 tetapi hari_data < 30 -> maksimum Sedang.",
+  "derivation": "Omzet 29jt; HPP 11.6jt; GK 17.4jt; opex 2.9jt; NM 0.5, GM 0.6 -> S_P = 100. saldo = 2+29-14.5 = 16.5jt; burn = 30*14.5/29 = 15jt; runway 1.1 -> 2; S_C = 51. S_E = 95.7143. S_D = 100; S_A = 100. B belum (hari_data < 30). Skor = (20+10.2+14.3571+15+10)/0.8 = 86.946 -> 87. K = 0.4*29/60 + 0.25 + 0.2*1 + 0.15*5/7 = 0.75048 -> 0.750 Tinggi, dibatasi menjadi Sedang.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 2000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-02",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 500000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "sewa": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 500000
+    }
+  ],
+  "source_values": {
+    "receipt": 43500000
+  },
+  "expected": {
+    "score": 87,
+    "category": "Siap Berkembang",
+    "is_provisional": false,
+    "n_ind": 5,
+    "hari_data": 29,
+    "confidence": {
+      "k": "0.750",
+      "level": "Sedang",
+      "label": "Sedang: baru 29 hari data",
+      "capped": true
+    },
+    "indicators": {
+      "P": 100,
+      "C": 51,
+      "E": 96,
+      "D": 100,
+      "A": 100,
+      "B": null,
+      "G": null
+    },
+    "unavailable": {
+      "B": "butuh 30 hari data (baru 29)"
+    }
+  }
+}

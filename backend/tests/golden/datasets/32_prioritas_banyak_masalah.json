@@ -1,0 +1,57 @@
+{
+  "id": 32,
+  "name": "prioritas_banyak_masalah",
+  "description": "Dataset 6 (usaha merugi): lima masalah aktif; uji urutan Prioritas, severity, Dampak, ID, dan target minggu.",
+  "derivation": "R04: 3 x 4 = 12 (Sedang). R05: runway 0 -> Tinggi, 5 x 2 = 10. R06: RasioAman 0.3797 -> Tinggi, Dampak Rp 4.9jt/15jt = 0.33 -> 5, 5 x 2 = 10. R07: DSCR -11.25 -> Tinggi, 4 x 2 = 8. R09: Sedang, 2 x 3 = 6. R03 tidak menyala (Campur 0.10 tidak > 0.10). Urutan: R04 (12); R05 dan R06 seri 10 (sama Tinggi, sama Dampak 5) -> ID menaik; lalu R07 (8), R09 (6). Target: peringkat 1-2 dua minggu, 3-5 empat minggu.",
+  "extends": 6,
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R04",
+        "severity": "Sedang",
+        "dampak": 3,
+        "kemudahan": 4,
+        "priority": 12,
+        "rank": 1,
+        "target_weeks": 2
+      },
+      {
+        "rule_id": "R05",
+        "severity": "Tinggi",
+        "dampak": 5,
+        "kemudahan": 2,
+        "priority": 10,
+        "rank": 2,
+        "target_weeks": 2
+      },
+      {
+        "rule_id": "R06",
+        "severity": "Tinggi",
+        "dampak": 5,
+        "kemudahan": 2,
+        "priority": 10,
+        "rank": 3,
+        "target_weeks": 4,
+        "dampak_rp": 4900000
+      },
+      {
+        "rule_id": "R07",
+        "severity": "Tinggi",
+        "dampak": 4,
+        "kemudahan": 2,
+        "priority": 8,
+        "rank": 4,
+        "target_weeks": 4
+      },
+      {
+        "rule_id": "R09",
+        "severity": "Sedang",
+        "dampak": 2,
+        "kemudahan": 3,
+        "priority": 6,
+        "rank": 5,
+        "target_weeks": 4
+      }
+    ]
+  }
+}

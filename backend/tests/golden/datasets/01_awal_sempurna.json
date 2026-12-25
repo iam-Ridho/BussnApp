@@ -1,0 +1,42 @@
+{
+  "id": 1,
+  "name": "awal_sempurna",
+  "description": "hari_data = 0, NIB punya, rekening terpisah, setup lengkap, tanpa utang -> Diagnosis Awal.",
+  "derivation": "S_A0 = 100*(30+25+15)/70 = 100. DAR = 0 -> S_B0 = 100. Skor0 = (100+100)/2 = 100. K = 0.15*2/7 = 0.042857 -> 0.043 (Rendah).",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 10000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [],
+  "source_values": {},
+  "expected": {
+    "score": 100,
+    "category": "Siap Berkembang",
+    "is_provisional": true,
+    "n_ind": 2,
+    "hari_data": 0,
+    "diagnosis_awal": true,
+    "confidence": {
+      "k": "0.043",
+      "level": "Rendah",
+      "label": "Rendah: belum ada data transaksi"
+    },
+    "indicators": {
+      "A": 100,
+      "B": 100,
+      "P": null,
+      "C": null,
+      "G": null,
+      "E": null,
+      "D": null
+    },
+    "breakeven": null
+  }
+}

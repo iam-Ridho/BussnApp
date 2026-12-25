@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/ai/task2_narrative.output.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "narrative",
+    "highlights",
+    "caveat"
+  ],
+  "properties": {
+    "narrative": {
+      "type": "string",
+      "maxLength": 900
+    },
+    "highlights": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "fact_refs"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "fact_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "caveat": {
+      "type": "string"
+    }
+  }
+}

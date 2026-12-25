@@ -1,0 +1,82 @@
+{
+  "id": 21,
+  "name": "r01_margin_turun_sedang_90_hari",
+  "description": "90 hari: NM W30 terbaru 0.25 vs W30 pada hari 61-90 = 0.30 -> R01 Sedang.",
+  "derivation": "W30 lama: omzet 30jt, HPP 12jt, opex 9jt -> NM 0.30. W30 baru: HPP 13.5jt -> NM (30-13.5-9)/30 = 0.25. Selisih -0.05 (<= -0.04, > -0.08) -> Sedang. Dampak Rp = 0.05 x omzet bulanan 30jt = 1.5jt; rasio 0.05 -> Dampak 4. Kemudahan 3 -> Prioritas 12. R02: bahan 13.5/22.5 = 0.60 (< 0.70). Runway 5.5 bulan, RasioAman 1.89, g = 0: tidak ada masalah lain.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 100000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-09-02",
+      "to": "2026-10-01",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 700000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "tenaga_kerja": 200000,
+        "sewa": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 700000
+    },
+    {
+      "from": "2026-10-02",
+      "to": "2026-10-31",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 750000,
+      "expense_by_category": {
+        "bahan_baku": 450000,
+        "tenaga_kerja": 200000,
+        "sewa": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 750000
+    },
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 750000,
+      "expense_by_category": {
+        "bahan_baku": 450000,
+        "tenaga_kerja": 200000,
+        "sewa": 100000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 750000
+    }
+  ],
+  "source_values": {
+    "manual": 156000000
+  },
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R01",
+        "severity": "Sedang",
+        "dampak": 4,
+        "kemudahan": 3,
+        "priority": 12,
+        "rank": 1,
+        "target_weeks": 2,
+        "dampak_rp": 1500000,
+        "trigger_value": "-0.0500"
+      }
+    ]
+  }
+}

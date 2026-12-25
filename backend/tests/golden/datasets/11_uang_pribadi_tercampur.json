@@ -1,0 +1,45 @@
+{
+  "id": 11,
+  "name": "uang_pribadi_tercampur",
+  "description": "30% pengeluaran akun usaha bertag pribadi -> komponen Campur pada Administrasi bernilai 0.",
+  "derivation": "Campur = 120rb/400rb = 0.3 -> 30*(1-clip((0.3-0.02)/0.18,0,1)) = 0. S_A = 30+0+15+0 = 45.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": false,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-17",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 300000,
+      "expense_by_category": {
+        "bahan_baku": 300000
+      },
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 400000,
+      "acct_expense_pribadi": 120000
+    }
+  ],
+  "source_values": {
+    "manual": 18200000
+  },
+  "expected": {
+    "indicators": {
+      "A": 45
+    },
+    "metrics": {
+      "campur": "0.3000"
+    },
+    "hari_data": 14
+  }
+}

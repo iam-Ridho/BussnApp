@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/ai/task5_growth_plan.input.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task",
+    "schema_version",
+    "locale",
+    "goal",
+    "gate",
+    "computed",
+    "stage_template"
+  ],
+  "properties": {
+    "task": {
+      "const": "growth_plan"
+    },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "locale": {
+      "const": "id-ID"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "met",
+        "skor_min"
+      ],
+      "properties": {
+        "met": {
+          "type": "boolean"
+        },
+        "skor_min": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "display"
+          ],
+          "properties": {
+            "value": {
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "display": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "computed": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "display"
+        ],
+        "properties": {
+          "value": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "display": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stage_template": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tahap",
+          "minggu",
+          "label"
+        ],
+        "properties": {
+          "tahap": {
+            "type": "integer"
+          },
+          "minggu": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

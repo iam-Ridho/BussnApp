@@ -1,0 +1,70 @@
+{
+  "id": 9,
+  "name": "hpp_metode_katalog",
+  "description": "80% penjualan terhubung katalog (>= 60%) -> HPP katalog; pembelian bahan baku diabaikan untuk HPP.",
+  "derivation": "Rasio HPP katalog = 320000/800000 = 0.4 -> HPP = 0.4*1jt = 400rb/hari = 5.6jt (14 hari). GK 8.4jt, opex 1.4jt, LO 7jt, GM 0.6, NM 0.5. S_E = 0.5*100+0.3*85.7143+20 = 95.7143. BEP: tetap = 1.4jt*30/14 = 3jt; CMR = 0.6; BEP harian = 100000/0.6 = 166,667; margin per unit = 480000/80 = 6000 -> BEP unit = ceil(16.67) = 17; rasio aman = 1jt/166666.67 = 6.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": true,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-17",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 600000,
+      "expense_by_category": {
+        "bahan_baku": 500000,
+        "sewa": 100000
+      },
+      "catalog_sales": 800000,
+      "catalog_hpp": "320000",
+      "catalog_units": "80",
+      "catalog_margin": "480000",
+      "tx_count": 3,
+      "classified_count": 3,
+      "acct_expense": 600000
+    }
+  ],
+  "source_values": {
+    "receipt": 22400000
+  },
+  "expected": {
+    "indicators": {
+      "P": 100,
+      "E": 96
+    },
+    "hari_data": 14,
+    "breakeven": {
+      "dapat_dihitung": true,
+      "biaya_tetap_bulanan": 3000000,
+      "cmr": "0.6000",
+      "bep_harian": 166667,
+      "bep_unit": 17,
+      "rasio_aman": "6.0000"
+    },
+    "profit_loss": {
+      "period": [
+        "2026-11-17",
+        "2026-11-30"
+      ],
+      "omzet": 14000000,
+      "hpp": 5600000,
+      "hpp_method": "katalog",
+      "hpp_label": "HPP dari katalog produk",
+      "laba_kotor": 8400000,
+      "opex_total": 1400000,
+      "laba_operasional": 7000000,
+      "gm": "0.6000",
+      "nm": "0.5000"
+    }
+  }
+}

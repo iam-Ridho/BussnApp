@@ -23,7 +23,7 @@ jobs:
     env:
       APP_DATABASE_URL: postgresql+asyncpg://bussn_app:bussn_app_dev@localhost:5432/bussnapp
       MIGRATOR_DATABASE_URL: postgresql+psycopg://bussn_owner:bussn_owner_dev@localhost:5432/bussnapp
-      JWT_SECRET: ci-secret
+      JWT_SECRET: ci-only-secret-not-for-production-0123456789
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

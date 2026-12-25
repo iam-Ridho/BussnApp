@@ -21,7 +21,13 @@ _sessionmaker: async_sessionmaker[AsyncSession] | None = None
 def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
     global _sessionmaker
     if _sessionmaker is None:
-        engine = create_async_engine(get_settings().app_database_url, pool_pre_ping=True)
+        settings = get_settings()
+        engine = create_async_engine(
+            settings.app_database_url,
+            pool_pre_ping=True,
+            pool_size=settings.db_pool_size,
+            max_overflow=settings.db_max_overflow,
+        )
         _sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
     return _sessionmaker
 

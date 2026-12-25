@@ -3,15 +3,21 @@
 FastAPI + PostgreSQL 16 + Redis. Semua perintah dijalankan dari folder `backend/`.
 
 ## Pertama kali
-```
+```powershell
 uv sync
-copy .env.example .env        (Mac/Linux: cp .env.example .env)
+copy .env.example .env        # Mac/Linux: cp .env.example .env
 docker compose up -d
 uv run alembic upgrade head
-uv run pytest -q              (harus: 18 passed)
-uv run uvicorn app.main:app --reload --port 8000
+uv run ruff check .
+uv run pytest -q              # butuh PostgreSQL & Redis aktif; tanpa DB: uv run pytest -q -m "not integration"
+uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 Buka http://localhost:8000/docs
+
+### Background Worker (opsional, untuk `BACKGROUND_JOBS=true`)
+```powershell
+uv run arq app.workers.tasks.WorkerSettings
+```
 
 ## Kontrak API
 Setelah mengubah router atau skema, ekspor ulang kontrak (ada di root repo) lalu commit:

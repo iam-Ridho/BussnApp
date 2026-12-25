@@ -1,0 +1,64 @@
+{
+  "task": "growth_plan",
+  "schema_version": "1.0",
+  "locale": "id-ID",
+  "goal": "tambah_alat",
+  "gate": {
+    "met": false,
+    "skor_min": {
+      "value": 75,
+      "display": "75"
+    }
+  },
+  "computed": {
+    "investasi_min": {
+      "value": 10000000,
+      "display": "Rp10.000.000"
+    },
+    "investasi_maks": {
+      "value": 20000000,
+      "display": "Rp20.000.000"
+    },
+    "modal_kerja_min": {
+      "value": 21000000,
+      "display": "Rp21.000.000"
+    },
+    "modal_kerja_maks": {
+      "value": 42000000,
+      "display": "Rp42.000.000"
+    },
+    "kebutuhan_min": {
+      "value": 34100000,
+      "display": "Rp34.100.000"
+    },
+    "kebutuhan_maks": {
+      "value": 68200000,
+      "display": "Rp68.200.000"
+    },
+    "payback_min": {
+      "value": 10.344827586206897,
+      "display": "10,3 bulan"
+    },
+    "payback_maks": {
+      "value": 51.724137931034484,
+      "display": "51,7 bulan"
+    }
+  },
+  "stage_template": [
+    {
+      "tahap": 1,
+      "minggu": "1-4",
+      "label": "Persiapan"
+    },
+    {
+      "tahap": 2,
+      "minggu": "5-8",
+      "label": "Eksekusi"
+    },
+    {
+      "tahap": 3,
+      "minggu": "9-12",
+      "label": "Evaluasi"
+    }
+  ]
+}

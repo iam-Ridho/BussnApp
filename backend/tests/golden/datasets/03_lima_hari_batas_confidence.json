@@ -1,0 +1,58 @@
+{
+  "id": 3,
+  "name": "lima_hari_batas_confidence",
+  "description": "5 hari data: hanya Administrasi yang dapat dihitung; confidence dibatasi Rendah.",
+  "derivation": "Hanya A: 30(NIB)+0(rek)+15(setup)+30(Campur 0) = 75 -> skor sementara 75. K = 0.4*5/60 + 0.25*1 + 0.2*0.6 + 0.15*1/7 = 0.03333+0.25+0.12+0.02143 = 0.42476 -> 0.425 = Sedang, tetapi hari_data < 14 -> Rendah.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": false,
+    "setup_lengkap": true,
+    "opening_cash": 0,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-11-26",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 100000,
+      "expense": 40000,
+      "expense_by_category": {
+        "bahan_baku": 40000
+      },
+      "tx_count": 2,
+      "classified_count": 2,
+      "acct_expense": 40000
+    }
+  ],
+  "source_values": {
+    "manual": 700000
+  },
+  "expected": {
+    "score": 75,
+    "category": "Cukup Siap",
+    "is_provisional": true,
+    "n_ind": 1,
+    "hari_data": 5,
+    "confidence": {
+      "k": "0.425",
+      "level": "Rendah",
+      "label": "Rendah: baru 5 hari data",
+      "capped": true
+    },
+    "indicators": {
+      "A": 75,
+      "P": null,
+      "C": null,
+      "D": null
+    },
+    "unavailable": {
+      "P": "butuh 14 hari data",
+      "D": "butuh 7 hari sejak catatan pertama"
+    }
+  }
+}

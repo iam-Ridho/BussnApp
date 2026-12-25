@@ -1,0 +1,41 @@
+{
+  "id": 29,
+  "name": "hari_pertama_masalah_dari_profil",
+  "description": "hari_data 0: R04 dan R09 muncul dari profil tanpa transaksi.",
+  "derivation": "Rekening belum terpisah -> R04 Sedang (3 x 4 = 12). NIB belum ada -> R09 Sedang (2 x 3 = 6). Aturan berbasis data tidak dievaluasi. Urutan: R04 (12) lalu R09 (6).",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": false,
+    "rekening_terpisah": false,
+    "setup_lengkap": true,
+    "opening_cash": 5000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [],
+  "source_values": {},
+  "expected": {
+    "problems": [
+      {
+        "rule_id": "R04",
+        "severity": "Sedang",
+        "dampak": 3,
+        "kemudahan": 4,
+        "priority": 12,
+        "rank": 1,
+        "target_weeks": 2
+      },
+      {
+        "rule_id": "R09",
+        "severity": "Sedang",
+        "dampak": 2,
+        "kemudahan": 3,
+        "priority": 6,
+        "rank": 2,
+        "target_weeks": 2
+      }
+    ]
+  }
+}

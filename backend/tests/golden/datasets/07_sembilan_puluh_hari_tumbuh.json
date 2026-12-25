@@ -1,0 +1,105 @@
+{
+  "id": 7,
+  "name": "sembilan_puluh_hari_tumbuh",
+  "description": "90 hari: seluruh 7 indikator termasuk Pertumbuhan (omzet W30 naik 5%).",
+  "derivation": "W90: omzet 91.5jt; HPP 36jt; opex 18jt. NM = 37.5/91.5 = 0.4098, GM = 0.6066 -> S_P = 100. NCF = 0.4098 -> 100; saldo = 3+91.5-54 = 40.5jt; burn W30 = 18jt; runway = 2.25 -> 25; S_C = 62.5. g = (31.5-30)/30 = 0.05 -> lin = 75. OpexRatio 0.1967 -> 81.3115; HPPRatio 0.3934 -> 87.5877; S_E = 40.6557+26.2763+20 = 86.932. S_D = 100, S_B = 100, S_A = 75 (rekening belum terpisah). Skor = 20+12.5+7.5+13.0398+15+10+7.5 = 85.54 -> 86. K = 0.4+0.25+0.2*0.69897+0.15 = 0.9398 (Tinggi). BEP: tetap = 13.5*30/90 = 4.5jt; CMR = 51/91.5; BEP = 150000/0.55738 = 269,118; rasio = 1.05jt/269117.65 = 3.9016.",
+  "as_of": "2026-11-30",
+  "profile": {
+    "nib_punya": true,
+    "rekening_terpisah": false,
+    "setup_lengkap": true,
+    "opening_cash": 3000000,
+    "setup_assets": 0,
+    "setup_debt_remaining": 0,
+    "cicilan_bulanan": 0,
+    "stock_value": 0
+  },
+  "days": [
+    {
+      "from": "2026-09-02",
+      "to": "2026-10-01",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 600000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "sewa": 150000,
+        "pemasaran": 50000
+      },
+      "tx_count": 4,
+      "classified_count": 4,
+      "acct_expense": 600000
+    },
+    {
+      "from": "2026-10-02",
+      "to": "2026-10-31",
+      "every": 1,
+      "sale": 1000000,
+      "expense": 600000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "sewa": 150000,
+        "pemasaran": 50000
+      },
+      "tx_count": 4,
+      "classified_count": 4,
+      "acct_expense": 600000
+    },
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "every": 1,
+      "sale": 1050000,
+      "expense": 600000,
+      "expense_by_category": {
+        "bahan_baku": 400000,
+        "sewa": 150000,
+        "pemasaran": 50000
+      },
+      "tx_count": 4,
+      "classified_count": 4,
+      "acct_expense": 600000
+    }
+  ],
+  "source_values": {
+    "receipt": 36000000,
+    "quick_sale": 91500000,
+    "manual": 18000000
+  },
+  "expected": {
+    "score": 86,
+    "category": "Siap Berkembang",
+    "is_provisional": false,
+    "n_ind": 7,
+    "hari_data": 90,
+    "confidence": {
+      "k": "0.940",
+      "level": "Tinggi",
+      "label": "Tinggi: sebagian besar data berupa catatan manual atau rekap"
+    },
+    "indicators": {
+      "P": 100,
+      "C": 63,
+      "G": 75,
+      "E": 87,
+      "D": 100,
+      "B": 100,
+      "A": 75
+    },
+    "metrics": {
+      "nm": "0.4098",
+      "gm": "0.6066",
+      "g": "0.0500",
+      "runway": "2.2500",
+      "saldo_kas": 40500000,
+      "streak": 90
+    },
+    "breakeven": {
+      "dapat_dihitung": true,
+      "biaya_tetap_bulanan": 4500000,
+      "bep_harian": 269118,
+      "omzet_rata_harian": 1050000,
+      "rasio_aman": "3.9016"
+    }
+  }
+}
