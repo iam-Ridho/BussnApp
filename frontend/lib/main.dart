@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'data/demo/demo_local_store.dart';
 import 'router.dart';
+import 'services/local_notifications_service.dart';
 import 'state/app_providers.dart';
 import 'theme/motion.dart';
 import 'theme/theme.dart';
@@ -11,6 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = DemoLocalStore();
   await store.hydrate();
+  await LocalNotificationsService.instance.init();
   runApp(BussnApp(initialStore: store));
 }
 

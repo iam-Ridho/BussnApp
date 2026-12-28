@@ -340,8 +340,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       },
     );
 
-    titleCtrl.dispose();
-    amountCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      titleCtrl.dispose();
+      amountCtrl.dispose();
+    });
   }
 
   void _openCatatSheet() {

@@ -119,7 +119,7 @@ async def has_ai_consent(user_id: UUID) -> bool:
 
 # --------------------------------------------------------------------------- generate
 
-PROVIDER_TIMEOUT_SECONDS = 8
+PROVIDER_TIMEOUT_SECONDS = 15
 MAX_INPUT_BYTES = 6 * 1024
 NARRATIVE_MAX_WORDS = 120
 
@@ -169,6 +169,8 @@ def _action_plan_extra(payload: dict[str, Any], out: dict[str, Any]) -> list[str
 
 def _consult_extra(payload: dict[str, Any], out: dict[str, Any]) -> list[str]:
     issues: list[str] = []
+    if not out["answer"].strip():
+        issues.append("answer tidak boleh kosong")
     if out["scope"] == "in_scope":
         if not out["fact_refs"]:
             issues.append("jawaban in_scope tanpa fact_refs")

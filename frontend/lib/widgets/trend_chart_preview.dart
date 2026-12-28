@@ -110,7 +110,20 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
             ],
           ),
           const SizedBox(height: BussnSpacing.lg),
-          SizedBox(
+          if (count == 0)
+            SizedBox(
+              height: 120,
+              child: Center(
+                child: Text(
+                  'Belum ada data tren pada periode ini.',
+                  style: BussnTypography.body14.copyWith(
+                    color: BussnColors.textMuted,
+                  ),
+                ),
+              ),
+            )
+          else
+            SizedBox(
             height: 158,
             child: AnimatedBuilder(
               animation: _controller,
@@ -182,7 +195,16 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                                 idx >= count) {
                               return const SizedBox.shrink();
                             }
+                            final labelStep =
+                                count <= 7 ? 1 : (count / 5).ceil();
                             final isLast = idx == count - 1;
+                            final show = labelStep == 1 ||
+                                idx == 0 ||
+                                isLast ||
+                                (idx % labelStep == 0 &&
+                                    (count - 1 - idx) >=
+                                        (labelStep / 2).ceil());
+                            if (!show) return const SizedBox.shrink();
                             return Padding(
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(

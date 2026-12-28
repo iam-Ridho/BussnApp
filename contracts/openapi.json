@@ -3063,6 +3063,13 @@
           "price": {
             "title": "Price",
             "type": "integer"
+          },
+          "recipe": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineOut"
+            },
+            "title": "Recipe",
+            "type": "array"
           }
         },
         "required": [
@@ -3618,6 +3625,40 @@
           "qty_per_unit"
         ],
         "title": "RecipeIn",
+        "type": "object"
+      },
+      "RecipeLineOut": {
+        "properties": {
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "item_master_id": {
+            "format": "uuid",
+            "title": "Item Master Id",
+            "type": "string"
+          },
+          "last_unit_price": {
+            "title": "Last Unit Price",
+            "type": "integer"
+          },
+          "qty_per_unit": {
+            "title": "Qty Per Unit",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_master_id",
+          "canonical_name",
+          "unit",
+          "qty_per_unit",
+          "last_unit_price"
+        ],
+        "title": "RecipeLineOut",
         "type": "object"
       },
       "RefreshIn": {
@@ -4856,6 +4897,24 @@
       }
     },
     "/api/v1/ai/consult/history": {
+      "delete": {
+        "description": "Hapus seluruh riwayat chat konsultasi AI milik usaha saat ini.",
+        "operationId": "clear_consult_history_api_v1_ai_consult_history_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Clear Consult History",
+        "tags": [
+          "ai"
+        ]
+      },
       "get": {
         "description": "Riwayat terbaru lebih dulu; `next_before` untuk halaman berikutnya (isi didekripsi).",
         "operationId": "consult_history_api_v1_ai_consult_history_get",

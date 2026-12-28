@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -34,6 +35,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   ReportViewState _viewState = ReportViewState.isi;
   int _periodIndex = 0;
   int _chartReplayKey = 0;
+  bool _loadingRange = false;
 
   ReportPeriodSample _activePeriod(List<ReportPeriodSample> periods) =>
       periods[_periodIndex.clamp(0, periods.length - 1)];
@@ -44,6 +46,51 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       _periodIndex = index;
       _chartReplayKey++;
     });
+  }
+
+  Future<void> _pickCustomRange() async {
+    if (_loadingRange) return;
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: now,
+      initialDateRange: DateTimeRange(
+        start: now.subtract(const Duration(days: 29)),
+        end: now,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _loadingRange = true);
+    try {
+      await ref
+          .read(bussnAppProvider.notifier)
+          .fetchCustomReportRange(from: picked.start, to: picked.end);
+      if (!mounted) return;
+      final periods = ref.read(bussnAppProvider).reports;
+      setState(() {
+        _loadingRange = false;
+        _periodIndex = periods.length - 1;
+        _chartReplayKey++;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingRange = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              'Gagal memuat rentang laporan: $e',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+          ),
+        );
+    }
   }
 
   void _selectTab(ReportTabType next) {
@@ -157,24 +204,32 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     selected: _periodIndex == i,
                     onTap: () => _selectPeriod(i),
                   ),
+                if (!useDemoMode)
+                  _CompactPeriodPill(
+                    label: _loadingRange ? 'Memuat...' : 'Rentang Bebas',
+                    selected: period.id.startsWith('custom:'),
+                    onTap: _pickCustomRange,
+                  ),
               ],
             ),
-            const SizedBox(height: BussnSpacing.sm),
+            if (useDemoMode) ...[
+              const SizedBox(height: BussnSpacing.sm),
 
-            // 3. Bar mode ramping (Isi | Memuat | Kosong)
-            DemoModeBar(
-              label: 'Mode',
-              options: const ['Isi', 'Memuat', 'Kosong'],
-              selectedIndex: viewIdx,
-              onSelect: (idx) {
-                const states = [
-                  ReportViewState.isi,
-                  ReportViewState.memuat,
-                  ReportViewState.kosong,
-                ];
-                setState(() => _viewState = states[idx]);
-              },
-            ),
+              // 3. Bar mode ramping (Isi | Memuat | Kosong)
+              DemoModeBar(
+                label: 'Mode',
+                options: const ['Isi', 'Memuat', 'Kosong'],
+                selectedIndex: viewIdx,
+                onSelect: (idx) {
+                  const states = [
+                    ReportViewState.isi,
+                    ReportViewState.memuat,
+                    ReportViewState.kosong,
+                  ];
+                  setState(() => _viewState = states[idx]);
+                },
+              ),
+            ],
             const SizedBox(height: BussnSpacing.md + 2),
 
             if (_viewState == ReportViewState.memuat) ...[

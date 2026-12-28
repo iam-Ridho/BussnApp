@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -90,7 +91,7 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
     await _completeSave();
   }
 
-  Future<void> _completeSave() async {
+  Future<void> _completeSave({bool forceDuplicate = false}) async {
     if (_saving) return;
     setState(() => _saving = true);
     BussnMotion.lightHaptic();
@@ -99,25 +100,55 @@ class _ReceiptConfirmScreenState extends ConsumerState<ReceiptConfirmScreen> {
       (c) => c.name == _selectedCategory,
       orElse: () => BussnDummy.expenseCategories.first,
     );
-    final outcome =
-        await ref.read(bussnAppProvider.notifier).confirmAndSaveReceipt(
-              storeName: _storeName,
-              dateText: _dateText,
-              totalAmount: parseRupiah(_totalText),
-              categoryCode: catObj.code,
-              categoryName: catObj.name,
-              tag: _selectedTag == TransactionTag.pribadi ? 'pribadi' : 'usaha',
-              items: _items,
-            );
-    if (!mounted) return;
+    try {
+      final outcome =
+          await ref.read(bussnAppProvider.notifier).confirmAndSaveReceipt(
+                receiptId: widget.ocrResult?.receiptCode,
+                storeName: _storeName,
+                dateText: _dateText,
+                totalAmount: parseRupiah(_totalText),
+                categoryCode: catObj.code,
+                categoryName: catObj.name,
+                tag: _selectedTag == TransactionTag.pribadi
+                    ? 'pribadi'
+                    : 'usaha',
+                items: _items,
+                forceDuplicate: forceDuplicate,
+              );
+      if (!mounted) return;
 
-    setState(() {
-      _saving = false;
-      _isSaved = true;
-      _savedReceipt = outcome.receipt;
-      _updatedStockNames = outcome.updatedStockNames;
-      _saveReplayKey++;
-    });
+      setState(() {
+        _saving = false;
+        _isSaved = true;
+        _savedReceipt = outcome.receipt;
+        _updatedStockNames = outcome.updatedStockNames;
+        _saveReplayKey++;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      if (e.statusCode == 409 && !forceDuplicate) {
+        final keep = await _showDuplicateReceiptDialog();
+        if (keep == true && mounted) {
+          await _completeSave(forceDuplicate: true);
+        }
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              e.message,
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+          ),
+        );
+    }
   }
 
   Future<bool?> _showUncheckedWarningDialog(int count) {

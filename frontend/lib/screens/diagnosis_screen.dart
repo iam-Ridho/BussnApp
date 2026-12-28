@@ -2,12 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import '../widgets/bussn_background.dart';
 import '../widgets/bussn_bottom_nav.dart';
 import '../widgets/bussn_button.dart';
+import '../widgets/bussn_chip.dart';
 import '../widgets/bussn_illustration.dart';
 import '../widgets/confidence_badge.dart';
 import '../widgets/disclaimer_banner.dart';
@@ -65,12 +67,30 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
     final diag = appState.diagnosis;
     final aiEnabled = appState.preferences.aiConsentEnabled;
 
-    // 4 ringkasan aspek bergaya 201423.png diambil dari indikator skenario aktif
+    // 4 ringkasan aspek bergaya 201423.png diambil dari indikator aktif
     final ind = diag.indicators;
-    final aspek1 = ind.isNotEmpty ? (ind[0].indicator.score ?? 48) : diag.score;
-    final aspek2 = ind.length > 5 ? (ind[5].indicator.score ?? 55) : 60;
-    final aspek3 = ind.length > 3 ? (ind[3].indicator.score ?? 50) : 50;
-    final aspek4 = ind.length > 4 ? (ind[4].indicator.score ?? 65) : 70;
+    int? findScore(List<String> keywords, int fallbackIdx) {
+      for (final item in ind) {
+        final lower = item.indicator.name.toLowerCase();
+        if (keywords.any(lower.contains)) {
+          return item.indicator.score;
+        }
+      }
+      return fallbackIdx < ind.length ? ind[fallbackIdx].indicator.score : null;
+    }
+
+    final int? aspek1 = useDemoMode
+        ? (ind.isNotEmpty ? (ind[0].indicator.score ?? 48) : diag.score)
+        : findScore(['profitabilitas', 'keuangan'], 0);
+    final int? aspek2 = useDemoMode
+        ? (ind.length > 5 ? (ind[5].indicator.score ?? 55) : 60)
+        : findScore(['administrasi'], 6);
+    final int? aspek3 = useDemoMode
+        ? (ind.length > 3 ? (ind[3].indicator.score ?? 50) : 50)
+        : findScore(['efisiensi', 'disiplin', 'operasional'], 3);
+    final int? aspek4 = useDemoMode
+        ? (ind.length > 4 ? (ind[4].indicator.score ?? 65) : 70)
+        : findScore(['pertumbuhan'], 2);
 
     return Scaffold(
       extendBody: true,
@@ -161,7 +181,9 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Skenario aktif: ${diag.scenario.label}',
+                      useDemoMode
+                          ? 'Skenario aktif: ${diag.scenario.label}'
+                          : 'Ringkasan kesehatan & kesiapan usahamu saat ini',
                       style: BussnTypography.caption12.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -255,6 +277,153 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
             const SizedBox(height: BussnSpacing.md),
 
             const DisclaimerBanner(),
+
+            if (appState.narrative != null) ...[
+              const SizedBox(height: BussnSpacing.lg),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(BussnSpacing.lg),
+                decoration: BoxDecoration(
+                  color: BussnColors.surface,
+                  borderRadius: BussnRadius.cardAll,
+                  boxShadow: BussnShadows.soft,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 18,
+                          color: BussnColors.primaryPressed,
+                        ),
+                        const SizedBox(width: BussnSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            'Ringkasan Kondisi Usaha',
+                            style: BussnTypography.title16,
+                          ),
+                        ),
+                        if (appState.narrative!.label != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: BussnSpacing.sm,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: BussnColors.primarySoft,
+                              borderRadius: BussnRadius.pillAll,
+                            ),
+                            child: Text(
+                              appState.narrative!.label!,
+                              style: BussnTypography.caption12.copyWith(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: BussnSpacing.sm),
+                    Text(
+                      appState.narrative!.narrative,
+                      style: BussnTypography.body14,
+                    ),
+                    if (appState.narrative!.highlights.isNotEmpty) ...[
+                      const SizedBox(height: BussnSpacing.sm),
+                      for (final h in appState.narrative!.highlights)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            '• $h',
+                            style: BussnTypography.caption12.copyWith(
+                              color: BussnColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                    if (appState.narrative!.caveat.isNotEmpty) ...[
+                      const SizedBox(height: BussnSpacing.xs),
+                      Text(
+                        appState.narrative!.caveat,
+                        style: BussnTypography.caption12,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+
+            if (appState.scoreHistory.isNotEmpty) ...[
+              const SizedBox(height: BussnSpacing.xl),
+              Text('Tren Skor Bulanan', style: BussnTypography.title16),
+              const SizedBox(height: 2),
+              Text(
+                'Perkembangan skor kesiapan dari bulan ke bulan.',
+                style: BussnTypography.caption12,
+              ),
+              const SizedBox(height: BussnSpacing.md),
+              HairlineGroup(
+                children: [
+                  for (final pt in appState.scoreHistory)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: BussnSpacing.lg,
+                        vertical: BussnSpacing.md,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  pt.isLive
+                                      ? '${pt.monthLabel} (Bulan ini)'
+                                      : pt.monthLabel,
+                                  style: BussnTypography.body14Medium,
+                                ),
+                                Text(
+                                  '${pt.category} • Keyakinan ${pt.confidenceLevel}',
+                                  style: BussnTypography.caption12,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (pt.deltaPrev != null)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                right: BussnSpacing.sm,
+                              ),
+                              child: Text(
+                                pt.deltaPrev! >= 0
+                                    ? '+${pt.deltaPrev}'
+                                    : '${pt.deltaPrev}',
+                                style: BussnTypography.tabular(
+                                  BussnTypography.caption12.copyWith(
+                                    color: pt.deltaPrev! >= 0
+                                        ? BussnColors.scoreGreenText
+                                        : BussnColors.scoreRedText,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Text(
+                            '${pt.score}/100',
+                            style: BussnTypography.tabular(
+                              BussnTypography.title16,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+
             const SizedBox(height: BussnSpacing.xl),
 
             // Ringkasan 4 Aspek 2×2 bergaya persis 201423.png
@@ -453,6 +622,75 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
             ),
             const SizedBox(height: BussnSpacing.xl),
 
+            if (appState.anomalies.isNotEmpty) ...[
+              Text('Anomali Terdeteksi', style: BussnTypography.title16),
+              const SizedBox(height: 2),
+              Text(
+                'Lonjakan biaya atau perubahan harga bahan yang perlu dicek.',
+                style: BussnTypography.caption12,
+              ),
+              const SizedBox(height: BussnSpacing.md),
+              HairlineGroup(
+                children: [
+                  for (final anom in appState.anomalies)
+                    Padding(
+                      padding: const EdgeInsets.all(BussnSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: BussnSpacing.sm,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: anom.severity.toLowerCase() == 'tinggi'
+                                      ? BussnColors.scoreRedBg
+                                      : BussnColors.scoreOrangeBg,
+                                  borderRadius: BussnRadius.pillAll,
+                                ),
+                                child: Text(
+                                  '${anom.code} • ${anom.severity}',
+                                  style: BussnTypography.caption12.copyWith(
+                                    color: anom.severity.toLowerCase() == 'tinggi'
+                                        ? BussnColors.scoreRedText
+                                        : BussnColors.scoreOrangeText,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: BussnSpacing.xs),
+                          Text(anom.summary, style: BussnTypography.body14),
+                          const SizedBox(height: BussnSpacing.sm),
+                          Wrap(
+                            spacing: BussnSpacing.sm,
+                            children: [
+                              BussnChip(
+                                label: 'Wajar',
+                                onTap: () => ref
+                                    .read(bussnAppProvider.notifier)
+                                    .patchAnomaly(anom.id, 'wajar'),
+                              ),
+                              BussnChip(
+                                label: 'Salah catat',
+                                onTap: () => ref
+                                    .read(bussnAppProvider.notifier)
+                                    .patchAnomaly(anom.id, 'salah_catat'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: BussnSpacing.xl),
+            ],
+
             // Kartu Masalah: hanya #1 pakai OrganicAmberCard, sisanya krem keycap
             Text('Masalah Terdeteksi', style: BussnTypography.title16),
             const SizedBox(height: 2),
@@ -465,6 +703,29 @@ class _DiagnosisScreenState extends ConsumerState<DiagnosisScreen> {
               ProblemCard(
                 problem: diag.problems[i],
                 emphasis: i == 0,
+                onSnooze: diag.problems[i].id != null
+                    ? () async {
+                        final prob = diag.problems[i];
+                        await ref
+                            .read(bussnAppProvider.notifier)
+                            .snoozeProblem(prob.id!);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: BussnColors.darkAction,
+                              content: Text(
+                                '"${prob.title}" diabaikan selama 30 hari.',
+                                style: BussnTypography.body14.copyWith(
+                                  color: BussnColors.textOnDark,
+                                ),
+                              ),
+                            ),
+                          );
+                      }
+                    : null,
                 onConvertToAction: () async {
                   final prob = diag.problems[i];
                   await ref
@@ -527,13 +788,16 @@ class _AspectScoreTile extends StatelessWidget {
   });
 
   final String label;
-  final int score;
+  final int? score;
   final BussnArt art;
 
   @override
   Widget build(BuildContext context) {
-    final isStrong = score >= 75;
-    final badgeLabel = score >= 70 ? 'Baik' : 'Cukup';
+    final val = score;
+    final isStrong = val != null && val >= 75;
+    final badgeLabel = val == null
+        ? 'Belum'
+        : (val >= 70 ? 'Baik' : 'Cukup');
 
     return Column(
       children: [
@@ -557,7 +821,7 @@ class _AspectScoreTile extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          '$score%',
+                          val != null ? '$val%' : '—',
                           style: BussnTypography.tabular(
                             BussnTypography.h3_20.copyWith(
                               fontWeight: FontWeight.w800,

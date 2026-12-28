@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -32,27 +36,54 @@ class _ReportPdfPreviewScreenState
   Future<void> _runExportPdf(String periodId) async {
     if (_exporting) return;
     setState(() => _exporting = true);
-    final outcome =
-        await ref.read(bussnAppProvider.notifier).exportPdf(periodId);
-    if (!mounted) return;
-    setState(() => _exporting = false);
+    try {
+      final outcome =
+          await ref.read(bussnAppProvider.notifier).exportPdf(periodId);
+      if (!mounted) return;
+      setState(() => _exporting = false);
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: BussnColors.darkAction,
-          shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
-          content: Text(
-            'PDF tiruan siap: ${outcome.fileName} (${outcome.periodLabel}).',
-            style: BussnTypography.body14.copyWith(
-              color: BussnColors.textOnDark,
+      if (!useDemoMode && outcome.pdfBytes != null) {
+        await Printing.sharePdf(
+          bytes: Uint8List.fromList(outcome.pdfBytes!),
+          filename: outcome.fileName,
+        );
+        return;
+      }
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            shape: RoundedRectangleBorder(borderRadius: BussnRadius.inputAll),
+            content: Text(
+              'PDF tiruan siap: ${outcome.fileName} (${outcome.periodLabel}).',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _exporting = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              'Gagal membuat PDF: $e',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
             ),
           ),
-          duration: const Duration(seconds: 3),
-        ),
-      );
+        );
+    }
   }
 
   @override
@@ -165,7 +196,9 @@ class _ReportPdfPreviewScreenState
                                         ),
                                       ),
                                       Text(
-                                        'Rentang: ${p.dateRange} • ${BussnDummyData4A.pdfGeneratedDate}',
+                                        useDemoMode
+                                            ? 'Rentang: ${p.dateRange} • ${BussnDummyData4A.pdfGeneratedDate}'
+                                            : 'Rentang: ${p.dateRange}',
                                         style: BussnTypography.caption12,
                                       ),
                                     ],
@@ -184,19 +217,12 @@ class _ReportPdfPreviewScreenState
 
                             _PdfSectionBlock(
                               title: '1. Laba Rugi Ringkas',
-                              rows: [
-                                p.profitLossLines.first,
-                                p.profitLossLines[1],
-                                p.profitLossLines.last,
-                              ],
+                              rows: p.profitLossLines,
                             ),
                             const SizedBox(height: BussnSpacing.md),
                             _PdfSectionBlock(
                               title: '2. Arus Kas Ringkas',
-                              rows: [
-                                p.cashFlowLines.first,
-                                p.cashFlowLines.last,
-                              ],
+                              rows: p.cashFlowLines,
                             ),
                             const SizedBox(height: BussnSpacing.md),
                             _PdfSectionBlock(
@@ -207,7 +233,8 @@ class _ReportPdfPreviewScreenState
                                   amountText: p.totalAssetsText,
                                   isTotal: true,
                                 ),
-                                p.balanceSheetLines.last,
+                                if (p.balanceSheetLines.isNotEmpty)
+                                  p.balanceSheetLines.last,
                               ],
                             ),
                             const SizedBox(height: BussnSpacing.md),
@@ -265,7 +292,7 @@ class _ReportPdfPreviewScreenState
             const SizedBox(height: BussnSpacing.lg),
 
             BussnButton(
-              label: 'Unduh PDF (Contoh)',
+              label: useDemoMode ? 'Unduh PDF (Contoh)' : 'Unduh & Bagikan PDF',
               loadingLabel: 'Menyiapkan dokumen PDF...',
               isLoading: _exporting,
               leadingIcon: Icons.download_rounded,

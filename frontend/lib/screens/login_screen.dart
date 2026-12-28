@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -39,8 +40,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     _viewState = widget.initialState;
-    _emailController = TextEditingController(text: BussnDummy.sampleEmail);
-    _passwordController = TextEditingController(text: 'usahamaju2026');
+    _emailController = TextEditingController(
+      text: useDemoMode ? BussnDummy.sampleEmail : '',
+    );
+    _passwordController = TextEditingController(
+      text: useDemoMode ? 'usahamaju2026' : '',
+    );
   }
 
   @override
@@ -58,26 +63,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _errorDetail = null;
     });
 
-    final result = await ref.read(bussnAppProvider.notifier).login(
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
+    try {
+      final result = await ref.read(bussnAppProvider.notifier).login(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
 
-    if (!mounted) return;
-    setState(() => _submitting = false);
+      if (!mounted) return;
+      setState(() => _submitting = false);
 
-    if (!result.success) {
+      if (!result.success) {
+        setState(() {
+          _viewState =
+              result.locked ? LoginViewState.terkunci : LoginViewState.galat;
+          _errorDetail =
+              result.errorMessage ?? 'Email atau kata sandi tidak sesuai';
+        });
+        return;
+      }
+
+      setState(() => _viewState = LoginViewState.normal);
+      context.go(result.needsSetup ? '/setup' : '/beranda');
+    } catch (_) {
+      if (!mounted) return;
       setState(() {
-        _viewState =
-            result.locked ? LoginViewState.terkunci : LoginViewState.galat;
-        _errorDetail =
-            result.errorMessage ?? 'Email atau kata sandi tidak sesuai';
+        _submitting = false;
+        _viewState = LoginViewState.galat;
+        _errorDetail = 'Gagal terhubung ke server. Periksa koneksi dan coba lagi.';
       });
-      return;
     }
-
-    setState(() => _viewState = LoginViewState.normal);
-    context.go(result.needsSetup ? '/setup' : '/beranda');
   }
 
   @override
@@ -135,20 +149,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Bar simulasi ramping satu baris (menggantikan 3 chip gemuk)
-                              DemoModeBar(
-                                label: 'Simulasi',
-                                options: const ['Normal', 'Galat', 'Terkunci'],
-                                selectedIndex: stateIdx,
-                                onSelect: (i) {
-                                  const states = [
-                                    LoginViewState.normal,
-                                    LoginViewState.galat,
-                                    LoginViewState.terkunci,
-                                  ];
-                                  setState(() => _viewState = states[i]);
-                                },
-                              ),
+                              if (useDemoMode)
+                                // Bar simulasi ramping satu baris (menggantikan 3 chip gemuk)
+                                DemoModeBar(
+                                  label: 'Simulasi',
+                                  options: const ['Normal', 'Galat', 'Terkunci'],
+                                  selectedIndex: stateIdx,
+                                  onSelect: (i) {
+                                    const states = [
+                                      LoginViewState.normal,
+                                      LoginViewState.galat,
+                                      LoginViewState.terkunci,
+                                    ];
+                                    setState(() => _viewState = states[i]);
+                                  },
+                                ),
 
                               if (isLocked) ...[
                                 const SizedBox(height: BussnSpacing.md),

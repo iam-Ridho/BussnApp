@@ -7,5 +7,12 @@ abstract interface class ReportRepository {
 
   Future<ReportPeriodSample> getReport(String periodId);
 
+  Future<ReportPeriodSample> fetchPeriodRange({
+    required DateTime from,
+    required DateTime to,
+    String trendRange = '30d',
+    String? label,
+  });
+
   Future<PdfExportOutcome> exportPdf(String periodId);
 }

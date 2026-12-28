@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -36,12 +37,23 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   String? _priceError;
   bool _isEdit = false;
 
-  static const _categories = [
+  static const _demoCategories = [
     'Minuman Kopi',
     'Minuman Teh',
     'Non-Kopi',
     'Camilan',
   ];
+
+  static const _realCategories = [
+    'Produk',
+    'Makanan',
+    'Minuman',
+    'Jasa',
+    'Lainnya',
+  ];
+
+  List<String> get _categories =>
+      useDemoMode ? _demoCategories : _realCategories;
 
   @override
   void initState() {
@@ -69,9 +81,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _ingredients = List<RecipeIngredientData>.from(existing.ingredients);
     } else {
       _isEdit = false;
+      _selectedCategory = _categories.first;
       _nameCtrl = TextEditingController();
       _priceCtrl = TextEditingController();
-      _packagingCtrl = TextEditingController(text: '1.200');
+      _packagingCtrl = TextEditingController(
+        text: useDemoMode ? '1.200' : '0',
+      );
       _ingredients = <RecipeIngredientData>[];
     }
   }
@@ -95,21 +110,156 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
   }
 
-  void _addIngredientRow() {
+  Future<void> _addIngredientRow() async {
     BussnMotion.lightHaptic();
-    final presets = BussnDummyData3B.presetRecipeAdditions;
-    final next = presets[_presetCursor % presets.length];
-    setState(() {
-      _ingredients.add(
-        RecipeIngredientData(
-          name: next.name,
-          qty: next.qty,
-          unit: next.unit,
-          costEstimate: 1800,
-        ),
-      );
-      _presetCursor++;
-    });
+    if (useDemoMode) {
+      final presets = BussnDummyData3B.presetRecipeAdditions;
+      final next = presets[_presetCursor % presets.length];
+      setState(() {
+        _ingredients.add(
+          RecipeIngredientData(
+            name: next.name,
+            qty: next.qty,
+            unit: next.unit,
+            costEstimate: 1800,
+          ),
+        );
+        _presetCursor++;
+      });
+      return;
+    }
+
+    final masterItems = ref.read(bussnAppProvider).masterItems;
+    if (masterItems.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              'Belum ada bahan baku. Foto struk belanja bahan dulu agar bahan muncul di sini.',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+            action: SnackBarAction(
+              label: 'Scan Struk',
+              textColor: BussnColors.primary,
+              onPressed: () => context.push('/catat/scan'),
+            ),
+          ),
+        );
+      return;
+    }
+
+    MasterItemData selected = masterItems.first;
+    final qtyCtrl = TextEditingController(text: '1');
+    String? qtyError;
+
+    await showBussnSheet<void>(
+      context: context,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: BussnColors.bgWarm,
+                  borderRadius: BussnRadius.sheetTop,
+                ),
+                padding: const EdgeInsets.fromLTRB(
+                  BussnSpacing.page,
+                  BussnSpacing.md,
+                  BussnSpacing.page,
+                  BussnSpacing.xl,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Pilih Bahan Baku', style: BussnTypography.h3_20),
+                      const SizedBox(height: BussnSpacing.xs),
+                      Text(
+                        'Ambil bahan dari stok/struk untuk menghitung HPP otomatis.',
+                        style: BussnTypography.caption12,
+                      ),
+                      const SizedBox(height: BussnSpacing.md),
+                      Wrap(
+                        spacing: BussnSpacing.sm,
+                        runSpacing: BussnSpacing.xs,
+                        children: [
+                          for (final item in masterItems)
+                            BussnChip(
+                              label:
+                                  '${item.name} (${formatRupiah(item.lastUnitPrice)}/${item.unit})',
+                              selected: selected.id == item.id,
+                              onTap: () =>
+                                  setSheetState(() => selected = item),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: BussnSpacing.md),
+                      TextFormField(
+                        controller: qtyCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'Takaran per porsi (${selected.unit})',
+                          hintText: 'Contoh: 1 atau 0.25',
+                          errorText: qtyError,
+                        ),
+                      ),
+                      const SizedBox(height: BussnSpacing.lg),
+                      BussnButton(
+                        label: 'Tambahkan ke Resep',
+                        leadingIcon: Icons.add_rounded,
+                        onPressed: () {
+                          final parsed = double.tryParse(
+                            qtyCtrl.text.replaceAll(',', '.').trim(),
+                          );
+                          if (parsed == null || parsed <= 0) {
+                            setSheetState(
+                              () => qtyError = 'Masukkan takaran > 0.',
+                            );
+                            return;
+                          }
+                          final qtyStr = parsed == parsed.roundToDouble()
+                              ? parsed.toInt().toString()
+                              : parsed.toString();
+                          setState(() {
+                            _ingredients.add(
+                              RecipeIngredientData(
+                                itemMasterId: selected.id,
+                                name: selected.name,
+                                qty: qtyStr,
+                                unit: selected.unit,
+                                costEstimate:
+                                    (parsed * selected.lastUnitPrice).round(),
+                                unitPrice: selected.lastUnitPrice,
+                              ),
+                            );
+                          });
+                          Navigator.of(sheetCtx).pop();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    Future<void>.delayed(const Duration(milliseconds: 400), qtyCtrl.dispose);
   }
 
   Future<void> _saveProduct() async {
@@ -132,7 +282,26 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
     BussnMotion.lightHaptic();
     final payload = _buildPreviewModel();
-    await ref.read(bussnAppProvider.notifier).saveProduct(payload);
+    try {
+      await ref.read(bussnAppProvider.notifier).saveProduct(payload);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              'Gagal menyimpan produk: $e',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+          ),
+        );
+      return;
+    }
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)

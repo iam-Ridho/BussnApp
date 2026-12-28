@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -28,6 +29,8 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
   bool? _manualUnlockedOverride;
   late String _selectedGoalId;
   late String _selectedCapital;
+  GrowthProjectionData? _projection;
+  bool _savingPlan = false;
 
   @override
   void initState() {
@@ -35,6 +38,19 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
     final saved = ref.read(bussnAppProvider).growthPlan;
     _selectedGoalId = saved.goalId;
     _selectedCapital = saved.capitalRange;
+    if (!useDemoMode) {
+      Future.microtask(_loadProjection);
+    }
+  }
+
+  Future<void> _loadProjection() async {
+    if (useDemoMode) return;
+    final proj = await ref.read(bussnAppProvider.notifier).projectGrowth(
+          goalId: _selectedGoalId,
+          capitalRange: _selectedCapital,
+        );
+    if (!mounted) return;
+    setState(() => _projection = proj);
   }
 
   @override
@@ -57,14 +73,16 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
             BussnSpacing.xxl,
           ),
           children: [
-            DemoModeBar(
-              label: 'Pratinjau',
-              options: const ['Terkunci', 'Terbuka'],
-              selectedIndex: unlocked ? 1 : 0,
-              onSelect: (idx) =>
-                  setState(() => _manualUnlockedOverride = idx == 1),
-            ),
-            const SizedBox(height: BussnSpacing.lg),
+            if (useDemoMode) ...[
+              DemoModeBar(
+                label: 'Pratinjau',
+                options: const ['Terkunci', 'Terbuka'],
+                selectedIndex: unlocked ? 1 : 0,
+                onSelect: (idx) =>
+                    setState(() => _manualUnlockedOverride = idx == 1),
+              ),
+              const SizedBox(height: BussnSpacing.lg),
+            ],
 
             if (!unlocked)
               ..._buildLockedView(appState.diagnosis)
@@ -185,7 +203,10 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                     label: g.label,
                     icon: g.icon,
                     selected: _selectedGoalId == g.id,
-                    onTap: () => setState(() => _selectedGoalId = g.id),
+                    onTap: () {
+                      setState(() => _selectedGoalId = g.id);
+                      _loadProjection();
+                    },
                   ),
               ],
             ),
@@ -256,7 +277,10 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
                   BussnChip(
                     label: range,
                     selected: _selectedCapital == range,
-                    onTap: () => setState(() => _selectedCapital = range),
+                    onTap: () {
+                      setState(() => _selectedCapital = range);
+                      _loadProjection();
+                    },
                   ),
               ],
             ),
@@ -337,6 +361,49 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
           ],
         ),
       ),
+      if (!useDemoMode && _projection != null) ...[
+        const SizedBox(height: BussnSpacing.md),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(BussnSpacing.lg),
+          decoration: BoxDecoration(
+            color: BussnColors.surface,
+            borderRadius: BussnRadius.cardAll,
+            border: Border.all(color: BussnColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Proyeksi Modal Server', style: BussnTypography.body14Medium),
+              const SizedBox(height: BussnSpacing.xs),
+              Text(
+                'Total kebutuhan: ${_projection!.kebutuhanDisplay}',
+                style: BussnTypography.tabular(BussnTypography.title16),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Modal kerja: ${_projection!.modalKerjaDisplay}',
+                style: BussnTypography.caption12,
+              ),
+              Text(
+                'Perkiraan balik modal: ${_projection!.paybackDisplay}',
+                style: BussnTypography.caption12,
+              ),
+              for (final w in _projection!.warnings) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '• $w',
+                  style: BussnTypography.caption12.copyWith(
+                    color: BussnColors.scoreOrangeText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+
       const SizedBox(height: BussnSpacing.xl),
 
       // 3. Peta 3 tahap sebagai stepper vertikal (simpul emas + garis putus-putus)
@@ -344,20 +411,45 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
         '3. Peta 3 Tahap (${selectedGoal.label} • $_selectedCapital)',
         style: BussnTypography.title16,
       ),
+      if (savedPlan.ringkasan != null && savedPlan.ringkasan!.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text(savedPlan.ringkasan!, style: BussnTypography.body14),
+      ],
       const SizedBox(height: BussnSpacing.md),
-      for (int i = 0; i < BussnDummyData4B.growthStages.length; i++)
-        BussnStaggeredEnter(
-          index: 2 + i,
-          child: _GrowthMilestoneStep(
-            stage: BussnDummyData4B.growthStages[i],
-            isLast: i == BussnDummyData4B.growthStages.length - 1,
+      if (!useDemoMode && savedPlan.stages.isNotEmpty)
+        for (int i = 0; i < savedPlan.stages.length; i++)
+          BussnStaggeredEnter(
+            index: 2 + i,
+            child: _GrowthMilestoneStep(
+              stage: GrowthStageSample(
+                stageNumber: savedPlan.stages[i].tahap,
+                title: savedPlan.stages[i].tujuan,
+                duration: 'Minggu ${savedPlan.stages[i].minggu}',
+                summary: [
+                  ...savedPlan.stages[i].aktivitas,
+                  if (savedPlan.stages[i].indikatorKeberhasilan.isNotEmpty)
+                    'Target: ${savedPlan.stages[i].indikatorKeberhasilan}',
+                ].join(' • '),
+              ),
+              isLast: i == savedPlan.stages.length - 1,
+            ),
+          )
+      else
+        for (int i = 0; i < BussnDummyData4B.growthStages.length; i++)
+          BussnStaggeredEnter(
+            index: 2 + i,
+            child: _GrowthMilestoneStep(
+              stage: BussnDummyData4B.growthStages[i],
+              isLast: i == BussnDummyData4B.growthStages.length - 1,
+            ),
           ),
-        ),
 
       if (savedPlan.savedAtText != null) ...[
         const SizedBox(height: BussnSpacing.sm),
         Text(
-          'Tersimpan lokal: ${savedPlan.savedAtText}',
+          useDemoMode
+              ? 'Tersimpan lokal: ${savedPlan.savedAtText}'
+              : 'Tersimpan di server: ${savedPlan.savedAtText}',
           style: BussnTypography.caption12.copyWith(
             color: BussnColors.scoreGreenText,
             fontWeight: FontWeight.w700,
@@ -366,35 +458,62 @@ class _GrowthScreenState extends ConsumerState<GrowthScreen> {
       ],
       const SizedBox(height: BussnSpacing.md),
       BussnButton(
-        label: 'Simpan Rencana',
+        label: useDemoMode ? 'Simpan Rencana' : 'Simpan & Susun Rencana',
+        isLoading: _savingPlan,
         leadingIcon: Icons.bookmark_added_outlined,
-        onPressed: () async {
-          await ref.read(bussnAppProvider.notifier).saveGrowthPlan(
-                GrowthPlanData(
-                  goalId: _selectedGoalId,
-                  capitalRange: _selectedCapital,
-                  savedAtText: '${selectedGoal.label} • $_selectedCapital',
-                ),
-              );
-          if (!mounted) return;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                backgroundColor: BussnColors.darkAction,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BussnRadius.inputAll,
-                ),
-                content: Text(
-                  'Rencana "${selectedGoal.label}" ($_selectedCapital) tersimpan lokal.',
-                  style: BussnTypography.body14.copyWith(
-                    color: BussnColors.textOnDark,
-                  ),
-                ),
-              ),
-            );
-        },
+        onPressed: _savingPlan
+            ? null
+            : () async {
+                setState(() => _savingPlan = true);
+                try {
+                  await ref.read(bussnAppProvider.notifier).saveGrowthPlan(
+                        GrowthPlanData(
+                          goalId: _selectedGoalId,
+                          capitalRange: _selectedCapital,
+                          savedAtText:
+                              '${selectedGoal.label} • $_selectedCapital',
+                        ),
+                      );
+                  if (!mounted) return;
+                  setState(() => _savingPlan = false);
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: BussnColors.darkAction,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BussnRadius.inputAll,
+                        ),
+                        content: Text(
+                          useDemoMode
+                              ? 'Rencana "${selectedGoal.label}" ($_selectedCapital) tersimpan lokal.'
+                              : 'Rencana "${selectedGoal.label}" ($_selectedCapital) tersimpan di server.',
+                          style: BussnTypography.body14.copyWith(
+                            color: BussnColors.textOnDark,
+                          ),
+                        ),
+                      ),
+                    );
+                } on ApiException catch (e) {
+                  if (!mounted) return;
+                  setState(() => _savingPlan = false);
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: BussnColors.darkAction,
+                        content: Text(
+                          e.message,
+                          style: BussnTypography.body14.copyWith(
+                            color: BussnColors.textOnDark,
+                          ),
+                        ),
+                      ),
+                    );
+                }
+              },
       ),
     ];
   }

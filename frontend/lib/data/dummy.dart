@@ -990,12 +990,14 @@ class IndicatorSample {
 
 class ProblemSample {
   const ProblemSample({
+    this.id,
     required this.title,
     required this.triggerText,
     required this.severity,
     required this.description,
   });
 
+  final String? id;
   final String title;
   final String triggerText;
   final ProblemSeverity severity;

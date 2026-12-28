@@ -30,6 +30,14 @@ class ProductIn(BaseModel):
     recipe: list[RecipeIn] = Field(default_factory=list)
 
 
+class RecipeLineOut(BaseModel):
+    item_master_id: UUID
+    canonical_name: str
+    unit: str
+    qty_per_unit: Decimal
+    last_unit_price: int
+
+
 class ProductOut(BaseModel):
     id: UUID
     name: str
@@ -40,6 +48,7 @@ class ProductOut(BaseModel):
     margin_rp: int
     margin_pct: Decimal
     low_margin: bool
+    recipe: list[RecipeLineOut] = Field(default_factory=list)
 
 
 class ProductListOut(BaseModel):
@@ -98,9 +107,10 @@ async def _product_out(s: object, p: object) -> ProductOut:
     recipes = (
         await s.execute(  # type: ignore[attr-defined]
             text(
-                "SELECT r.qty_per_unit, im.last_unit_price "
+                "SELECT r.item_master_id, im.canonical_name, im.unit, "
+                "r.qty_per_unit, im.last_unit_price "
                 "FROM recipes r JOIN item_master im ON im.id = r.item_master_id "
-                "WHERE r.product_id = :pid"
+                "WHERE r.product_id = :pid ORDER BY im.canonical_name"
             ),
             {"pid": p.id},  # type: ignore[attr-defined]
         )
@@ -120,6 +130,16 @@ async def _product_out(s: object, p: object) -> ProductOut:
         margin_rp=margin.margin_rp,
         margin_pct=margin.margin_pct,
         low_margin=margin.low_margin,
+        recipe=[
+            RecipeLineOut(
+                item_master_id=r.item_master_id,
+                canonical_name=r.canonical_name,
+                unit=r.unit,
+                qty_per_unit=r.qty_per_unit,
+                last_unit_price=r.last_unit_price,
+            )
+            for r in recipes
+        ],
     )
 
 

@@ -16,5 +16,20 @@ abstract interface class DiagnosisRepository {
 
   Future<GrowthPlanData> getGrowthPlan();
 
+  Future<GrowthProjectionData?> projectGrowth({
+    required String goalId,
+    required String capitalRange,
+  });
+
   Future<GrowthPlanData> saveGrowthPlan(GrowthPlanData plan);
+
+  Future<DiagnosisNarrativeData?> getNarrative();
+
+  Future<List<ScoreHistoryPointData>> getScoreHistory();
+
+  Future<List<AnomalyItemData>> getAnomalies();
+
+  Future<void> patchAnomaly(String id, String status);
+
+  Future<void> snoozeProblem(String problemId);
 }

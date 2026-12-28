@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -176,42 +177,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             118,
           ),
           children: [
-            // Label Mode demo (wajib kriteria TASK_5.md)
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: BussnSpacing.md,
-                  vertical: BussnSpacing.xs + 2,
-                ),
-                decoration: BoxDecoration(
-                  color: BussnColors.surface,
-                  borderRadius: BussnRadius.pillAll,
-                  border: Border.all(color: BussnColors.border),
-                  boxShadow: BussnShadows.tile,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.science_outlined,
-                      size: 15,
-                      color: BussnColors.yellowFieldText,
-                    ),
-                    const SizedBox(width: BussnSpacing.xs),
-                    Flexible(
-                      child: Text(
-                        'Mode demo • data tersimpan lokal di perangkatmu',
-                        style: BussnTypography.caption12.copyWith(
-                          color: BussnColors.textPrimary,
-                          fontWeight: FontWeight.w700,
+            if (useDemoMode) ...[
+              // Label Mode demo (wajib kriteria TASK_5.md)
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BussnSpacing.md,
+                    vertical: BussnSpacing.xs + 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: BussnColors.surface,
+                    borderRadius: BussnRadius.pillAll,
+                    border: Border.all(color: BussnColors.border),
+                    boxShadow: BussnShadows.tile,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.science_outlined,
+                        size: 15,
+                        color: BussnColors.yellowFieldText,
+                      ),
+                      const SizedBox(width: BussnSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          'Mode demo • data tersimpan lokal di perangkatmu',
+                          style: BussnTypography.caption12.copyWith(
+                            color: BussnColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: BussnSpacing.md),
+              const SizedBox(height: BussnSpacing.md),
+            ],
 
             // Spanduk Offline rapi
             if (prefs.offlinePreview) ...[
@@ -360,56 +363,58 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             const SizedBox(height: BussnSpacing.xl),
 
-            // Pemilih 3 Skenario Demo (Hari pertama / Minggu 3 / Bulan 3)
-            Text('Skenario Skor Demo', style: BussnTypography.title16),
-            const SizedBox(height: 2),
-            Text(
-              'Ganti skenario untuk melihat perubahan skor, 7 indikator, masalah, dan status Growth Plan.',
-              style: BussnTypography.caption12,
-            ),
-            const SizedBox(height: BussnSpacing.md),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(BussnSpacing.lg),
-              decoration: BoxDecoration(
-                color: BussnColors.surface,
-                borderRadius: BussnRadius.cardAll,
-                boxShadow: BussnShadows.soft,
+            if (useDemoMode) ...[
+              // Pemilih 3 Skenario Demo (Hari pertama / Minggu 3 / Bulan 3)
+              Text('Skenario Skor Demo', style: BussnTypography.title16),
+              const SizedBox(height: 2),
+              Text(
+                'Ganti skenario untuk melihat perubahan skor, 7 indikator, masalah, dan status Growth Plan.',
+                style: BussnTypography.caption12,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: BussnSpacing.sm,
-                    runSpacing: BussnSpacing.xs,
-                    children: [
-                      for (final sc in DemoScenario.values)
-                        BussnChip(
-                          label: sc.label,
-                          selected: prefs.scenario == sc,
-                          onTap: () async {
-                            await ref
-                                .read(bussnAppProvider.notifier)
-                                .setScenario(sc);
-                            _showSnack(
-                              'Skenario diubah ke "${sc.label}" (${sc.subtitle}).',
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: BussnSpacing.sm),
-                  Text(
-                    'Aktif: ${prefs.scenario.label} — ${prefs.scenario.subtitle}',
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textPrimary,
-                      fontWeight: FontWeight.w600,
+              const SizedBox(height: BussnSpacing.md),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(BussnSpacing.lg),
+                decoration: BoxDecoration(
+                  color: BussnColors.surface,
+                  borderRadius: BussnRadius.cardAll,
+                  boxShadow: BussnShadows.soft,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: BussnSpacing.sm,
+                      runSpacing: BussnSpacing.xs,
+                      children: [
+                        for (final sc in DemoScenario.values)
+                          BussnChip(
+                            label: sc.label,
+                            selected: prefs.scenario == sc,
+                            onTap: () async {
+                              await ref
+                                  .read(bussnAppProvider.notifier)
+                                  .setScenario(sc);
+                              _showSnack(
+                                'Skenario diubah ke "${sc.label}" (${sc.subtitle}).',
+                              );
+                            },
+                          ),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: BussnSpacing.sm),
+                    Text(
+                      'Aktif: ${prefs.scenario.label} — ${prefs.scenario.subtitle}',
+                      style: BussnTypography.caption12.copyWith(
+                        color: BussnColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: BussnSpacing.xl),
+              const SizedBox(height: BussnSpacing.xl),
+            ],
 
             // Pengaturan, Izin AI, Ekspor, dan Aksesibilitas dalam HairlineGroup
             Text('Pengaturan & Privasi', style: BussnTypography.title16),
@@ -476,12 +481,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: 'Pratinjau laporan PDF atau salinan catatan',
                   onTap: () => context.push('/laporan/pdf'),
                 ),
-                _ProfileMenuTile(
-                  icon: Icons.widgets_outlined,
-                  title: 'Galeri Komponen',
-                  subtitle: 'Lihat fondasi desain dan status komponen',
-                  onTap: () => context.push('/galeri'),
-                ),
+                if (useDemoMode)
+                  _ProfileMenuTile(
+                    icon: Icons.widgets_outlined,
+                    title: 'Galeri Komponen',
+                    subtitle: 'Lihat fondasi desain dan status komponen',
+                    onTap: () => context.push('/galeri'),
+                  ),
               ],
             ),
             const SizedBox(height: BussnSpacing.lg),
@@ -489,12 +495,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             // Grup aksi akun dalam HairlineGroup (Hapus Akun teks merah tegas)
             HairlineGroup(
               children: [
-                _ProfileMenuTile(
-                  icon: Icons.restart_alt_rounded,
-                  title: 'Reset data demo',
-                  subtitle: 'Kembalikan seluruh catatan ke kondisi awal demo',
-                  onTap: _confirmResetDemo,
-                ),
+                if (useDemoMode)
+                  _ProfileMenuTile(
+                    icon: Icons.restart_alt_rounded,
+                    title: 'Reset data demo',
+                    subtitle: 'Kembalikan seluruh catatan ke kondisi awal demo',
+                    onTap: _confirmResetDemo,
+                  ),
                 _ProfileMenuTile(
                   icon: Icons.logout_rounded,
                   title: 'Keluar dari Akun',
@@ -504,7 +511,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _ProfileMenuTile(
                   icon: Icons.delete_outline_rounded,
                   title: 'Hapus Akun',
-                  subtitle: 'Hapus seluruh data lokal demo di perangkat ini',
+                  subtitle: useDemoMode
+                      ? 'Hapus seluruh data lokal demo di perangkat ini'
+                      : 'Hapus akun dan seluruh data usahamu secara permanen',
                   danger: true,
                   onTap: _confirmDeleteAccount,
                 ),

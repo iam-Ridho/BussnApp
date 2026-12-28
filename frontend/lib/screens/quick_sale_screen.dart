@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -22,9 +23,12 @@ class QuickSaleScreen extends ConsumerStatefulWidget {
 }
 
 class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
-  String _digits = '25000';
+  String _digits = useDemoMode ? '25000' : '0';
   String _selectedPayment = BussnDummy.paymentMethods[1]; // QRIS
   String? _selectedPresetLabel;
+  String? _selectedProductId;
+  int _selectedProductUnitPrice = 0;
+  int _productQty = 1;
   bool _saved = false;
   int _saveReplayKey = 0;
 
@@ -45,6 +49,9 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
     if (_digits.length >= 10) return;
     setState(() {
       _selectedPresetLabel = null;
+      _selectedProductId = null;
+      _selectedProductUnitPrice = 0;
+      _productQty = 1;
       if (_digits == '0') {
         _digits = key == '000' ? '0' : key;
       } else {
@@ -58,6 +65,9 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
     if (_digits.isEmpty) return;
     setState(() {
       _selectedPresetLabel = null;
+      _selectedProductId = null;
+      _selectedProductUnitPrice = 0;
+      _productQty = 1;
       _digits = _digits.substring(0, _digits.length - 1);
     });
   }
@@ -65,14 +75,30 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
   void _clearAll() {
     setState(() {
       _selectedPresetLabel = null;
+      _selectedProductId = null;
+      _selectedProductUnitPrice = 0;
+      _productQty = 1;
       _digits = '';
     });
   }
 
-  void _pickPreset(QuickSalePreset preset) {
+  void _pickPreset(QuickSalePreset preset, {String? productId, int? unitPrice}) {
     setState(() {
       _digits = preset.digits;
       _selectedPresetLabel = preset.label;
+      _selectedProductId = productId;
+      _selectedProductUnitPrice = unitPrice ?? parseRupiah(preset.digits);
+      _productQty = 1;
+    });
+  }
+
+  void _changeProductQty(int delta) {
+    final nextQty = (_productQty + delta).clamp(1, 99);
+    setState(() {
+      _productQty = nextQty;
+      if (_selectedProductUnitPrice > 0) {
+        _digits = '${_selectedProductUnitPrice * nextQty}';
+      }
     });
   }
 
@@ -81,19 +107,13 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
     if (amount <= 0) return;
     BussnMotion.lightHaptic();
 
-    final tx = AppTransaction(
-      id: 'tx_sale_${DateTime.now().microsecondsSinceEpoch}',
-      title: _selectedPresetLabel ?? 'Penjualan Cepat',
-      subtitle: 'Penjualan Cepat • $_selectedPayment',
-      dateText: 'Hari ini • Baru saja',
-      amount: amount,
-      isIncome: true,
-      categoryCode: 'penjualan',
-      tag: 'usaha',
-      sourceLabel: 'Penjualan Cepat',
-      isToday: true,
-    );
-    await ref.read(bussnAppProvider.notifier).addTransaction(tx);
+    await ref.read(bussnAppProvider.notifier).quickSale(
+          amount: amount,
+          productId: _selectedProductId,
+          qty: _productQty.toDouble(),
+          paymentMethod: _selectedPayment,
+          label: _selectedPresetLabel,
+        );
     if (!mounted) return;
 
     setState(() {
@@ -136,7 +156,19 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
 
   Widget _buildKeypadView() {
     final canSave = _digits.isNotEmpty && _digits != '0';
-    final presets = BussnDummy.quickSalePresets;
+    final products = ref.watch(bussnAppProvider.select((s) => s.products));
+    final presets = useDemoMode
+        ? BussnDummy.quickSalePresets
+        : products
+            .take(4)
+            .map(
+              (p) => QuickSalePreset(
+                label: p.name,
+                digits: '${p.sellPrice}',
+                displayText: formatRupiah(p.sellPrice),
+              ),
+            )
+            .toList();
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -208,6 +240,39 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
                   ),
                 ),
                 const SizedBox(height: BussnSpacing.md),
+                if (_selectedProductId != null) ...[
+                  Row(
+                    children: [
+                      Text(
+                        'Jumlah (${_selectedPresetLabel ?? 'Produk'})',
+                        style: BussnTypography.caption12.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Spacer(),
+                      BussnChip(
+                        label: '-',
+                        onTap: () => _changeProductQty(-1),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: BussnSpacing.sm,
+                        ),
+                        child: Text(
+                          '${_productQty}x',
+                          style: BussnTypography.tabular(
+                            BussnTypography.title16,
+                          ),
+                        ),
+                      ),
+                      BussnChip(
+                        label: '+',
+                        onTap: () => _changeProductQty(1),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: BussnSpacing.sm),
+                ],
                 Wrap(
                   spacing: BussnSpacing.sm,
                   runSpacing: BussnSpacing.xs,
@@ -224,36 +289,48 @@ class _QuickSaleScreenState extends ConsumerState<QuickSaleScreen> {
             ),
           ),
 
-          const SizedBox(height: BussnSpacing.md),
+          if (presets.isNotEmpty) ...[
+            const SizedBox(height: BussnSpacing.md),
 
-          // 4 preset ringkas 2×2 tile (nama atas, harga bawah — tidak menumpuk 4 baris)
-          Text(
-            'Pilih cepat menu populer',
-            style: BussnTypography.caption12.copyWith(
-              fontWeight: FontWeight.w700,
+            // 4 preset ringkas 2×2 tile (nama atas, harga bawah — tidak menumpuk 4 baris)
+            Text(
+              'Pilih cepat menu populer',
+              style: BussnTypography.caption12.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          const SizedBox(height: BussnSpacing.xs + 2),
-          for (int row = 0; row < (presets.length / 2).ceil(); row++) ...[
-            if (row > 0) const SizedBox(height: BussnSpacing.sm),
-            Row(
-              children: [
-                for (int col = 0; col < 2; col++) ...[
-                  if (col > 0) const SizedBox(width: BussnSpacing.sm),
-                  if (row * 2 + col < presets.length)
-                    Expanded(
-                      child: _PresetCompactTile(
-                        preset: presets[row * 2 + col],
-                        selected:
-                            _selectedPresetLabel == presets[row * 2 + col].label,
-                        onTap: () => _pickPreset(presets[row * 2 + col]),
-                      ),
-                    )
-                  else
-                    const Spacer(),
+            const SizedBox(height: BussnSpacing.xs + 2),
+            for (int row = 0; row < (presets.length / 2).ceil(); row++) ...[
+              if (row > 0) const SizedBox(height: BussnSpacing.sm),
+              Row(
+                children: [
+                  for (int col = 0; col < 2; col++) ...[
+                    if (col > 0) const SizedBox(width: BussnSpacing.sm),
+                    if (row * 2 + col < presets.length)
+                      Expanded(
+                        child: _PresetCompactTile(
+                          preset: presets[row * 2 + col],
+                          selected: _selectedPresetLabel ==
+                              presets[row * 2 + col].label,
+                          onTap: () {
+                            final idx = row * 2 + col;
+                            final prod = !useDemoMode && idx < products.length
+                                ? products[idx]
+                                : null;
+                            _pickPreset(
+                              presets[idx],
+                              productId: prod?.id,
+                              unitPrice: prod?.sellPrice,
+                            );
+                          },
+                        ),
+                      )
+                    else
+                      const Spacer(),
+                  ],
                 ],
-              ],
-            ),
+              ),
+            ],
           ],
 
           const SizedBox(height: BussnSpacing.lg),

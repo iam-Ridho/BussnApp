@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -54,7 +55,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   void initState() {
     super.initState();
     _step = widget.initialStep.clamp(0, _totalSteps - 1);
-    final profile = ref.read(bussnAppProvider).profile;
+    final appState = ref.read(bussnAppProvider);
+    final profile = appState.profile;
     _selectedCategory = profile.category;
     _selectedDuration = profile.duration;
     _selectedEmployees = profile.employeeCount;
@@ -62,25 +64,44 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     _selectedSeparation = profile.separationStatus;
     _noDebt = !profile.hasDebt;
 
-    _businessNameCtrl = TextEditingController(text: profile.businessName);
+    final isFreshRealSetup = !useDemoMode &&
+        !widget.isEditMode &&
+        !appState.auth.hasCompletedSetup;
+    _businessNameCtrl = TextEditingController(
+      text: isFreshRealSetup ? '' : profile.businessName,
+    );
     _cashCtrl = TextEditingController(
-      text: formatRupiah(profile.initialCash, withPrefix: false),
+      text: isFreshRealSetup
+          ? ''
+          : formatRupiah(profile.initialCash, withPrefix: false),
     );
     _capitalCtrl = TextEditingController(
-      text: formatRupiah(profile.initialCapital, withPrefix: false),
+      text: isFreshRealSetup
+          ? ''
+          : formatRupiah(profile.initialCapital, withPrefix: false),
     );
     _assetCtrl = TextEditingController(
-      text: formatRupiah(profile.initialAsset, withPrefix: false),
+      text: isFreshRealSetup
+          ? ''
+          : formatRupiah(profile.initialAsset, withPrefix: false),
     );
-    _lenderCtrl = TextEditingController(text: profile.lenderName);
+    _lenderCtrl = TextEditingController(
+      text: isFreshRealSetup ? '' : profile.lenderName,
+    );
     _debtCtrl = TextEditingController(
-      text: formatRupiah(profile.initialDebt, withPrefix: false),
+      text: isFreshRealSetup
+          ? ''
+          : formatRupiah(profile.initialDebt, withPrefix: false),
     );
     _installmentCtrl = TextEditingController(
-      text: formatRupiah(profile.monthlyInstallment, withPrefix: false),
+      text: isFreshRealSetup
+          ? ''
+          : formatRupiah(profile.monthlyInstallment, withPrefix: false),
     );
     _stockCtrl = TextEditingController(
-      text: formatRupiah(profile.initialStockValue, withPrefix: false),
+      text: isFreshRealSetup
+          ? ''
+          : formatRupiah(profile.initialStockValue, withPrefix: false),
     );
   }
 

@@ -237,6 +237,29 @@ class DemoTransactionRepository implements TransactionRepository {
   }
 
   @override
+  Future<AppTransaction> quickSale({
+    required int amount,
+    String? productId,
+    double qty = 1,
+    String paymentMethod = 'QRIS',
+    String? label,
+  }) async {
+    final tx = AppTransaction(
+      id: 'tx_sale_${DateTime.now().microsecondsSinceEpoch}',
+      title: label ?? 'Penjualan Cepat',
+      subtitle: 'Penjualan Cepat • $paymentMethod',
+      dateText: 'Hari ini • Baru saja',
+      amount: amount,
+      isIncome: true,
+      categoryCode: 'penjualan',
+      tag: 'usaha',
+      sourceLabel: 'Penjualan Cepat',
+      isToday: true,
+    );
+    return addTransaction(tx);
+  }
+
+  @override
   Future<AppTransaction> updateTransaction(AppTransaction tx) async {
     await _store.hydrate();
     _store.transactions = _store.transactions
@@ -366,6 +389,31 @@ class DemoTransactionRepository implements TransactionRepository {
     await _store.persist();
     return added == 0 ? toAdd.length : added;
   }
+
+  @override
+  Future<CsvImportPreviewData> uploadBankCsv({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final rows = await previewCsvImport();
+    return CsvImportPreviewData(
+      importId: 'demo-import',
+      fileName: filename,
+      rowIds: List.generate(rows.length, (i) => 'demo-row-$i'),
+      rows: rows,
+      cocokCount: rows.where((r) => r.status == CsvRowStatus.cocok).length,
+      belumTercatatCount:
+          rows.where((r) => r.status == CsvRowStatus.belumTercatat).length,
+      duplikatCount: rows.where((r) => r.status == CsvRowStatus.duplikat).length,
+    );
+  }
+
+  @override
+  Future<int> commitBankCsv({
+    required String importId,
+    required List<String> rowIdsToCreate,
+  }) =>
+      commitCsvImport();
 }
 
 /// Implementasi demo ReceiptRepository: OCR tiruan + simpan transaksi & tambah stok!
@@ -375,7 +423,11 @@ class DemoReceiptRepository implements ReceiptRepository {
   final DemoLocalStore _store;
 
   @override
-  Future<ReceiptOcrResult> scanReceipt({bool blurry = false}) async {
+  Future<ReceiptOcrResult> scanReceipt({
+    bool blurry = false,
+    List<int>? imageBytes,
+    String filename = 'receipt.jpg',
+  }) async {
     await _store.hydrate();
     // Tiruan proses OCR struk dengan jeda singkat
     await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -396,6 +448,7 @@ class DemoReceiptRepository implements ReceiptRepository {
 
   @override
   Future<ReceiptSaveOutcome> confirmAndSaveReceipt({
+    String? receiptId,
     required String storeName,
     required String dateText,
     required int totalAmount,
@@ -403,6 +456,7 @@ class DemoReceiptRepository implements ReceiptRepository {
     required String categoryName,
     required String tag,
     required List<ReceiptLine> items,
+    bool forceDuplicate = false,
   }) async {
     await _store.hydrate();
     final tx = AppTransaction(
@@ -523,6 +577,54 @@ class DemoCatalogStockRepository implements CatalogStockRepository {
     await _store.hydrate();
     return List<StockItemData>.unmodifiable(_store.stockItems);
   }
+
+  @override
+  Future<List<MasterItemData>> getMasterItems() async {
+    await _store.hydrate();
+    return _store.stockItems
+        .map(
+          (s) => MasterItemData(
+            id: s.id,
+            name: s.name,
+            unit: s.unit,
+            lastUnitPrice: 1800,
+            stockQty: s.quantity,
+            minStock: s.minThreshold,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<void> adjustStock({
+    required String itemMasterId,
+    required double delta,
+    String reason = 'adjust',
+  }) async {
+    await _store.hydrate();
+    _store.stockItems = _store.stockItems
+        .map(
+          (s) => s.id == itemMasterId
+              ? s.copyWith(quantity: s.quantity + delta)
+              : s,
+        )
+        .toList();
+    await _store.persist();
+  }
+
+  @override
+  Future<void> updateStockMinThreshold({
+    required String itemMasterId,
+    required double minStock,
+  }) async {
+    await _store.hydrate();
+    _store.stockItems = _store.stockItems
+        .map(
+          (s) => s.id == itemMasterId ? s.copyWith(quantity: minStock) : s,
+        )
+        .toList();
+    await _store.persist();
+  }
 }
 
 /// Implementasi demo ReportRepository (Laba Rugi, Arus Kas, Neraca & PDF tiruan).
@@ -548,6 +650,15 @@ class DemoReportRepository implements ReportRepository {
     );
     return _buildDynamicPeriod(base);
   }
+
+  @override
+  Future<ReportPeriodSample> fetchPeriodRange({
+    required DateTime from,
+    required DateTime to,
+    String trendRange = '30d',
+    String? label,
+  }) =>
+      getReport('des2026');
 
   // DEMO: diganti server (menambahkan transaksi baru pada periode aktif Des 2026 & 3 Bulan)
   ReportPeriodSample _buildDynamicPeriod(ReportPeriodSample base) {
@@ -797,12 +908,34 @@ class DemoDiagnosisRepository implements DiagnosisRepository {
   }
 
   @override
+  Future<GrowthProjectionData?> projectGrowth({
+    required String goalId,
+    required String capitalRange,
+  }) async =>
+      null;
+
+  @override
   Future<GrowthPlanData> saveGrowthPlan(GrowthPlanData plan) async {
     await _store.hydrate();
     _store.growthPlan = plan;
     await _store.persist();
     return _store.growthPlan;
   }
+
+  @override
+  Future<DiagnosisNarrativeData?> getNarrative() async => null;
+
+  @override
+  Future<List<ScoreHistoryPointData>> getScoreHistory() async => const [];
+
+  @override
+  Future<List<AnomalyItemData>> getAnomalies() async => const [];
+
+  @override
+  Future<void> patchAnomaly(String id, String status) async {}
+
+  @override
+  Future<void> snoozeProblem(String problemId) async {}
 }
 
 /// Implementasi demo AiChatRepository (balasan tiruan dengan jeda singkat).

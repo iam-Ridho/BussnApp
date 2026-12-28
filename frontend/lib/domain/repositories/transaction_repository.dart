@@ -7,6 +7,14 @@ abstract interface class TransactionRepository {
 
   Future<AppTransaction> addTransaction(AppTransaction tx);
 
+  Future<AppTransaction> quickSale({
+    required int amount,
+    String? productId,
+    double qty = 1,
+    String paymentMethod = 'QRIS',
+    String? label,
+  });
+
   Future<AppTransaction> updateTransaction(AppTransaction tx);
 
   Future<void> deleteTransaction(String id);
@@ -29,4 +37,14 @@ abstract interface class TransactionRepository {
   Future<List<CsvRowSample>> previewCsvImport();
 
   Future<int> commitCsvImport();
+
+  Future<CsvImportPreviewData> uploadBankCsv({
+    required List<int> bytes,
+    required String filename,
+  });
+
+  Future<int> commitBankCsv({
+    required String importId,
+    required List<String> rowIdsToCreate,
+  });
 }

@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -20,9 +24,10 @@ class ScanReceiptScreen extends ConsumerStatefulWidget {
 class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _scanLineController;
+  final ImagePicker _picker = ImagePicker();
   bool _isCapturing = false;
-  bool _flashOn = false;
   bool _simulateBlurry = false;
+  Uint8List? _pickedBytes;
 
   @override
   void initState() {
@@ -50,18 +55,63 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
     super.dispose();
   }
 
-  Future<void> _captureReceipt() async {
+  Future<void> _captureReceipt({
+    ImageSource source = ImageSource.camera,
+  }) async {
     if (_isCapturing) return;
     BussnMotion.lightHaptic();
-    setState(() => _isCapturing = true);
 
-    final ocrResult = await ref
-        .read(bussnAppProvider.notifier)
-        .scanReceipt(blurry: _simulateBlurry);
+    if (useDemoMode) {
+      setState(() => _isCapturing = true);
+      final ocrResult = await ref
+          .read(bussnAppProvider.notifier)
+          .scanReceipt(blurry: _simulateBlurry);
+      if (!mounted) return;
+      setState(() => _isCapturing = false);
+      context.push('/catat/konfirmasi', extra: ocrResult);
+      return;
+    }
 
-    if (!mounted) return;
-    setState(() => _isCapturing = false);
-    context.push('/catat/konfirmasi', extra: ocrResult);
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+
+      setState(() {
+        _pickedBytes = bytes;
+        _isCapturing = true;
+      });
+
+      final ocrResult = await ref.read(bussnAppProvider.notifier).scanReceipt(
+            imageBytes: bytes,
+            filename: picked.name.isNotEmpty ? picked.name : 'receipt.jpg',
+          );
+      if (!mounted) return;
+      setState(() => _isCapturing = false);
+      context.push('/catat/konfirmasi', extra: ocrResult);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isCapturing = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              'Gagal memindai struk: $e',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+          ),
+        );
+    }
   }
 
   @override
@@ -106,31 +156,6 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                       ),
                     ),
                   ),
-                  BussnPressable(
-                    onTap: () => setState(() => _flashOn = !_flashOn),
-                    semanticLabel: _flashOn
-                        ? 'Matikan lampu kilat'
-                        : 'Nyalakan lampu kilat',
-                    child: Container(
-                      width: BussnSpacing.touchMin,
-                      height: BussnSpacing.touchMin,
-                      decoration: BoxDecoration(
-                        color: _flashOn
-                            ? BussnColors.primary
-                            : BussnColors.textOnDark.withValues(alpha: 0.14),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _flashOn
-                            ? Icons.flash_on_rounded
-                            : Icons.flash_off_rounded,
-                        size: 22,
-                        color: _flashOn
-                            ? BussnColors.textPrimary
-                            : BussnColors.textOnDark,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -152,13 +177,14 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                         color: BussnColors.primarySoft,
                       ),
                     ),
-                    BussnChip(
-                      label: _simulateBlurry ? 'Mode: Buram' : 'Cek mode buram',
-                      icon: Icons.blur_on_rounded,
-                      selected: _simulateBlurry,
-                      onTap: () =>
-                          setState(() => _simulateBlurry = !_simulateBlurry),
-                    ),
+                    if (useDemoMode)
+                      BussnChip(
+                        label: _simulateBlurry ? 'Mode: Buram' : 'Cek mode buram',
+                        icon: Icons.blur_on_rounded,
+                        selected: _simulateBlurry,
+                        onTap: () =>
+                            setState(() => _simulateBlurry = !_simulateBlurry),
+                      ),
                   ],
                 ),
               ),
@@ -192,24 +218,58 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                           ),
                         ),
 
-                        // Kertas struk tiruan miring -2° dengan Hero ke layar konfirmasi
+                        // Kertas struk tiruan (mode demo) atau pratinjau foto asli (mode real)
                         Padding(
                           padding: const EdgeInsets.all(BussnSpacing.lg),
-                          child: Transform.rotate(
-                            angle: -0.035,
-                            child: Hero(
-                              tag: 'receipt-preview',
-                              child: Material(
-                                type: MaterialType.transparency,
-                                child: SizedBox(
-                                  width: paperWidth,
-                                  child: _MockReceiptPaperPreview(
-                                    blurry: _simulateBlurry,
+                          child: useDemoMode
+                              ? Transform.rotate(
+                                  angle: -0.035,
+                                  child: Hero(
+                                    tag: 'receipt-preview',
+                                    child: Material(
+                                      type: MaterialType.transparency,
+                                      child: SizedBox(
+                                        width: paperWidth,
+                                        child: _MockReceiptPaperPreview(
+                                          blurry: _simulateBlurry,
+                                        ),
+                                      ),
+                                    ),
                                   ),
+                                )
+                              : Hero(
+                                  tag: 'receipt-preview',
+                                  child: _pickedBytes != null
+                                      ? ClipRRect(
+                                          borderRadius: BussnRadius.tileAll,
+                                          child: Image.memory(
+                                            _pickedBytes!,
+                                            fit: BoxFit.contain,
+                                          ),
+                                        )
+                                      : Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.receipt_long_outlined,
+                                              size: 64,
+                                              color: BussnColors.primarySoft
+                                                  .withValues(alpha: 0.75),
+                                            ),
+                                            const SizedBox(
+                                                height: BussnSpacing.sm),
+                                            Text(
+                                              'Siap memindai struk belanjamu',
+                                              textAlign: TextAlign.center,
+                                              style: BussnTypography.body14
+                                                  .copyWith(
+                                                color: BussnColors.textOnDark
+                                                    .withValues(alpha: 0.8),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                 ),
-                              ),
-                            ),
-                          ),
                         ),
 
                         // Bingkai sudut bracket emas + garis pindai emas berpendar
@@ -342,7 +402,9 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                         : 'Ambil Foto & Pindai Struk',
                     isLoading: _isCapturing,
                     leadingIcon: Icons.document_scanner_rounded,
-                    onPressed: _isCapturing ? null : _captureReceipt,
+                    onPressed: _isCapturing
+                        ? null
+                        : () => _captureReceipt(source: ImageSource.camera),
                   ),
                   const SizedBox(height: BussnSpacing.md),
                   Row(
@@ -352,7 +414,11 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen>
                           label: 'Pilih Galeri',
                           variant: BussnButtonVariant.secondaryCream,
                           leadingIcon: Icons.photo_library_outlined,
-                          onPressed: _isCapturing ? null : _captureReceipt,
+                          onPressed: _isCapturing
+                              ? null
+                              : () => _captureReceipt(
+                                    source: ImageSource.gallery,
+                                  ),
                         ),
                       ),
                       const SizedBox(width: BussnSpacing.sm),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../theme/motion.dart';
 import '../theme/tokens.dart';
 import 'bussn_background.dart';
 import 'bussn_button.dart';
@@ -11,11 +12,13 @@ class ProblemCard extends StatelessWidget {
     super.key,
     required this.problem,
     required this.onConvertToAction,
+    this.onSnooze,
     this.emphasis = true,
   });
 
   final ProblemSample problem;
   final VoidCallback onConvertToAction;
+  final VoidCallback? onSnooze;
   final bool emphasis;
 
   _SeverityStyle _severityStyle(ProblemSeverity severity) {
@@ -130,6 +133,32 @@ class ProblemCard extends StatelessWidget {
           trailingIcon: Icons.arrow_forward_rounded,
           onPressed: onConvertToAction,
         ),
+        if (onSnooze != null) ...[
+          const SizedBox(height: BussnSpacing.xs),
+          Align(
+            alignment: Alignment.centerRight,
+            child: BussnPressable(
+              onTap: onSnooze!,
+              semanticLabel: 'Abaikan masalah selama 30 hari',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BussnSpacing.sm,
+                  vertical: BussnSpacing.xs,
+                ),
+                child: Text(
+                  'Abaikan 30 hari',
+                  style: BussnTypography.caption12.copyWith(
+                    color: emphasis
+                        ? BussnColors.textPrimary
+                        : BussnColors.textMuted,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
 

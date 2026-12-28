@@ -125,10 +125,13 @@ class BussnApiClient {
     final res = await http.Response.fromStream(streamed);
     final decoded = res.body.isNotEmpty ? jsonDecode(res.body) : null;
     if (res.statusCode >= 200 && res.statusCode < 300) return decoded;
+    final err = decoded is Map<String, dynamic>
+        ? (decoded['error'] as Map<String, dynamic>?)
+        : null;
     throw ApiException(
       statusCode: res.statusCode,
-      code: 'HTTP_${res.statusCode}',
-      message: 'Unggah gagal (${res.statusCode}).',
+      code: (err?['code'] as String?) ?? 'HTTP_${res.statusCode}',
+      message: (err?['message'] as String?) ?? 'Unggah gagal (${res.statusCode}).',
     );
   }
 
