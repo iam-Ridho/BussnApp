@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -150,58 +151,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  // Kontrol mode demo ramping satu baris + tombol teks kecil Galeri
-                  DemoModeBar(
-                    options: const ['Isi', 'Hari ke-1', 'Memuat'],
-                    selectedIndex: modeIndex,
-                    onSelect: (idx) {
-                      final modes = [
-                        HomeViewMode.isi,
-                        HomeViewMode.hariPertama,
-                        HomeViewMode.memuat,
-                      ];
-                      _switchMode(modes[idx]);
-                    },
-                    trailing: BussnPressable(
-                      onTap: () => context.push('/galeri'),
-                      semanticLabel: 'Buka Galeri Komponen',
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: BussnSpacing.touchMin - 4,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: BussnSpacing.sm + 2,
-                            vertical: BussnSpacing.xs + 2,
+                  if (useDemoMode) ...[
+                    // Kontrol mode demo ramping satu baris + tombol teks kecil Galeri
+                    DemoModeBar(
+                      options: const ['Isi', 'Hari ke-1', 'Memuat'],
+                      selectedIndex: modeIndex,
+                      onSelect: (idx) {
+                        final modes = [
+                          HomeViewMode.isi,
+                          HomeViewMode.hariPertama,
+                          HomeViewMode.memuat,
+                        ];
+                        _switchMode(modes[idx]);
+                      },
+                      trailing: BussnPressable(
+                        onTap: () => context.push('/galeri'),
+                        semanticLabel: 'Buka Galeri Komponen',
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: BussnSpacing.touchMin - 4,
                           ),
-                          decoration: BoxDecoration(
-                            color: BussnColors.surface,
-                            borderRadius: BussnRadius.pillAll,
-                            border: Border.all(color: BussnColors.border),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.widgets_outlined,
-                                size: 15,
-                                color: BussnColors.textPrimary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Galeri',
-                                style: BussnTypography.caption12.copyWith(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: BussnSpacing.sm + 2,
+                              vertical: BussnSpacing.xs + 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: BussnColors.surface,
+                              borderRadius: BussnRadius.pillAll,
+                              border: Border.all(color: BussnColors.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.widgets_outlined,
+                                  size: 15,
                                   color: BussnColors.textPrimary,
-                                  fontWeight: FontWeight.w700,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Galeri',
+                                  style: BussnTypography.caption12.copyWith(
+                                    color: BussnColors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: BussnSpacing.md),
+                    const SizedBox(height: BussnSpacing.md),
+                  ],
 
                   if (activeMode == HomeViewMode.isi)
                     ..._buildFilledBody(appState)
@@ -245,10 +248,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   List<Widget> _buildFilledBody(BussnAppState appState) {
     final diag = appState.diagnosis;
     final todayTxCount = appState.transactions
-        .where((t) => t.isIncome && t.isToday && t.tag != 'pribadi')
+        .where((t) => t.isToday && t.tag != 'pribadi')
         .length;
 
     return [
+      if (appState.pendingSyncCount > 0) ...[
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: BussnSpacing.md,
+            vertical: BussnSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: appState.syncNearLimit
+                ? BussnColors.scoreRedBg
+                : BussnColors.scoreOrangeBg,
+            borderRadius: BussnRadius.inputAll,
+            border: Border.all(
+              color: appState.syncNearLimit
+                  ? BussnColors.scoreRed
+                  : BussnColors.scoreOrange,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.cloud_upload_outlined,
+                size: 18,
+                color: appState.syncNearLimit
+                    ? BussnColors.scoreRedText
+                    : BussnColors.scoreOrangeText,
+              ),
+              const SizedBox(width: BussnSpacing.sm),
+              Expanded(
+                child: Text(
+                  appState.syncNearLimit
+                      ? 'Antrean offline hampir penuh (${appState.pendingSyncCount}/500). Segera sinkronkan.'
+                      : '${appState.pendingSyncCount} catatan menunggu sinkron ke server.',
+                  style: BussnTypography.caption12.copyWith(
+                    color: BussnColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              BussnPressable(
+                onTap: () =>
+                    ref.read(bussnAppProvider.notifier).flushOfflineQueue(),
+                semanticLabel: 'Sinkronkan antrean offline',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: BussnSpacing.sm,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    'Sinkronkan',
+                    style: BussnTypography.caption12.copyWith(
+                      color: BussnColors.textAccentLink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: BussnSpacing.md),
+      ],
       // Kartu Skor Utama bergaya 201423.png (krem lebar berbayangan soft, tanpa border kaku)
       BussnStaggeredEnter(
         index: 0,
@@ -392,9 +456,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Container(
               padding: const EdgeInsets.all(BussnSpacing.lg),
               decoration: BoxDecoration(
-                color: BussnColors.surfaceCard,
+                color: BussnColors.bgWarm,
                 borderRadius: BussnRadius.cardAll,
-                boxShadow: BussnShadows.soft,
+                border: Border.all(color: BussnColors.border),
               ),
               child: _FourAspectsGrid(items: BussnDummy.homeAspects),
             ),
@@ -425,7 +489,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         style: BussnTypography.caption12.copyWith(fontSize: 13),
       ),
       const SizedBox(height: BussnSpacing.md),
-      for (int i = 0; i < diag.problems.length; i++) ...[
+      if (diag.problems.isEmpty)
+        Container(
+          padding: const EdgeInsets.all(BussnSpacing.lg),
+          decoration: BoxDecoration(
+            color: BussnColors.surface,
+            borderRadius: BussnRadius.cardAll,
+            border: Border.all(color: BussnColors.border),
+          ),
+          child: Text(
+            'Belum ada masalah prioritas terdeteksi dari data usahamu saat ini.',
+            style: BussnTypography.body14.copyWith(
+              color: BussnColors.textMuted,
+            ),
+          ),
+        )
+      else
+        for (int i = 0; i < diag.problems.length; i++) ...[
         BussnStaggeredEnter(
           index: 5,
           replayKey: _scoreReplayKey,
@@ -669,9 +749,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Container(
               padding: const EdgeInsets.all(BussnSpacing.lg),
               decoration: BoxDecoration(
-                color: BussnColors.surfaceCard,
+                color: BussnColors.bgWarm,
                 borderRadius: BussnRadius.cardAll,
-                boxShadow: BussnShadows.soft,
+                border: Border.all(color: BussnColors.border),
               ),
               child: _FourAspectsGrid(items: BussnDummy.homeAspects),
             ),

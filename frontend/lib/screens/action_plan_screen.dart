@@ -106,13 +106,10 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allItems = ref.watch(bussnAppProvider.select((s) => s.actionPlans));
-    // PRD F-03: maksimal 5 kartu prioritas teratas
-    final items = allItems.length > 5 ? allItems.sublist(0, 5) : allItems;
+    final items = ref.watch(bussnAppProvider.select((s) => s.actionPlans));
     final visible = _filterItems(items);
     final doneCount =
         items.where((e) => e.status == ActionStatus.selesai).length;
-    final verifiedCount = items.where((e) => e.verifiedByData).length;
     final progress = items.isEmpty ? 0.0 : doneCount / items.length;
 
     // Cari ID tugas belum selesai pertama untuk mendapat emphasis: true (maks 1 amber!)
@@ -207,13 +204,6 @@ class _ActionPlanScreenState extends ConsumerState<ActionPlanScreen> {
                           ),
                         );
                       },
-                    ),
-                  ),
-                  const SizedBox(height: BussnSpacing.sm),
-                  Text(
-                    'Maksimal 5 kartu prioritas • $verifiedCount terverifikasi data otomatis saat masalah selesai.',
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textMuted,
                     ),
                   ),
                 ],

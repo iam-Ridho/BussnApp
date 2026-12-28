@@ -797,9 +797,11 @@ void main() {
       );
       expect(find.text('1. Pilih tujuan pertumbuhan'), findsOneWidget);
       await tester.ensureVisible(find.text('Stok grosir'));
+      await tester.pump();
       await tester.tap(find.text('Stok grosir'));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.ensureVisible(find.text('Rp10–20 jt'));
+      await tester.pump();
       await tester.tap(find.text('Rp10–20 jt'));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.scrollUntilVisible(

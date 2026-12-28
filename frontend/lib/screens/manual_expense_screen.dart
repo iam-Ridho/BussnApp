@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -23,17 +24,61 @@ class ManualExpenseScreen extends ConsumerStatefulWidget {
 }
 
 class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
-  final TextEditingController _amountCtrl =
-      TextEditingController(text: '145.000');
-  final TextEditingController _noteCtrl =
-      TextEditingController(text: 'Belanja bahan di pasar pagi');
+  final TextEditingController _amountCtrl = TextEditingController(
+    text: useDemoMode ? '145.000' : '',
+  );
+  final TextEditingController _noteCtrl = TextEditingController(
+    text: useDemoMode ? 'Belanja bahan di pasar pagi' : '',
+  );
 
   String _selectedCategoryCode = BussnDummy.expenseCategories.first.code;
-  int _selectedDateIdx = 0;
+  DateTime _selectedDate = DateTime.now();
   TransactionTag _selectedTag = TransactionTag.usaha;
   String? _amountError;
   bool _saved = false;
   int _saveReplayKey = 0;
+
+  static const _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String get _formattedSelectedDate {
+    final now = DateTime.now();
+    final datePart =
+        '${_selectedDate.day} ${_shortMonths[_selectedDate.month - 1]} ${_selectedDate.year}';
+    if (_isSameDay(_selectedDate, now)) return 'Hari ini • $datePart';
+    if (_isSameDay(_selectedDate, now.subtract(const Duration(days: 1)))) {
+      return 'Kemarin • $datePart';
+    }
+    return datePart;
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate.isAfter(now) ? now : _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: now,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
 
   ExpenseCategorySample get _activeCategory {
     return BussnDummy.expenseCategories.firstWhere(
@@ -57,7 +102,7 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
     }
     BussnMotion.lightHaptic();
 
-    final dateLabel = BussnDummy.quickDateChoices[_selectedDateIdx];
+    final dateLabel = _formattedSelectedDate;
     final note = _noteCtrl.text.trim().isEmpty
         ? 'Belanja ${_activeCategory.name}'
         : _noteCtrl.text.trim();
@@ -72,7 +117,8 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
       categoryCode: _activeCategory.code,
       tag: _selectedTag == TransactionTag.pribadi ? 'pribadi' : 'usaha',
       sourceLabel: 'Manual',
-      isToday: _selectedDateIdx == 0,
+      isToday: _isSameDay(_selectedDate, DateTime.now()),
+      occurredOn: _selectedDate,
     );
     await ref.read(bussnAppProvider.notifier).addTransaction(tx);
     if (!mounted) return;
@@ -91,7 +137,7 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
         : _noteCtrl.text.trim();
     return ReceiptSample(
       storeName: 'Pengeluaran • ${_activeCategory.name}',
-      dateTimeText: BussnDummy.quickDateChoices[_selectedDateIdx],
+      dateTimeText: _formattedSelectedDate,
       receiptCode: BussnDummy.manualExpenseSavedSample.receiptCode,
       categoryTag: _selectedTag.label,
       items: [ReceiptLine(note, '1x', nominal)],
@@ -155,20 +201,42 @@ class _ManualExpenseScreenState extends ConsumerState<ManualExpenseScreen> {
                       const SizedBox(height: BussnSpacing.md),
                       Text('Tanggal', style: BussnTypography.body14Medium),
                       const SizedBox(height: BussnSpacing.xs),
-                      Wrap(
-                        spacing: BussnSpacing.sm,
-                        runSpacing: BussnSpacing.xs,
-                        children: [
-                          for (int i = 0;
-                              i < BussnDummy.quickDateChoices.length;
-                              i++)
-                            BussnChip(
-                              label: BussnDummy.quickDateChoices[i],
-                              selected: _selectedDateIdx == i,
-                              onTap: () =>
-                                  setState(() => _selectedDateIdx = i),
-                            ),
-                        ],
+                      BussnPressable(
+                        onTap: _pickDate,
+                        semanticLabel: 'Pilih tanggal pengeluaran',
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: BussnSpacing.md,
+                            vertical: BussnSpacing.md - 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: BussnColors.surface,
+                            borderRadius: BussnRadius.inputAll,
+                            border: Border.all(color: BussnColors.border),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_rounded,
+                                size: 18,
+                                color: BussnColors.textPrimary,
+                              ),
+                              const SizedBox(width: BussnSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  _formattedSelectedDate,
+                                  style: BussnTypography.body14Medium,
+                                ),
+                              ),
+                              const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                                color: BussnColors.textMuted,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),

@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import '../../data/dummy.dart';
 
@@ -315,6 +314,7 @@ class AppTransaction {
     required this.tag,
     required this.sourceLabel,
     this.isToday = false,
+    this.occurredOn,
   });
 
   final String id;
@@ -327,6 +327,7 @@ class AppTransaction {
   final String tag; // 'usaha', 'pribadi', 'belum_ditag'
   final String sourceLabel;
   final bool isToday;
+  final DateTime? occurredOn;
 
   String get amountText =>
       formatRupiah(amount, signed: true, isIncome: isIncome);
@@ -341,6 +342,7 @@ class AppTransaction {
     String? tag,
     String? sourceLabel,
     bool? isToday,
+    DateTime? occurredOn,
   }) {
     return AppTransaction(
       id: id,
@@ -353,6 +355,7 @@ class AppTransaction {
       tag: tag ?? this.tag,
       sourceLabel: sourceLabel ?? this.sourceLabel,
       isToday: isToday ?? this.isToday,
+      occurredOn: occurredOn ?? this.occurredOn,
     );
   }
 
@@ -367,6 +370,7 @@ class AppTransaction {
         'tag': tag,
         'sourceLabel': sourceLabel,
         'isToday': isToday,
+        if (occurredOn != null) 'occurredOn': occurredOn!.toIso8601String(),
       };
 
   factory AppTransaction.fromJson(Map<String, dynamic> json) => AppTransaction(
@@ -380,6 +384,9 @@ class AppTransaction {
         tag: (json['tag'] as String?) ?? 'usaha',
         sourceLabel: (json['sourceLabel'] as String?) ?? 'Manual',
         isToday: (json['isToday'] as bool?) ?? false,
+        occurredOn: json['occurredOn'] != null
+            ? DateTime.tryParse(json['occurredOn'] as String)
+            : null,
       );
 }
 
@@ -391,10 +398,12 @@ class ReceiptOcrResult {
     required this.receiptCode,
     required this.paymentMethod,
     required this.items,
-    required this.storeRagu,
-    required this.dateRagu,
-    required this.totalRagu,
+    this.storeRagu = false,
+    this.dateRagu = false,
+    this.totalRagu = false,
     this.isBlurry = false,
+    this.duplicateLevel = 'none',
+    this.similarReceiptId,
   });
 
   final String storeName;
@@ -407,6 +416,8 @@ class ReceiptOcrResult {
   final bool dateRagu;
   final bool totalRagu;
   final bool isBlurry;
+  final String duplicateLevel;
+  final String? similarReceiptId;
 }
 
 class ReceiptSaveOutcome {
@@ -431,32 +442,58 @@ class DailyRecapSummary {
   final int diffToAdd;
 }
 
+class MasterItemData {
+  const MasterItemData({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.lastUnitPrice,
+    required this.stockQty,
+    this.minStock,
+  });
+
+  final String id;
+  final String name;
+  final String unit;
+  final int lastUnitPrice;
+  final double stockQty;
+  final double? minStock;
+}
+
 class RecipeIngredientData {
   const RecipeIngredientData({
+    this.itemMasterId,
     required this.name,
     required this.qty,
     required this.unit,
     this.costEstimate = 1800,
+    this.unitPrice,
   });
 
+  final String? itemMasterId;
   final String name;
   final String qty;
   final String unit;
   final int costEstimate;
+  final int? unitPrice;
 
   Map<String, dynamic> toJson() => {
+        if (itemMasterId != null) 'itemMasterId': itemMasterId,
         'name': name,
         'qty': qty,
         'unit': unit,
         'costEstimate': costEstimate,
+        if (unitPrice != null) 'unitPrice': unitPrice,
       };
 
   factory RecipeIngredientData.fromJson(Map<String, dynamic> json) =>
       RecipeIngredientData(
+        itemMasterId: json['itemMasterId'] as String?,
         name: json['name'] as String,
         qty: (json['qty'] as String?) ?? '1',
         unit: (json['unit'] as String?) ?? 'pcs',
         costEstimate: (json['costEstimate'] as num?)?.toInt() ?? 1800,
+        unitPrice: (json['unitPrice'] as num?)?.toInt(),
       );
 }
 
@@ -703,47 +740,80 @@ class ActionPlanData {
   }
 }
 
+class GrowthProjectionData {
+  const GrowthProjectionData({
+    required this.kebutuhanDisplay,
+    required this.modalKerjaDisplay,
+    required this.paybackDisplay,
+    required this.warnings,
+    required this.hariData,
+    required this.minDataMet,
+    required this.disclaimer,
+  });
+
+  final String kebutuhanDisplay;
+  final String modalKerjaDisplay;
+  final String paybackDisplay;
+  final List<String> warnings;
+  final int hariData;
+  final bool minDataMet;
+  final String disclaimer;
+}
+
+class GrowthPlanStageData {
+  const GrowthPlanStageData({
+    required this.tahap,
+    required this.minggu,
+    required this.tujuan,
+    required this.aktivitas,
+    required this.indikatorKeberhasilan,
+  });
+
+  final int tahap;
+  final String minggu;
+  final String tujuan;
+  final List<String> aktivitas;
+  final String indikatorKeberhasilan;
+}
+
 class GrowthPlanData {
   const GrowthPlanData({
     required this.goalId,
     required this.capitalRange,
     required this.savedAtText,
-    this.minInvestRp = 10000000,
-    this.maxInvestRp = 20000000,
-    this.workingCapitalMonths = 1,
+    this.ringkasan,
+    this.banner,
+    this.stages = const [],
   });
 
   final String goalId;
   final String capitalRange;
   final String? savedAtText;
-  final int minInvestRp;
-  final int maxInvestRp;
-  final int workingCapitalMonths; // 1 atau 2 bulan pengeluaran (PRD 2.3)
+  final String? ringkasan;
+  final String? banner;
+  final List<GrowthPlanStageData> stages;
 
   GrowthPlanData copyWith({
     String? goalId,
     String? capitalRange,
     String? savedAtText,
-    int? minInvestRp,
-    int? maxInvestRp,
-    int? workingCapitalMonths,
+    String? ringkasan,
+    String? banner,
+    List<GrowthPlanStageData>? stages,
   }) =>
       GrowthPlanData(
         goalId: goalId ?? this.goalId,
         capitalRange: capitalRange ?? this.capitalRange,
         savedAtText: savedAtText ?? this.savedAtText,
-        minInvestRp: minInvestRp ?? this.minInvestRp,
-        maxInvestRp: maxInvestRp ?? this.maxInvestRp,
-        workingCapitalMonths: workingCapitalMonths ?? this.workingCapitalMonths,
+        ringkasan: ringkasan ?? this.ringkasan,
+        banner: banner ?? this.banner,
+        stages: stages ?? this.stages,
       );
 
   Map<String, dynamic> toJson() => {
         'goalId': goalId,
         'capitalRange': capitalRange,
         'savedAtText': savedAtText,
-        'minInvestRp': minInvestRp,
-        'maxInvestRp': maxInvestRp,
-        'workingCapitalMonths': workingCapitalMonths,
       };
 
   factory GrowthPlanData.fromJson(Map<String, dynamic> json) => GrowthPlanData(
@@ -752,34 +822,7 @@ class GrowthPlanData {
         capitalRange: (json['capitalRange'] as String?) ??
             BussnDummyData4B.growthCapitalRanges[1],
         savedAtText: json['savedAtText'] as String?,
-        minInvestRp: (json['minInvestRp'] as int?) ?? 10000000,
-        maxInvestRp: (json['maxInvestRp'] as int?) ?? 20000000,
-        workingCapitalMonths: (json['workingCapitalMonths'] as int?) ?? 1,
       );
-}
-
-/// Hasil proyeksi modal berentang dari server / Rule Engine (PRD F-05).
-/// Layar HP tidak menghitung rumus sendiri — hanya menampilkan output ini.
-class CapitalProjectionResult {
-  const CapitalProjectionResult({
-    required this.minTotalRp,
-    required this.maxTotalRp,
-    required this.rangeText,
-    required this.workingCapitalText,
-    required this.reserveBufferText,
-    required this.paybackText,
-    required this.paybackWarning,
-    required this.disclaimerText,
-  });
-
-  final int minTotalRp;
-  final int maxTotalRp;
-  final String rangeText;
-  final String workingCapitalText;
-  final String reserveBufferText;
-  final String paybackText;
-  final String? paybackWarning;
-  final String disclaimerText;
 }
 
 class ChatMessageData {
@@ -823,42 +866,6 @@ class ChatMessageData {
       );
 }
 
-enum AnomalyFeedback { belumDitandai, wajar, salahCatat }
-
-/// Peringatan deteksi lonjakan biaya (A01) atau kenaikan harga bahan (A02) — PRD E3-02.
-class AnomalyAlertSample {
-  const AnomalyAlertSample({
-    required this.id,
-    required this.ruleId,
-    required this.title,
-    required this.oldValueText,
-    required this.newValueText,
-    required this.merchantOrCategory,
-    required this.severity,
-    required this.detectedDateText,
-  });
-
-  final String id;
-  final String ruleId; // 'A01' atau 'A02'
-  final String title;
-  final String oldValueText;
-  final String newValueText;
-  final String merchantOrCategory;
-  final ProblemSeverity severity;
-  final String detectedDateText;
-}
-
-/// Penjelasan naratif AI + template cadangan deterministik — PRD F-01 & G7.
-class NarrativeExplanationSample {
-  const NarrativeExplanationSample({
-    required this.aiText,
-    required this.fallbackText,
-  });
-
-  final String aiText;
-  final String fallbackText;
-}
-
 class DiagnosisScenarioSnapshot {
   const DiagnosisScenarioSnapshot({
     required this.scenario,
@@ -874,20 +881,6 @@ class DiagnosisScenarioSnapshot {
     required this.problems,
     required this.growthUnlocked,
     required this.growthUnlockReason,
-    this.dataDays = 28,
-    this.isProvisional = false,
-    this.scoredIndicatorCount = 6,
-    this.monthlyScoreTrend = const [],
-    this.bepDailyAverageText = 'Rp683.000 / hari',
-    this.bepSafetyRatioText = '3,9x (Aman)',
-    this.bepBelowSafe = false,
-    this.anomalies = const [],
-    this.narrative = const NarrativeExplanationSample(
-      aiText:
-          'Skor kesiapan usahamu berada di 72/100 (Cukup Siap) dari 28 hari data. Arus kas sudah positif (+Rp3,95 jt), namun memisahkan transaksi pribadi dan mengecek kenaikan harga bahan akan mengangkat skormu lebih cepat.',
-      fallbackText:
-          'Skor kesiapan usaha saat ini 72/100 (Cukup Siap) dengan keyakinan Sedang dari 28 hari data. Fokus perbaikan utama: pisahkan transaksi pribadi dan pantau margin produk.',
-    ),
   });
 
   final DemoScenario scenario;
@@ -903,15 +896,74 @@ class DiagnosisScenarioSnapshot {
   final List<ProblemSample> problems;
   final bool growthUnlocked;
   final String growthUnlockReason;
-  final int dataDays;
-  final bool isProvisional;
-  final int scoredIndicatorCount;
-  final List<TrendBarSample> monthlyScoreTrend;
-  final String bepDailyAverageText;
-  final String bepSafetyRatioText;
-  final bool bepBelowSafe;
-  final List<AnomalyAlertSample> anomalies;
-  final NarrativeExplanationSample narrative;
+}
+
+class DiagnosisNarrativeData {
+  const DiagnosisNarrativeData({
+    required this.narrative,
+    required this.highlights,
+    required this.caveat,
+    this.fallbackUsed = false,
+    this.label,
+  });
+
+  final String narrative;
+  final List<String> highlights;
+  final String caveat;
+  final bool fallbackUsed;
+  final String? label;
+}
+
+class ScoreHistoryPointData {
+  const ScoreHistoryPointData({
+    required this.monthLabel,
+    required this.score,
+    required this.category,
+    required this.confidenceLevel,
+    this.deltaPrev,
+    this.isLive = false,
+  });
+
+  final String monthLabel;
+  final int score;
+  final String category;
+  final String confidenceLevel;
+  final int? deltaPrev;
+  final bool isLive;
+}
+
+class AnomalyItemData {
+  const AnomalyItemData({
+    required this.id,
+    required this.code,
+    required this.severity,
+    required this.summary,
+  });
+
+  final String id;
+  final String code;
+  final String severity;
+  final String summary;
+}
+
+class CsvImportPreviewData {
+  const CsvImportPreviewData({
+    required this.importId,
+    required this.fileName,
+    required this.rowIds,
+    required this.rows,
+    required this.cocokCount,
+    required this.belumTercatatCount,
+    required this.duplikatCount,
+  });
+
+  final String importId;
+  final String fileName;
+  final List<String> rowIds;
+  final List<CsvRowSample> rows;
+  final int cocokCount;
+  final int belumTercatatCount;
+  final int duplikatCount;
 }
 
 class PdfExportOutcome {
@@ -919,23 +971,11 @@ class PdfExportOutcome {
     required this.fileName,
     required this.periodLabel,
     required this.generatedAtText,
-    required this.pdfBytes,
-    required this.sizeBytes,
-    required this.durationMs,
-    required this.hppMethodLabel,
-    required this.dataDays,
-    this.insufficientDataLabel,
+    this.pdfBytes,
   });
 
   final String fileName;
   final String periodLabel;
   final String generatedAtText;
-  final Uint8List pdfBytes;
-  final int sizeBytes;
-  final int durationMs;
-  final String hppMethodLabel;
-  final int dataDays;
-  final String? insufficientDataLabel;
-
-  bool get isDataInsufficient => dataDays < 30;
+  final List<int>? pdfBytes;
 }

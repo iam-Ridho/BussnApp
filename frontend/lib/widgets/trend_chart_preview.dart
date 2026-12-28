@@ -5,7 +5,7 @@ import '../theme/motion.dart';
 import '../theme/tokens.dart';
 
 /// Grafik garis tren halus beranimasi kiri-ke-kanan (550 ms) dengan area gradasi emas
-/// transparan, tooltip sentuh interaktif, dan badge granularitas (PRD D-04).
+/// transparan dan titik terakhir yang menonjol.
 class TrendChartPreview extends StatefulWidget {
   const TrendChartPreview({
     super.key,
@@ -13,7 +13,6 @@ class TrendChartPreview extends StatefulWidget {
     this.replayKey = 0,
     this.title = 'Tren Catatan Mingguan (Contoh)',
     this.unitLabel = 'x Rp100 rb',
-    this.granularityLabel,
     this.maxY = 10,
   });
 
@@ -21,7 +20,6 @@ class TrendChartPreview extends StatefulWidget {
   final int replayKey;
   final String title;
   final String unitLabel;
-  final String? granularityLabel;
   final double maxY;
 
   @override
@@ -75,13 +73,6 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
   Widget build(BuildContext context) {
     final count = widget.bars.length;
     final maxX = count > 1 ? (count - 1).toDouble() : 1.0;
-    final highestBar = count == 0
-        ? 0.0
-        : widget.bars
-            .map((b) => b.value)
-            .reduce((a, b) => a > b ? a : b);
-    final effectiveMaxY =
-        highestBar > widget.maxY ? (highestBar * 1.15) : widget.maxY;
 
     return Container(
       width: double.infinity,
@@ -94,33 +85,14 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.title,
-            style: BussnTypography.title16,
-          ),
-          const SizedBox(height: BussnSpacing.xs + 2),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          Row(
             children: [
-              if (widget.granularityLabel != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: BussnSpacing.sm,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: BussnColors.primarySoft,
-                    borderRadius: BussnRadius.pillAll,
-                  ),
-                  child: Text(
-                    widget.granularityLabel!,
-                    style: BussnTypography.caption12.copyWith(
-                      color: BussnColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: BussnTypography.title16,
                 ),
+              ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: BussnSpacing.sm,
@@ -138,10 +110,22 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
             ],
           ),
           const SizedBox(height: BussnSpacing.lg),
-          RepaintBoundary(
-            child: SizedBox(
-              height: 158,
-              child: AnimatedBuilder(
+          if (count == 0)
+            SizedBox(
+              height: 120,
+              child: Center(
+                child: Text(
+                  'Belum ada data tren pada periode ini.',
+                  style: BussnTypography.body14.copyWith(
+                    color: BussnColors.textMuted,
+                  ),
+                ),
+              ),
+            )
+          else
+            SizedBox(
+            height: 158,
+            child: AnimatedBuilder(
               animation: _controller,
               builder: (context, _) {
                 final t = BussnMotion.isReduced(context)
@@ -175,12 +159,12 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                     minX: 0,
                     maxX: maxX,
                     minY: 0,
-                    maxY: effectiveMaxY,
+                    maxY: widget.maxY,
                     clipData: const FlClipData.none(),
                     gridData: FlGridData(
                       show: true,
                       drawVerticalLine: false,
-                      horizontalInterval: effectiveMaxY / 4,
+                      horizontalInterval: widget.maxY / 4,
                       getDrawingHorizontalLine: (_) => const FlLine(
                         color: BussnColors.hairline,
                         strokeWidth: 1,
@@ -188,33 +172,7 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                       ),
                     ),
                     borderData: FlBorderData(show: false),
-                    lineTouchData: LineTouchData(
-                      enabled: true,
-                      handleBuiltInTouches: true,
-                      touchTooltipData: LineTouchTooltipData(
-                        getTooltipColor: (_) => BussnColors.darkAction,
-                        getTooltipItems: (touchedSpots) => touchedSpots
-                            .map(
-                              (s) {
-                                final idx = s.x.round().clamp(0, count - 1);
-                                final day = count > 0 ? widget.bars[idx].day : '';
-                                final val = s.y
-                                    .toStringAsFixed(1)
-                                    .replaceAll('.', ',');
-                                return LineTooltipItem(
-                                  '$day: $val ${widget.unitLabel}',
-                                  BussnTypography.tabular(
-                                    BussnTypography.caption12.copyWith(
-                                      color: BussnColors.textOnDark,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                );
-                              },
-                            )
-                            .toList(),
-                      ),
-                    ),
+                    lineTouchData: const LineTouchData(enabled: false),
                     titlesData: FlTitlesData(
                       topTitles: const AxisTitles(
                         sideTitles: SideTitles(showTitles: false),
@@ -237,7 +195,16 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                                 idx >= count) {
                               return const SizedBox.shrink();
                             }
+                            final labelStep =
+                                count <= 7 ? 1 : (count / 5).ceil();
                             final isLast = idx == count - 1;
+                            final show = labelStep == 1 ||
+                                idx == 0 ||
+                                isLast ||
+                                (idx % labelStep == 0 &&
+                                    (count - 1 - idx) >=
+                                        (labelStep / 2).ceil());
+                            if (!show) return const SizedBox.shrink();
                             return Padding(
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
@@ -301,7 +268,6 @@ class _TrendChartPreviewState extends State<TrendChartPreview>
                   ),
                 );
               },
-            ),
             ),
           ),
         ],

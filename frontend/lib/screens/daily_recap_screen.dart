@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
@@ -23,10 +24,12 @@ class DailyRecapScreen extends ConsumerStatefulWidget {
 }
 
 class _DailyRecapScreenState extends ConsumerState<DailyRecapScreen> {
-  final TextEditingController _totalCtrl =
-      TextEditingController(text: BussnDummy.recapDefaultInput);
-  final TextEditingController _noteCtrl =
-      TextEditingController(text: 'Ramai sore hari setelah hujan reda');
+  final TextEditingController _totalCtrl = TextEditingController(
+    text: useDemoMode ? BussnDummy.recapDefaultInput : '',
+  );
+  final TextEditingController _noteCtrl = TextEditingController(
+    text: useDemoMode ? 'Ramai sore hari setelah hujan reda' : '',
+  );
 
   int _selectedDayIdx = 0;
   String _selectedChannel = 'Campuran';

@@ -335,14 +335,15 @@ async def consult(
             s, bid, "consult", payload, get_provider(settings.ai_provider), None, user_text
         )
         out = result.output
+        answer_text = (out["answer"] or "").strip() or (out["refusal_reason"] or "").strip()
         await _save_message(s, bid, "user", body.question)
         mid, _ts = await _save_message(
-            s, bid, "assistant", out["answer"], out["scope"], out["fact_refs"]
+            s, bid, "assistant", answer_text, out["scope"], out["fact_refs"]
         )
     return ConsultOut(
         message_id=mid,
         scope=out["scope"],
-        answer=out["answer"],
+        answer=answer_text,
         fact_refs=out["fact_refs"],
         refusal_reason=out["refusal_reason"],
         fallback_used=result.fallback_used,
@@ -383,3 +384,12 @@ async def consult_history(
         ],
         next_before=page[-1].created_at if len(rows) > limit else None,
     )
+
+
+@router.delete("/consult/history", status_code=204)
+async def clear_consult_history(
+    bid: Annotated[UUID, Depends(get_current_business_id)],
+) -> None:
+    """Hapus seluruh riwayat chat konsultasi AI milik usaha saat ini."""
+    async with tenant_session(bid) as s:
+        await s.execute(text("DELETE FROM chat_messages"))

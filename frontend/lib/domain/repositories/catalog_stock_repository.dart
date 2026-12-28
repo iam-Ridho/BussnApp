@@ -12,9 +12,16 @@ abstract interface class CatalogStockRepository {
 
   Future<List<StockItemData>> getStockItems();
 
-  Future<StockItemData> adjustStock(
-    String itemId,
-    double deltaQty, {
+  Future<List<MasterItemData>> getMasterItems();
+
+  Future<void> adjustStock({
+    required String itemMasterId,
+    required double delta,
     String reason = 'adjust',
+  });
+
+  Future<void> updateStockMinThreshold({
+    required String itemMasterId,
+    required double minStock,
   });
 }

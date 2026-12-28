@@ -42,12 +42,56 @@ class AIProvider(Protocol):
     ) -> ProviderResult: ...
 
 
+_OUTPUT_FORMAT_HINTS: dict[str, dict[str, Any]] = {
+    "narrative": {
+        "narrative": "string (maks 120 kata)",
+        "highlights": [{"text": "string", "fact_refs": ["kunci_fakta"]}],
+        "caveat": "string",
+    },
+    "action_plan": {
+        "cards": [
+            {
+                "problem_id": "string",
+                "title": "string (maks 60 karakter)",
+                "why": "string",
+                "steps": ["string (1-3 langkah)"],
+                "fact_refs": ["kunci_fakta"],
+            }
+        ]
+    },
+    "consult": {
+        "scope": "in_scope | out_of_scope",
+        "answer": "string",
+        "fact_refs": ["kunci_fakta (wajib non-kosong jika in_scope)"],
+        "refusal_reason": "null jika in_scope, string jika out_of_scope",
+    },
+    "growth_plan": {
+        "ringkasan": "string",
+        "stages": [
+            {
+                "tahap": 1,
+                "minggu": "string",
+                "tujuan": "string",
+                "indikator_keberhasilan": "string",
+                "aktivitas": ["string"],
+                "fact_refs": ["kunci_fakta"],
+            }
+        ],
+        "caveat": "string (wajib menyebut perkiraan)",
+    },
+}
+
+
 def _build_user_content(
     task: str,
     payload: dict[str, Any],
     repair: dict[str, Any] | None,
 ) -> str:
-    body: dict[str, Any] = {"task": task, "input": payload}
+    body: dict[str, Any] = {
+        "task": task,
+        "input": payload,
+        "expected_output_format": _OUTPUT_FORMAT_HINTS.get(task),
+    }
     if repair is not None:
         body["repair"] = repair
     return json.dumps(body, ensure_ascii=False)
@@ -118,7 +162,7 @@ class OpenAIProvider:
             ],
         }
         try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:
                 res = await client.post(
                     "https://api.openai.com/v1/chat/completions",
                     headers={"Authorization": f"Bearer {self._api_key}"},
@@ -163,19 +207,22 @@ class GeminiProvider:
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{self.model}:generateContent?key={self._api_key}"
         )
+        gen_config: dict[str, Any] = {
+            "responseMimeType": "application/json",
+            "maxOutputTokens": 1024,
+            "temperature": 0.2,
+        }
+        if "2.5" in self.model:
+            gen_config["thinkingConfig"] = {"thinkingBudget": 0}
         req_body = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [
                 {"role": "user", "parts": [{"text": _build_user_content(task, payload, repair)}]}
             ],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "maxOutputTokens": 600,
-                "temperature": 0.2,
-            },
+            "generationConfig": gen_config,
         }
         try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:
                 res = await client.post(url, json=req_body)
         except httpx.HTTPError as exc:
             raise ProviderError(f"Gemini network error: {exc}") from exc

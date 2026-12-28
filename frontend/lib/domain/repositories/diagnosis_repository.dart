@@ -16,15 +16,20 @@ abstract interface class DiagnosisRepository {
 
   Future<GrowthPlanData> getGrowthPlan();
 
-  Future<GrowthPlanData> saveGrowthPlan(GrowthPlanData plan);
-
-  Future<CapitalProjectionResult> previewCapitalProjection({
+  Future<GrowthProjectionData?> projectGrowth({
     required String goalId,
-    required int minInvestRp,
-    required int maxInvestRp,
-    required int workingCapitalMonths,
-    bool isMarginThinOrDeclining = false,
+    required String capitalRange,
   });
 
-  Future<void> markAnomaly(String anomalyId, AnomalyFeedback feedback);
+  Future<GrowthPlanData> saveGrowthPlan(GrowthPlanData plan);
+
+  Future<DiagnosisNarrativeData?> getNarrative();
+
+  Future<List<ScoreHistoryPointData>> getScoreHistory();
+
+  Future<List<AnomalyItemData>> getAnomalies();
+
+  Future<void> patchAnomaly(String id, String status);
+
+  Future<void> snoozeProblem(String problemId);
 }

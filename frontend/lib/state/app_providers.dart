@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/demo/demo_local_store.dart';
 import '../data/demo/demo_repositories.dart';
 import '../data/remote/api_client.dart';
+import '../data/remote/offline_sync_queue.dart';
 import '../data/remote/remote_repositories.dart';
+import '../services/local_notifications_service.dart';
 import '../data/dummy.dart';
 import '../domain/models/app_models.dart';
 import '../domain/repositories/ai_chat_repository.dart';
@@ -81,11 +83,17 @@ class BussnAppState {
     required this.todaySalesTotal,
     required this.products,
     required this.stockItems,
+    this.masterItems = const [],
     required this.diagnosis,
     required this.actionPlans,
     required this.growthPlan,
     required this.reports,
     required this.chatMessages,
+    this.narrative,
+    this.scoreHistory = const [],
+    this.anomalies = const [],
+    this.pendingSyncCount = 0,
+    this.syncNearLimit = false,
     this.isTypingChat = false,
   });
 
@@ -96,11 +104,17 @@ class BussnAppState {
   final int todaySalesTotal;
   final List<ProductItemData> products;
   final List<StockItemData> stockItems;
+  final List<MasterItemData> masterItems;
   final DiagnosisScenarioSnapshot diagnosis;
   final List<ActionPlanData> actionPlans;
   final GrowthPlanData growthPlan;
   final List<ReportPeriodSample> reports;
   final List<ChatMessageData> chatMessages;
+  final DiagnosisNarrativeData? narrative;
+  final List<ScoreHistoryPointData> scoreHistory;
+  final List<AnomalyItemData> anomalies;
+  final int pendingSyncCount;
+  final bool syncNearLimit;
   final bool isTypingChat;
 
   ReportPeriodSample reportFor(String periodId) => reports.firstWhere(
@@ -116,11 +130,18 @@ class BussnAppState {
     int? todaySalesTotal,
     List<ProductItemData>? products,
     List<StockItemData>? stockItems,
+    List<MasterItemData>? masterItems,
     DiagnosisScenarioSnapshot? diagnosis,
     List<ActionPlanData>? actionPlans,
     GrowthPlanData? growthPlan,
     List<ReportPeriodSample>? reports,
     List<ChatMessageData>? chatMessages,
+    DiagnosisNarrativeData? narrative,
+    bool clearNarrative = false,
+    List<ScoreHistoryPointData>? scoreHistory,
+    List<AnomalyItemData>? anomalies,
+    int? pendingSyncCount,
+    bool? syncNearLimit,
     bool? isTypingChat,
   }) {
     return BussnAppState(
@@ -131,11 +152,17 @@ class BussnAppState {
       todaySalesTotal: todaySalesTotal ?? this.todaySalesTotal,
       products: products ?? this.products,
       stockItems: stockItems ?? this.stockItems,
+      masterItems: masterItems ?? this.masterItems,
       diagnosis: diagnosis ?? this.diagnosis,
       actionPlans: actionPlans ?? this.actionPlans,
       growthPlan: growthPlan ?? this.growthPlan,
       reports: reports ?? this.reports,
       chatMessages: chatMessages ?? this.chatMessages,
+      narrative: clearNarrative ? null : (narrative ?? this.narrative),
+      scoreHistory: scoreHistory ?? this.scoreHistory,
+      anomalies: anomalies ?? this.anomalies,
+      pendingSyncCount: pendingSyncCount ?? this.pendingSyncCount,
+      syncNearLimit: syncNearLimit ?? this.syncNearLimit,
       isTypingChat: isTypingChat ?? this.isTypingChat,
     );
   }
@@ -147,22 +174,81 @@ class BussnAppController extends Notifier<BussnAppState> {
     // Sinkron awal dari nilai bawaan agar frame pertama bebas flicker,
     // lalu langsung sinkronisasi penuh lewat antarmuka repository.
     final seed = ref.read(demoLocalStoreProvider);
-    final initial = BussnAppState(
-      auth: seed.auth,
-      profile: seed.profile,
-      preferences: seed.preferences,
-      transactions: List<AppTransaction>.unmodifiable(seed.transactions),
-      todaySalesTotal: seed.computeTodaySalesTotal(),
-      products: List<ProductItemData>.unmodifiable(seed.products),
-      stockItems: List<StockItemData>.unmodifiable(seed.stockItems),
-      diagnosis: _syncDiagnosis(seed.preferences.scenario),
-      actionPlans: List<ActionPlanData>.unmodifiable(seed.actionPlans),
-      growthPlan: seed.growthPlan,
-      reports: BussnDummyData4A.periods,
-      chatMessages: List<ChatMessageData>.unmodifiable(seed.chatMessages),
-    );
+    final initial = useDemoMode
+        ? BussnAppState(
+            auth: seed.auth,
+            profile: seed.profile,
+            preferences: seed.preferences,
+            transactions: List<AppTransaction>.unmodifiable(seed.transactions),
+            todaySalesTotal: seed.computeTodaySalesTotal(),
+            products: List<ProductItemData>.unmodifiable(seed.products),
+            stockItems: List<StockItemData>.unmodifiable(seed.stockItems),
+            diagnosis: _syncDiagnosis(seed.preferences.scenario),
+            actionPlans: List<ActionPlanData>.unmodifiable(seed.actionPlans),
+            growthPlan: seed.growthPlan,
+            reports: BussnDummyData4A.periods,
+            chatMessages: List<ChatMessageData>.unmodifiable(seed.chatMessages),
+          )
+        : BussnAppState(
+            auth: seed.auth,
+            profile: seed.profile,
+            preferences: seed.preferences,
+            transactions: const [],
+            todaySalesTotal: 0,
+            products: const [],
+            stockItems: const [],
+            diagnosis: _emptyRealDiagnosis(),
+            actionPlans: const [],
+            growthPlan: seed.growthPlan,
+            reports: [_emptyRealReport()],
+            chatMessages: const [],
+          );
     Future.microtask(refreshAll);
     return initial;
+  }
+
+  DiagnosisScenarioSnapshot _emptyRealDiagnosis() {
+    return const DiagnosisScenarioSnapshot(
+      scenario: DemoScenario.hariPertama,
+      score: 0,
+      scoreSummary: 'Memuat data kesiapan usahamu...',
+      streakLabel: '0 hari',
+      streakNote: 'Memuat catatan usahamu...',
+      confidence: ConfidenceSample(
+        level: ConfidenceLevel.rendah,
+        shortReason: 'Memuat data...',
+        suggestion: 'Catat transaksi harian secara rutin agar keyakinan skor meningkat.',
+        factors: [],
+      ),
+      indicators: [],
+      bepRevenueText: '-',
+      bepUnitsText: '-',
+      bepNote: 'Memuat data titik impas...',
+      problems: [],
+      growthUnlocked: false,
+      growthUnlockReason: '',
+    );
+  }
+
+  ReportPeriodSample _emptyRealReport() {
+    return const ReportPeriodSample(
+      id: 'live',
+      label: 'Bulan Berjalan',
+      dateRange: '-',
+      netProfitText: 'Rp0',
+      netProfitDelta: 'Omzet Rp0',
+      netCashText: 'Rp0',
+      netCashDelta: 'Saldo akhir kas Rp0',
+      totalAssetsText: 'Rp0',
+      balanceCheckText: 'Modal Rp0',
+      chartTitle: 'Tren Omzet (Server)',
+      chartUnit: 'x Rp500 rb',
+      chartMaxY: 8,
+      bars: [],
+      profitLossLines: [],
+      cashFlowLines: [],
+      balanceSheetLines: [],
+    );
   }
 
   DiagnosisScenarioSnapshot _syncDiagnosis(DemoScenario scenario) {
@@ -184,6 +270,14 @@ class BussnAppController extends Notifier<BussnAppState> {
     );
   }
 
+  Future<T> _safeLoad<T>(Future<T> Function() loader, T fallbackValue) async {
+    try {
+      return await loader();
+    } catch (_) {
+      return fallbackValue;
+    }
+  }
+
   Future<void> refreshAll() async {
     final authRepo = ref.read(authProfileRepositoryProvider);
     final txRepo = ref.read(transactionRepositoryProvider);
@@ -192,18 +286,37 @@ class BussnAppController extends Notifier<BussnAppState> {
     final diagRepo = ref.read(diagnosisRepositoryProvider);
     final chatRepo = ref.read(aiChatRepositoryProvider);
 
-    final auth = await authRepo.loadAuth();
-    final profile = await authRepo.loadProfile();
-    final prefs = await authRepo.loadPreferences();
-    final txs = await txRepo.getTransactions();
-    final todaySales = await txRepo.getTodaySalesTotal();
-    final products = await catRepo.getProducts();
-    final stock = await catRepo.getStockItems();
-    final diag = await diagRepo.getDiagnosis(prefs.scenario);
-    final actions = await diagRepo.getActionPlans();
-    final growth = await diagRepo.getGrowthPlan();
-    final reports = await repRepo.getAllPeriods();
-    final chat = await chatRepo.getMessages();
+    final auth = await _safeLoad(authRepo.loadAuth, state.auth);
+    final profile = await _safeLoad(authRepo.loadProfile, state.profile);
+    final prefs = await _safeLoad(authRepo.loadPreferences, state.preferences);
+    final txs = await _safeLoad(txRepo.getTransactions, state.transactions);
+    final todaySales =
+        await _safeLoad(txRepo.getTodaySalesTotal, state.todaySalesTotal);
+    final products = await _safeLoad(catRepo.getProducts, state.products);
+    final stock = await _safeLoad(catRepo.getStockItems, state.stockItems);
+    final masterItems =
+        await _safeLoad(catRepo.getMasterItems, state.masterItems);
+    final diag = await _safeLoad(
+      () => diagRepo.getDiagnosis(prefs.scenario),
+      state.diagnosis,
+    );
+    final actions = await _safeLoad(diagRepo.getActionPlans, state.actionPlans);
+    final growth = await _safeLoad(diagRepo.getGrowthPlan, state.growthPlan);
+    final reports = await _safeLoad(repRepo.getAllPeriods, state.reports);
+    final chat = await _safeLoad(chatRepo.getMessages, state.chatMessages);
+    final narrative = useDemoMode
+        ? null
+        : await _safeLoad(diagRepo.getNarrative, state.narrative);
+    final scoreHistory = useDemoMode
+        ? const <ScoreHistoryPointData>[]
+        : await _safeLoad(diagRepo.getScoreHistory, state.scoreHistory);
+    final anomalies = useDemoMode
+        ? const <AnomalyItemData>[]
+        : await _safeLoad(diagRepo.getAnomalies, state.anomalies);
+    final pendingSync =
+        useDemoMode ? 0 : await OfflineSyncQueue.instance.pendingCount;
+    final nearLimit =
+        useDemoMode ? false : await OfflineSyncQueue.instance.isNearLimit;
 
     state = state.copyWith(
       auth: auth,
@@ -213,12 +326,34 @@ class BussnAppController extends Notifier<BussnAppState> {
       todaySalesTotal: todaySales,
       products: products,
       stockItems: stock,
+      masterItems: masterItems,
       diagnosis: diag,
       actionPlans: actions,
       growthPlan: growth,
       reports: reports,
       chatMessages: chat,
+      narrative: narrative,
+      scoreHistory: scoreHistory,
+      anomalies: anomalies,
+      pendingSyncCount: pendingSync,
+      syncNearLimit: nearLimit,
     );
+
+    if (!useDemoMode && auth.isLoggedIn) {
+      final hasLoggedToday = txs.any((t) => t.isToday);
+      await LocalNotificationsService.instance.syncDailyReminder(
+        hasLoggedToday: hasLoggedToday,
+      );
+      await LocalNotificationsService.instance.notifyLowStockItems(stock);
+    }
+  }
+
+  Future<int> flushOfflineQueue() async {
+    if (useDemoMode) return 0;
+    final synced =
+        await OfflineSyncQueue.instance.flush(ref.read(apiClientProvider));
+    await refreshAll();
+    return synced;
   }
 
   // --- Auth & Profil ---
@@ -308,6 +443,24 @@ class BussnAppController extends Notifier<BussnAppState> {
     return saved;
   }
 
+  Future<AppTransaction> quickSale({
+    required int amount,
+    String? productId,
+    double qty = 1,
+    String paymentMethod = 'QRIS',
+    String? label,
+  }) async {
+    final saved = await ref.read(transactionRepositoryProvider).quickSale(
+          amount: amount,
+          productId: productId,
+          qty: qty,
+          paymentMethod: paymentMethod,
+          label: label,
+        );
+    await refreshAll();
+    return saved;
+  }
+
   Future<AppTransaction> updateTransaction(AppTransaction tx) async {
     final saved =
         await ref.read(transactionRepositoryProvider).updateTransaction(tx);
@@ -365,13 +518,42 @@ class BussnAppController extends Notifier<BussnAppState> {
     return count;
   }
 
+  Future<CsvImportPreviewData> uploadBankCsv({
+    required List<int> bytes,
+    required String filename,
+  }) {
+    return ref
+        .read(transactionRepositoryProvider)
+        .uploadBankCsv(bytes: bytes, filename: filename);
+  }
+
+  Future<int> commitBankCsv({
+    required String importId,
+    required List<String> rowIdsToCreate,
+  }) async {
+    final count = await ref
+        .read(transactionRepositoryProvider)
+        .commitBankCsv(importId: importId, rowIdsToCreate: rowIdsToCreate);
+    await refreshAll();
+    return count;
+  }
+
   // --- Struk OCR & Stok ---
 
-  Future<ReceiptOcrResult> scanReceipt({bool blurry = false}) {
-    return ref.read(receiptRepositoryProvider).scanReceipt(blurry: blurry);
+  Future<ReceiptOcrResult> scanReceipt({
+    bool blurry = false,
+    List<int>? imageBytes,
+    String filename = 'receipt.jpg',
+  }) {
+    return ref.read(receiptRepositoryProvider).scanReceipt(
+          blurry: blurry,
+          imageBytes: imageBytes,
+          filename: filename,
+        );
   }
 
   Future<ReceiptSaveOutcome> confirmAndSaveReceipt({
+    String? receiptId,
     required String storeName,
     required String dateText,
     required int totalAmount,
@@ -379,8 +561,10 @@ class BussnAppController extends Notifier<BussnAppState> {
     required String categoryName,
     required String tag,
     required List<ReceiptLine> items,
+    bool forceDuplicate = false,
   }) async {
     final outcome = await ref.read(receiptRepositoryProvider).confirmAndSaveReceipt(
+          receiptId: receiptId,
           storeName: storeName,
           dateText: dateText,
           totalAmount: totalAmount,
@@ -388,6 +572,7 @@ class BussnAppController extends Notifier<BussnAppState> {
           categoryName: categoryName,
           tag: tag,
           items: items,
+          forceDuplicate: forceDuplicate,
         );
     await refreshAll();
     return outcome;
@@ -407,21 +592,51 @@ class BussnAppController extends Notifier<BussnAppState> {
     await refreshAll();
   }
 
-  Future<StockItemData> adjustStock(String itemId, double deltaQty) async {
-    final updated = await ref
-        .read(catalogStockRepositoryProvider)
-        .adjustStock(itemId, deltaQty);
+  Future<void> adjustStock({
+    required String itemMasterId,
+    required double delta,
+    String reason = 'adjust',
+  }) async {
+    await ref.read(catalogStockRepositoryProvider).adjustStock(
+          itemMasterId: itemMasterId,
+          delta: delta,
+          reason: reason,
+        );
     await refreshAll();
-    return updated;
+  }
+
+  Future<void> updateStockMinThreshold({
+    required String itemMasterId,
+    required double minStock,
+  }) async {
+    await ref.read(catalogStockRepositoryProvider).updateStockMinThreshold(
+          itemMasterId: itemMasterId,
+          minStock: minStock,
+        );
+    await refreshAll();
   }
 
   // --- Laporan & PDF ---
 
-  Future<ReportPeriodSample> loadCustomRangeReport(
-    DateTime start,
-    DateTime end,
-  ) {
-    return ref.read(reportRepositoryProvider).getCustomRangeReport(start, end);
+  Future<ReportPeriodSample> fetchCustomReportRange({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final days = to.difference(from).inDays + 1;
+    final trendRange = days <= 45
+        ? '30d'
+        : (days <= 100 ? '3m' : (days <= 200 ? '6m' : '1y'));
+    final custom = await ref.read(reportRepositoryProvider).fetchPeriodRange(
+          from: from,
+          to: to,
+          trendRange: trendRange,
+        );
+    final updated = [
+      ...state.reports.where((r) => !r.id.startsWith('custom:')),
+      custom,
+    ];
+    state = state.copyWith(reports: updated);
+    return custom;
   }
 
   Future<PdfExportOutcome> exportPdf(String periodId) {
@@ -448,31 +663,30 @@ class BussnAppController extends Notifier<BussnAppState> {
     return updated;
   }
 
-  Future<void> saveGrowthPlan(GrowthPlanData plan) async {
-    await ref.read(diagnosisRepositoryProvider).saveGrowthPlan(plan);
+  Future<GrowthProjectionData?> projectGrowth({
+    required String goalId,
+    required String capitalRange,
+  }) {
+    return ref
+        .read(diagnosisRepositoryProvider)
+        .projectGrowth(goalId: goalId, capitalRange: capitalRange);
+  }
+
+  Future<GrowthPlanData> saveGrowthPlan(GrowthPlanData plan) async {
+    final saved =
+        await ref.read(diagnosisRepositoryProvider).saveGrowthPlan(plan);
+    state = state.copyWith(growthPlan: saved);
+    return saved;
+  }
+
+  Future<void> patchAnomaly(String id, String status) async {
+    await ref.read(diagnosisRepositoryProvider).patchAnomaly(id, status);
     await refreshAll();
   }
 
-  Future<CapitalProjectionResult> previewCapitalProjection({
-    required String goalId,
-    required int minInvestRp,
-    required int maxInvestRp,
-    required int workingCapitalMonths,
-    bool isMarginThinOrDeclining = false,
-  }) {
-    return ref.read(diagnosisRepositoryProvider).previewCapitalProjection(
-          goalId: goalId,
-          minInvestRp: minInvestRp,
-          maxInvestRp: maxInvestRp,
-          workingCapitalMonths: workingCapitalMonths,
-          isMarginThinOrDeclining: isMarginThinOrDeclining,
-        );
-  }
-
-  Future<void> markAnomaly(String anomalyId, AnomalyFeedback feedback) {
-    return ref
-        .read(diagnosisRepositoryProvider)
-        .markAnomaly(anomalyId, feedback);
+  Future<void> snoozeProblem(String problemId) async {
+    await ref.read(diagnosisRepositoryProvider).snoozeProblem(problemId);
+    await refreshAll();
   }
 
   // --- Chat AI ---

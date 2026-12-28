@@ -1,4 +1,3 @@
-import '../../core/pdf/bank_ready_pdf_builder.dart';
 import '../../domain/models/app_models.dart';
 import '../../domain/repositories/ai_chat_repository.dart';
 import '../../domain/repositories/auth_profile_repository.dart';
@@ -238,6 +237,29 @@ class DemoTransactionRepository implements TransactionRepository {
   }
 
   @override
+  Future<AppTransaction> quickSale({
+    required int amount,
+    String? productId,
+    double qty = 1,
+    String paymentMethod = 'QRIS',
+    String? label,
+  }) async {
+    final tx = AppTransaction(
+      id: 'tx_sale_${DateTime.now().microsecondsSinceEpoch}',
+      title: label ?? 'Penjualan Cepat',
+      subtitle: 'Penjualan Cepat • $paymentMethod',
+      dateText: 'Hari ini • Baru saja',
+      amount: amount,
+      isIncome: true,
+      categoryCode: 'penjualan',
+      tag: 'usaha',
+      sourceLabel: 'Penjualan Cepat',
+      isToday: true,
+    );
+    return addTransaction(tx);
+  }
+
+  @override
   Future<AppTransaction> updateTransaction(AppTransaction tx) async {
     await _store.hydrate();
     _store.transactions = _store.transactions
@@ -367,6 +389,31 @@ class DemoTransactionRepository implements TransactionRepository {
     await _store.persist();
     return added == 0 ? toAdd.length : added;
   }
+
+  @override
+  Future<CsvImportPreviewData> uploadBankCsv({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final rows = await previewCsvImport();
+    return CsvImportPreviewData(
+      importId: 'demo-import',
+      fileName: filename,
+      rowIds: List.generate(rows.length, (i) => 'demo-row-$i'),
+      rows: rows,
+      cocokCount: rows.where((r) => r.status == CsvRowStatus.cocok).length,
+      belumTercatatCount:
+          rows.where((r) => r.status == CsvRowStatus.belumTercatat).length,
+      duplikatCount: rows.where((r) => r.status == CsvRowStatus.duplikat).length,
+    );
+  }
+
+  @override
+  Future<int> commitBankCsv({
+    required String importId,
+    required List<String> rowIdsToCreate,
+  }) =>
+      commitCsvImport();
 }
 
 /// Implementasi demo ReceiptRepository: OCR tiruan + simpan transaksi & tambah stok!
@@ -376,7 +423,11 @@ class DemoReceiptRepository implements ReceiptRepository {
   final DemoLocalStore _store;
 
   @override
-  Future<ReceiptOcrResult> scanReceipt({bool blurry = false}) async {
+  Future<ReceiptOcrResult> scanReceipt({
+    bool blurry = false,
+    List<int>? imageBytes,
+    String filename = 'receipt.jpg',
+  }) async {
     await _store.hydrate();
     // Tiruan proses OCR struk dengan jeda singkat
     await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -397,6 +448,7 @@ class DemoReceiptRepository implements ReceiptRepository {
 
   @override
   Future<ReceiptSaveOutcome> confirmAndSaveReceipt({
+    String? receiptId,
     required String storeName,
     required String dateText,
     required int totalAmount,
@@ -404,6 +456,7 @@ class DemoReceiptRepository implements ReceiptRepository {
     required String categoryName,
     required String tag,
     required List<ReceiptLine> items,
+    bool forceDuplicate = false,
   }) async {
     await _store.hydrate();
     final tx = AppTransaction(
@@ -526,22 +579,51 @@ class DemoCatalogStockRepository implements CatalogStockRepository {
   }
 
   @override
-  Future<StockItemData> adjustStock(
-    String itemId,
-    double deltaQty, {
+  Future<List<MasterItemData>> getMasterItems() async {
+    await _store.hydrate();
+    return _store.stockItems
+        .map(
+          (s) => MasterItemData(
+            id: s.id,
+            name: s.name,
+            unit: s.unit,
+            lastUnitPrice: 1800,
+            stockQty: s.quantity,
+            minStock: s.minThreshold,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<void> adjustStock({
+    required String itemMasterId,
+    required double delta,
     String reason = 'adjust',
   }) async {
     await _store.hydrate();
-    StockItemData? updated;
-    _store.stockItems = _store.stockItems.map((item) {
-      if (item.id == itemId) {
-        updated = item.copyWith(quantity: item.quantity + deltaQty);
-        return updated!;
-      }
-      return item;
-    }).toList();
+    _store.stockItems = _store.stockItems
+        .map(
+          (s) => s.id == itemMasterId
+              ? s.copyWith(quantity: s.quantity + delta)
+              : s,
+        )
+        .toList();
     await _store.persist();
-    return updated ?? _store.stockItems.first;
+  }
+
+  @override
+  Future<void> updateStockMinThreshold({
+    required String itemMasterId,
+    required double minStock,
+  }) async {
+    await _store.hydrate();
+    _store.stockItems = _store.stockItems
+        .map(
+          (s) => s.id == itemMasterId ? s.copyWith(quantity: minStock) : s,
+        )
+        .toList();
+    await _store.persist();
   }
 }
 
@@ -570,57 +652,13 @@ class DemoReportRepository implements ReportRepository {
   }
 
   @override
-  Future<ReportPeriodSample> getCustomRangeReport(
-    DateTime start,
-    DateTime end,
-  ) async {
-    await _store.hydrate();
-    final safeStart = start.isAfter(end) ? end : start;
-    final safeEnd = start.isAfter(end) ? start : end;
-    final days = safeEnd.difference(safeStart).inDays + 1;
-    final granularity = reportGranularityForDays(days);
-
-    // DEMO: diganti server — memilih basis terdekat & memberi label rentang bebas
-    final baseId = days <= 10
-        ? '7hari'
-        : days <= 45
-            ? '30hari'
-            : days <= 100
-                ? '3bulan'
-                : days <= 200
-                    ? '6bulan'
-                    : '1tahun';
-    final base = await getReport(baseId);
-    final rangeLabel =
-        '${BankReadyPdfBuilder.formatDateId(safeStart)} – ${BankReadyPdfBuilder.formatDateId(safeEnd)}';
-
-    return ReportPeriodSample(
-      id: 'custom',
-      label: 'Rentang bebas',
-      dateRange: '$rangeLabel ($days hari)',
-      netProfitText: base.netProfitText,
-      netProfitDelta: base.netProfitDelta,
-      netCashText: base.netCashText,
-      netCashDelta: base.netCashDelta,
-      totalAssetsText: base.totalAssetsText,
-      balanceCheckText: base.balanceCheckText,
-      chartTitle: 'Tren Rentang Bebas ($granularity)',
-      chartUnit: base.chartUnit,
-      chartMaxY: base.chartMaxY,
-      bars: base.bars,
-      profitLossLines: base.profitLossLines,
-      cashFlowLines: base.cashFlowLines,
-      balanceSheetLines: base.balanceSheetLines,
-      hppMethodLabel: base.hppMethodLabel,
-      grossMarginText: base.grossMarginText,
-      netMarginText: base.netMarginText,
-      runwayText: base.runwayText,
-      runwayNote: base.runwayNote,
-      granularityLabel: granularity,
-      expenseBars: base.expenseBars,
-      marginBars: base.marginBars,
-    );
-  }
+  Future<ReportPeriodSample> fetchPeriodRange({
+    required DateTime from,
+    required DateTime to,
+    String trendRange = '30d',
+    String? label,
+  }) =>
+      getReport('des2026');
 
   // DEMO: diganti server (menambahkan transaksi baru pada periode aktif Des 2026 & 3 Bulan)
   ReportPeriodSample _buildDynamicPeriod(ReportPeriodSample base) {
@@ -781,55 +819,20 @@ class DemoReportRepository implements ReportRepository {
       profitLossLines: updatedPl,
       cashFlowLines: updatedCf,
       balanceSheetLines: updatedBs,
-      hppMethodLabel: base.hppMethodLabel,
-      grossMarginText: base.grossMarginText,
-      netMarginText: base.netMarginText,
-      runwayText: base.runwayText,
-      runwayNote: base.runwayNote,
-      granularityLabel: base.granularityLabel,
-      expenseBars: base.expenseBars,
-      marginBars: base.marginBars,
     );
   }
 
   @override
   Future<PdfExportOutcome> exportPdf(String periodId) async {
     await _store.hydrate();
-    final stopwatch = Stopwatch()..start();
+    // Tiruan proses ekspor PDF bank/laporan dengan jeda singkat
+    await Future<void>.delayed(const Duration(milliseconds: 420));
     final period = await getReport(periodId);
-    final diagnosis = DemoScenarios.forScenario(_store.preferences.scenario);
-    final now = DateTime.now();
-
-    final payload = BankReadyPdfPayload(
-      ownerName: _store.auth.name,
-      businessName: _store.profile.businessName,
-      businessCategory: _store.profile.category,
-      nibStatus: _store.profile.nibStatus,
-      separationStatus: _store.profile.separationStatus,
-      report: period,
-      diagnosis: diagnosis,
-      generatedAt: now,
-      disclaimerText: BussnDummy.disclaimerText,
-    );
-
-    final pdfBytes = await BankReadyPdfBuilder.build(payload);
-    stopwatch.stop();
-
-    final fileName = BankReadyPdfBuilder.buildFileName(
-      businessName: _store.profile.businessName,
-      periodId: period.id,
-    );
-
+    final safeId = period.id;
     return PdfExportOutcome(
-      fileName: fileName,
+      fileName: 'Laporan_BussnApp_$safeId.pdf',
       periodLabel: period.label,
-      generatedAtText: BankReadyPdfBuilder.formatDateId(now),
-      pdfBytes: pdfBytes,
-      sizeBytes: pdfBytes.lengthInBytes,
-      durationMs: stopwatch.elapsedMilliseconds,
-      hppMethodLabel: period.hppMethodLabel,
-      dataDays: diagnosis.dataDays,
-      insufficientDataLabel: payload.insufficientDataLabel,
+      generatedAtText: '24 Des 2026 • Contoh PDF Demo',
     );
   }
 }
@@ -865,16 +868,13 @@ class DemoDiagnosisRepository implements DiagnosisRepository {
     final created = ActionPlanData(
       id: 'act_prob_${DateTime.now().microsecondsSinceEpoch}',
       title: problem.title,
-      targetDate: 'Target: 2 minggu (${problem.triggerText})',
+      targetDate: 'Target: 7 hari (${problem.triggerText})',
       status: ActionStatus.belumMulai,
       isPriority: problem.severity == ProblemSeverity.tinggi,
       verifiedByData: false,
       iconKey: 'flag',
     );
-    // PRD F-03: maksimal 5 kartu terurut prioritas
-    final combined = [created, ..._store.actionPlans];
-    _store.actionPlans =
-        combined.length > 5 ? combined.sublist(0, 5) : combined;
+    _store.actionPlans = [created, ..._store.actionPlans];
     await _store.persist();
     return created;
   }
@@ -908,6 +908,13 @@ class DemoDiagnosisRepository implements DiagnosisRepository {
   }
 
   @override
+  Future<GrowthProjectionData?> projectGrowth({
+    required String goalId,
+    required String capitalRange,
+  }) async =>
+      null;
+
+  @override
   Future<GrowthPlanData> saveGrowthPlan(GrowthPlanData plan) async {
     await _store.hydrate();
     _store.growthPlan = plan;
@@ -916,61 +923,19 @@ class DemoDiagnosisRepository implements DiagnosisRepository {
   }
 
   @override
-  Future<CapitalProjectionResult> previewCapitalProjection({
-    required String goalId,
-    required int minInvestRp,
-    required int maxInvestRp,
-    required int workingCapitalMonths,
-    bool isMarginThinOrDeclining = false,
-  }) async {
-    await _store.hydrate();
-    // DEMO: diganti server (Rule Engine menghitung modal kerja 1–2 bulan + cadangan 10%)
-    final safeMin = minInvestRp < 0 ? 0 : minInvestRp;
-    final safeMax = maxInvestRp < safeMin ? safeMin : maxInvestRp;
-    final months = workingCapitalMonths.clamp(1, 2);
-
-    const monthlyExpenseRp = 3730000;
-    const monthlyNetProfitRp = 4820000;
-    final workingCapitalRp = monthlyExpenseRp * months;
-
-    final rawMin = safeMin + workingCapitalRp;
-    final rawMax = safeMax + workingCapitalRp;
-    final bufferMin = (rawMin * 0.10).round();
-    final bufferMax = (rawMax * 0.10).round();
-    final totalMin = rawMin + bufferMin;
-    final totalMax = rawMax + bufferMax;
-
-    final String paybackText;
-    final String? paybackWarning;
-    if (isMarginThinOrDeclining || monthlyNetProfitRp <= 0) {
-      paybackText = 'tidak dapat dihitung';
-      paybackWarning =
-          'Margin tipis atau tren omzet sedang turun — perbaiki margin terlebih dahulu.';
-    } else {
-      final minMonths = (totalMin / monthlyNetProfitRp).ceil();
-      final maxMonths = (totalMax / monthlyNetProfitRp).ceil();
-      paybackText = '$minMonths–$maxMonths bulan (estimasi rentang)';
-      paybackWarning = null;
-    }
-
-    return CapitalProjectionResult(
-      minTotalRp: totalMin,
-      maxTotalRp: totalMax,
-      rangeText: '${formatRupiah(totalMin)} – ${formatRupiah(totalMax)}',
-      workingCapitalText:
-          'Modal kerja $months bulan: ${formatRupiah(workingCapitalRp)}',
-      reserveBufferText:
-          'Cadangan risiko 10%: ${formatRupiah(bufferMin)} – ${formatRupiah(bufferMax)}',
-      paybackText: paybackText,
-      paybackWarning: paybackWarning,
-      disclaimerText: 'Rentang ini perkiraan, bukan jaminan pembiayaan.',
-    );
-  }
+  Future<DiagnosisNarrativeData?> getNarrative() async => null;
 
   @override
-  Future<void> markAnomaly(String anomalyId, AnomalyFeedback feedback) async {
-    await _store.hydrate();
-  }
+  Future<List<ScoreHistoryPointData>> getScoreHistory() async => const [];
+
+  @override
+  Future<List<AnomalyItemData>> getAnomalies() async => const [];
+
+  @override
+  Future<void> patchAnomaly(String id, String status) async {}
+
+  @override
+  Future<void> snoozeProblem(String problemId) async {}
 }
 
 /// Implementasi demo AiChatRepository (balasan tiruan dengan jeda singkat).

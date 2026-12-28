@@ -104,9 +104,8 @@ class _ScoreGaugeState extends State<ScoreGauge>
           alignment: Alignment.topCenter,
           clipBehavior: Clip.none,
           children: [
-            RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _controller,
+            AnimatedBuilder(
+              animation: _controller,
               builder: (context, _) {
                 final progress = _animation.value;
                 final displayScore = (progress * 100).round();
@@ -172,7 +171,6 @@ class _ScoreGaugeState extends State<ScoreGauge>
                   ),
                 );
               },
-              ),
             ),
 
             // Pil status menumpuk manis di tepi bawah cincin (mengacu 201423.png)

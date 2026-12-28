@@ -1,7 +1,12 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
+import '../domain/models/app_models.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -27,21 +32,129 @@ class CsvImportScreen extends ConsumerStatefulWidget {
 }
 
 class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
-  CsvPreviewState _state = CsvPreviewState.normal;
+  CsvPreviewState _state =
+      useDemoMode ? CsvPreviewState.normal : CsvPreviewState.kosong;
   bool _importing = false;
+  bool _uploading = false;
   int _importedCount = 3;
+  CsvImportPreviewData? _livePreview;
+  String? _formatErrorMsg;
+
+  Future<void> _pickAndUploadCsv() async {
+    if (_uploading) return;
+    BussnMotion.lightHaptic();
+
+    if (useDemoMode) {
+      setState(() => _state = CsvPreviewState.normal);
+      return;
+    }
+
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['csv'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final file = result.files.first;
+      final bytes = file.bytes ??
+          (file.path != null ? await File(file.path!).readAsBytes() : null);
+      if (bytes == null || bytes.isEmpty) {
+        setState(() {
+          _formatErrorMsg = 'File CSV kosong atau tidak bisa dibaca.';
+          _state = CsvPreviewState.galatFormat;
+        });
+        return;
+      }
+
+      setState(() => _uploading = true);
+      final preview = await ref.read(bussnAppProvider.notifier).uploadBankCsv(
+            bytes: bytes,
+            filename: file.name,
+          );
+      if (!mounted) return;
+      setState(() {
+        _uploading = false;
+        _livePreview = preview;
+        _formatErrorMsg = null;
+        _state = CsvPreviewState.normal;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _uploading = false;
+        _formatErrorMsg = e.message;
+        _state = CsvPreviewState.galatFormat;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _uploading = false;
+        _formatErrorMsg = 'Gagal membaca file CSV: $e';
+        _state = CsvPreviewState.galatFormat;
+      });
+    }
+  }
 
   Future<void> _runImport() async {
     if (_importing) return;
     BussnMotion.lightHaptic();
     setState(() => _importing = true);
-    final count = await ref.read(bussnAppProvider.notifier).commitCsvImport();
-    if (!mounted) return;
-    setState(() {
-      _importing = false;
-      _importedCount = count;
-      _state = CsvPreviewState.tersimpan;
-    });
+
+    if (useDemoMode) {
+      final count = await ref.read(bussnAppProvider.notifier).commitCsvImport();
+      if (!mounted) return;
+      setState(() {
+        _importing = false;
+        _importedCount = count;
+        _state = CsvPreviewState.tersimpan;
+      });
+      return;
+    }
+
+    final preview = _livePreview;
+    if (preview == null) {
+      setState(() => _importing = false);
+      return;
+    }
+
+    final toCreate = <String>[];
+    for (int i = 0; i < preview.rows.length; i++) {
+      if (preview.rows[i].status == CsvRowStatus.belumTercatat &&
+          i < preview.rowIds.length) {
+        toCreate.add(preview.rowIds[i]);
+      }
+    }
+
+    try {
+      final count = await ref.read(bussnAppProvider.notifier).commitBankCsv(
+            importId: preview.importId,
+            rowIdsToCreate: toCreate,
+          );
+      if (!mounted) return;
+      setState(() {
+        _importing = false;
+        _importedCount = count;
+        _state = CsvPreviewState.tersimpan;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _importing = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              e.message,
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+          ),
+        );
+    }
   }
 
   @override
@@ -58,26 +171,27 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
         rays: BussnRays.topLeft,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                BussnSpacing.page,
-                BussnSpacing.sm,
-                BussnSpacing.page,
-                BussnSpacing.sm,
+            if (useDemoMode)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  BussnSpacing.page,
+                  BussnSpacing.sm,
+                  BussnSpacing.page,
+                  BussnSpacing.sm,
+                ),
+                child: DemoModeBar(
+                  options: const ['Pratinjau CSV', 'Galat format', 'Kosong'],
+                  selectedIndex: modeIdx,
+                  onSelect: (i) {
+                    const states = [
+                      CsvPreviewState.normal,
+                      CsvPreviewState.galatFormat,
+                      CsvPreviewState.kosong,
+                    ];
+                    setState(() => _state = states[i]);
+                  },
+                ),
               ),
-              child: DemoModeBar(
-                options: const ['Pratinjau CSV', 'Galat format', 'Kosong'],
-                selectedIndex: modeIdx,
-                onSelect: (i) {
-                  const states = [
-                    CsvPreviewState.normal,
-                    CsvPreviewState.galatFormat,
-                    CsvPreviewState.kosong,
-                  ];
-                  setState(() => _state = states[i]);
-                },
-              ),
-            ),
 
             Expanded(
               child: SingleChildScrollView(
@@ -91,7 +205,8 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
               ),
             ),
 
-            if (_state == CsvPreviewState.normal)
+            if (_state == CsvPreviewState.normal &&
+                (useDemoMode || (_livePreview?.belumTercatatCount ?? 0) > 0))
               Container(
                 padding: EdgeInsets.fromLTRB(
                   BussnSpacing.page,
@@ -104,7 +219,9 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
                   border: Border(top: BorderSide(color: BussnColors.hairline)),
                 ),
                 child: BussnButton(
-                  label: 'Impor 3 baris belum tercatat',
+                  label: useDemoMode
+                      ? 'Impor 3 baris belum tercatat'
+                      : 'Impor ${_livePreview!.belumTercatatCount} baris belum tercatat',
                   isLoading: _importing,
                   leadingIcon: Icons.download_done_rounded,
                   onPressed: _importing ? null : _runImport,
@@ -124,19 +241,23 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
           title: 'Belum ada file mutasi dipilih',
           message:
               'Pilih file mutasi rekening berformat CSV UTF-8 (maks 5 MB) agar transaksi non-tunai masuk otomatis.',
-          actionLabel: 'Muat contoh file CSV',
-          onAction: () => setState(() => _state = CsvPreviewState.normal),
+          actionLabel: useDemoMode
+              ? 'Muat contoh file CSV'
+              : (_uploading ? 'Mengunggah CSV...' : 'Pilih File CSV'),
+          onAction: () {
+            if (!_uploading) _pickAndUploadCsv();
+          },
         );
 
       case CsvPreviewState.galatFormat:
         return ErrorBannerCard(
           title: 'Format CSV belum sesuai',
-          message:
+          message: _formatErrorMsg ??
               'Kolom wajib "debit" dan "kredit" tidak ditemukan di file mutasi_bank_lama.csv. Tidak ada data yang disimpan.',
           emphasisText:
               'Pastikan file memakai UTF-8 dengan kolom tanggal, deskripsi, debit, dan kredit.',
           retryLabel: 'Pilih file CSV lain',
-          onRetry: () => setState(() => _state = CsvPreviewState.normal),
+          onRetry: _pickAndUploadCsv,
         );
 
       case CsvPreviewState.tersimpan:
@@ -188,6 +309,22 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
         );
 
       case CsvPreviewState.normal:
+        final rows = useDemoMode
+            ? BussnDummyData3B.csvRows
+            : (_livePreview?.rows ?? const <CsvRowSample>[]);
+        final fileName = useDemoMode
+            ? BussnDummyData3B.csvFileName
+            : (_livePreview?.fileName ?? 'mutasi.csv');
+        final cocokCount =
+            useDemoMode ? 1 : (_livePreview?.cocokCount ?? 0);
+        final belumCount =
+            useDemoMode ? 3 : (_livePreview?.belumTercatatCount ?? 0);
+        final dupCount =
+            useDemoMode ? 1 : (_livePreview?.duplikatCount ?? 0);
+        final fileMeta = useDemoMode
+            ? BussnDummyData3B.csvFileMeta
+            : '${rows.length} baris diproses dari file mutasi';
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -210,42 +347,49 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          BussnDummyData3B.csvFileName,
+                          fileName,
                           style: BussnTypography.body14Medium.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          BussnDummyData3B.csvFileMeta,
+                          fileMeta,
                           style: BussnTypography.caption12,
                         ),
                       ],
                     ),
                   ),
+                  if (!useDemoMode)
+                    BussnChip(
+                      label: 'Ganti',
+                      onTap: () {
+                        if (!_uploading) _pickAndUploadCsv();
+                      },
+                    ),
                 ],
               ),
             ),
 
             const SizedBox(height: BussnSpacing.md),
 
-            const Wrap(
+            Wrap(
               spacing: BussnSpacing.sm,
               runSpacing: BussnSpacing.xs,
               children: [
                 _CsvStatusSummaryPill(
-                  label: '1 Cocok',
+                  label: '$cocokCount Cocok',
                   bg: BussnColors.scoreGreenBg,
                   fg: BussnColors.scoreGreenText,
                   dotColor: BussnColors.scoreGreen,
                 ),
                 _CsvStatusSummaryPill(
-                  label: '3 Belum tercatat',
+                  label: '$belumCount Belum tercatat',
                   bg: BussnColors.scoreYellowBg,
                   fg: BussnColors.scoreYellowText,
                   dotColor: BussnColors.primaryPressed,
                 ),
                 _CsvStatusSummaryPill(
-                  label: '1 Duplikat',
+                  label: '$dupCount Duplikat',
                   bg: BussnColors.scoreRedBg,
                   fg: BussnColors.scoreRedText,
                   dotColor: BussnColors.scoreRed,
@@ -265,7 +409,7 @@ class _CsvImportScreenState extends ConsumerState<CsvImportScreen> {
             // Baris pratinjau CSV rapi dalam satu HairlineGroup
             HairlineGroup(
               children: [
-                for (final row in BussnDummyData3B.csvRows)
+                for (final row in rows)
                   _CsvPreviewLedgerRow(row: row),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../data/remote/api_client.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -17,12 +18,15 @@ class RegisterScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  final TextEditingController _nameController =
-      TextEditingController(text: 'Said Pratama');
-  final TextEditingController _emailController =
-      TextEditingController(text: 'said.usaha@gmail.com');
-  final TextEditingController _passwordController =
-      TextEditingController(text: 'usahamaju2026');
+  final TextEditingController _nameController = TextEditingController(
+    text: useDemoMode ? 'Said Pratama' : '',
+  );
+  final TextEditingController _emailController = TextEditingController(
+    text: useDemoMode ? 'said.usaha@gmail.com' : '',
+  );
+  final TextEditingController _passwordController = TextEditingController(
+    text: useDemoMode ? 'usahamaju2026' : '',
+  );
 
   bool _obscurePassword = true;
   bool _consentCoreData = false;
@@ -46,24 +50,31 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       return;
     }
 
-    final result = await ref.read(bussnAppProvider.notifier).register(
-          name: _nameController.text,
-          email: _emailController.text,
-          password: _passwordController.text,
-          aiConsent: _consentAiOptional,
-        );
-    if (!mounted) return;
+    try {
+      final result = await ref.read(bussnAppProvider.notifier).register(
+            name: _nameController.text,
+            email: _emailController.text,
+            password: _passwordController.text,
+            aiConsent: _consentAiOptional,
+          );
+      if (!mounted) return;
 
-    if (!result.success) {
+      if (!result.success) {
+        setState(() {
+          _formError = result.errorMessage ??
+              'Lengkapi nama, email yang benar, dan kata sandi minimal 8 karakter.';
+        });
+        return;
+      }
+
+      setState(() => _formError = null);
+      context.go('/setup');
+    } catch (_) {
+      if (!mounted) return;
       setState(() {
-        _formError = result.errorMessage ??
-            'Lengkapi nama, email yang benar, dan kata sandi minimal 8 karakter.';
+        _formError = 'Gagal terhubung ke server. Periksa koneksi dan coba lagi.';
       });
-      return;
     }
-
-    setState(() => _formError = null);
-    context.go('/setup');
   }
 
   @override

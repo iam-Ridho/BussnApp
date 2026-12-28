@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/dummy.dart';
+import '../data/remote/api_client.dart';
 import '../state/app_providers.dart';
 import '../theme/motion.dart';
 import '../theme/tokens.dart';
@@ -19,13 +20,9 @@ enum ReportTabType { labaRugi, arusKas, neraca }
 
 enum ReportViewState { isi, memuat, kosong }
 
-enum TrendSeriesType { omzet, pengeluaran, margin }
-
-/// Layar Laporan Keuangan (PRD D-01 s.d. D-04):
-/// segmented control indikator emas geser (Laba Rugi/Arus Kas/Neraca),
-/// pemilih periode lengkap (7 hari, 30 hari, 90 hari/3 bulan, bulan kalender, 6 bulan, 1 tahun, rentang bebas),
-/// label metode HPP, margin kotor & bersih, sorotan daya tahan kas (runway),
-/// grafik tren interaktif (Omzet/Pengeluaran/Margin), dan buku besar HairlineGroup.
+/// Layar Laporan Keuangan: segmented control indikator emas geser (Laba Rugi/Arus Kas/Neraca),
+/// periode pil ringkas 1 baris Wrap, DemoModeBar ramping (hemat >=50% ruang atas),
+/// hero 32 sp w800 + art, grafik garis animasi, dan buku besar dalam HairlineGroup.
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
@@ -36,60 +33,70 @@ class ReportsScreen extends ConsumerStatefulWidget {
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   ReportTabType _tab = ReportTabType.labaRugi;
   ReportViewState _viewState = ReportViewState.isi;
-  TrendSeriesType _series = TrendSeriesType.omzet;
   int _periodIndex = 0;
-  ReportPeriodSample? _customPeriod;
   int _chartReplayKey = 0;
+  bool _loadingRange = false;
 
   ReportPeriodSample _activePeriod(List<ReportPeriodSample> periods) =>
-      _customPeriod ?? periods[_periodIndex.clamp(0, periods.length - 1)];
+      periods[_periodIndex.clamp(0, periods.length - 1)];
 
   void _selectPeriod(int index) {
-    if (_customPeriod == null && _periodIndex == index) return;
+    if (_periodIndex == index) return;
     setState(() {
-      _customPeriod = null;
       _periodIndex = index;
       _chartReplayKey++;
     });
   }
 
   Future<void> _pickCustomRange() async {
-    final now = DateTime(2026, 12, 24);
+    if (_loadingRange) return;
+    final now = DateTime.now();
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(2025, 1, 1),
+      firstDate: DateTime(2020),
       lastDate: now,
       initialDateRange: DateTimeRange(
-        start: now.subtract(const Duration(days: 13)),
+        start: now.subtract(const Duration(days: 29)),
         end: now,
       ),
-      helpText: 'Pilih rentang tanggal laporan',
-      confirmText: 'Terapkan',
-      cancelText: 'Batal',
     );
     if (picked == null || !mounted) return;
-    final loaded = await ref
-        .read(bussnAppProvider.notifier)
-        .loadCustomRangeReport(picked.start, picked.end);
-    if (!mounted) return;
-    setState(() {
-      _customPeriod = loaded;
-      _chartReplayKey++;
-    });
+    setState(() => _loadingRange = true);
+    try {
+      await ref
+          .read(bussnAppProvider.notifier)
+          .fetchCustomReportRange(from: picked.start, to: picked.end);
+      if (!mounted) return;
+      final periods = ref.read(bussnAppProvider).reports;
+      setState(() {
+        _loadingRange = false;
+        _periodIndex = periods.length - 1;
+        _chartReplayKey++;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingRange = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: BussnColors.darkAction,
+            content: Text(
+              'Gagal memuat rentang laporan: $e',
+              style: BussnTypography.body14.copyWith(
+                color: BussnColors.textOnDark,
+              ),
+            ),
+          ),
+        );
+    }
   }
 
   void _selectTab(ReportTabType next) {
     if (_tab == next) return;
     setState(() {
       _tab = next;
-      _chartReplayKey++;
-    });
-  }
-
-  void _selectSeries(TrendSeriesType next) {
-    if (_series == next) return;
-    setState(() {
-      _series = next;
       _chartReplayKey++;
     });
   }
@@ -186,7 +193,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             ),
             const SizedBox(height: BussnSpacing.sm + 2),
 
-            // 2. Periode pil ringkas Wrap (bulan kalender + 7h/30h/3bln/6bln/1thn + Rentang bebas)
+            // 2. Periode pil ringkas 1 baris Wrap (tanpa horizontal ScrollView tambahan)
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -194,32 +201,35 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 for (int i = 0; i < periods.length; i++)
                   _CompactPeriodPill(
                     label: periods[i].label,
-                    selected: _customPeriod == null && _periodIndex == i,
+                    selected: _periodIndex == i,
                     onTap: () => _selectPeriod(i),
                   ),
-                _CompactPeriodPill(
-                  label: 'Rentang bebas',
-                  selected: _customPeriod != null,
-                  onTap: _pickCustomRange,
-                ),
+                if (!useDemoMode)
+                  _CompactPeriodPill(
+                    label: _loadingRange ? 'Memuat...' : 'Rentang Bebas',
+                    selected: period.id.startsWith('custom:'),
+                    onTap: _pickCustomRange,
+                  ),
               ],
             ),
-            const SizedBox(height: BussnSpacing.sm),
+            if (useDemoMode) ...[
+              const SizedBox(height: BussnSpacing.sm),
 
-            // 3. Bar mode ramping (Isi | Memuat | Kosong)
-            DemoModeBar(
-              label: 'Mode',
-              options: const ['Isi', 'Memuat', 'Kosong'],
-              selectedIndex: viewIdx,
-              onSelect: (idx) {
-                const states = [
-                  ReportViewState.isi,
-                  ReportViewState.memuat,
-                  ReportViewState.kosong,
-                ];
-                setState(() => _viewState = states[idx]);
-              },
-            ),
+              // 3. Bar mode ramping (Isi | Memuat | Kosong)
+              DemoModeBar(
+                label: 'Mode',
+                options: const ['Isi', 'Memuat', 'Kosong'],
+                selectedIndex: viewIdx,
+                onSelect: (idx) {
+                  const states = [
+                    ReportViewState.isi,
+                    ReportViewState.memuat,
+                    ReportViewState.kosong,
+                  ];
+                  setState(() => _viewState = states[idx]);
+                },
+              ),
+            ],
             const SizedBox(height: BussnSpacing.md + 2),
 
             if (_viewState == ReportViewState.memuat) ...[
@@ -356,47 +366,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ),
         ),
       ),
-      // 1b. Ringkasan spesifik tab sesuai PRD D-01, D-02, D-03
-      const SizedBox(height: BussnSpacing.md),
-      if (_tab == ReportTabType.labaRugi)
-        _ProfitLossMetaCard(period: period)
-      else if (_tab == ReportTabType.arusKas)
-        _CashRunwayCard(period: period)
-      else
-        _BalanceFormulaCard(period: period),
       const SizedBox(height: BussnSpacing.lg),
 
-      // Grafik garis tren animasi kiri-ke-kanan + pemilih seri (Omzet / Pengeluaran / Margin)
+      // Grafik garis tren animasi kiri-ke-kanan
       BussnStaggeredEnter(
         index: 1,
         replayKey: _chartReplayKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                _CompactPeriodPill(
-                  label: 'Omzet',
-                  selected: _series == TrendSeriesType.omzet,
-                  onTap: () => _selectSeries(TrendSeriesType.omzet),
-                ),
-                _CompactPeriodPill(
-                  label: 'Pengeluaran',
-                  selected: _series == TrendSeriesType.pengeluaran,
-                  onTap: () => _selectSeries(TrendSeriesType.pengeluaran),
-                ),
-                _CompactPeriodPill(
-                  label: 'Margin',
-                  selected: _series == TrendSeriesType.margin,
-                  onTap: () => _selectSeries(TrendSeriesType.margin),
-                ),
-              ],
-            ),
-            const SizedBox(height: BussnSpacing.sm),
-            _buildTrendChart(period),
-          ],
+        child: TrendChartPreview(
+          bars: period.bars,
+          replayKey: _chartReplayKey,
+          title: period.chartTitle,
+          unitLabel: period.chartUnit,
+          maxY: period.chartMaxY,
         ),
       ),
       const SizedBox(height: BussnSpacing.lg),
@@ -411,7 +392,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             Text(sectionTitle, style: BussnTypography.title16),
             const SizedBox(height: 2),
             Text(
-              'Hanya transaksi bertag usaha yang dihitung dari catatan server.',
+              'Ringkasan pembukuan otomatis dari catatan usahamu.',
               style: BussnTypography.caption12,
             ),
             const SizedBox(height: BussnSpacing.sm + 2),
@@ -443,51 +424,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         onPressed: () => context.push('/transaksi'),
       ),
     ];
-  }
-
-  Widget _buildTrendChart(ReportPeriodSample period) {
-    final (
-      List<TrendBarSample> bars,
-      String title,
-      String unit,
-      double maxY,
-    ) = switch (_series) {
-      TrendSeriesType.omzet => (
-        period.bars,
-        period.chartTitle,
-        period.chartUnit,
-        period.chartMaxY,
-      ),
-      TrendSeriesType.pengeluaran => (
-        period.expenseBars.isNotEmpty
-            ? period.expenseBars
-            : period.bars
-                .map((b) => TrendBarSample(b.day, b.value * 0.65))
-                .toList(),
-        'Tren Pengeluaran (${period.label})',
-        period.chartUnit,
-        period.chartMaxY,
-      ),
-      TrendSeriesType.margin => (
-        period.marginBars.isNotEmpty
-            ? period.marginBars
-            : period.bars
-                .map((b) => TrendBarSample(b.day, 28.0))
-                .toList(),
-        'Tren Margin Bersih (${period.label})',
-        '%',
-        40.0,
-      ),
-    };
-
-    return TrendChartPreview(
-      bars: bars,
-      replayKey: _chartReplayKey,
-      title: title,
-      unitLabel: unit,
-      granularityLabel: period.granularityLabel,
-      maxY: maxY,
-    );
   }
 }
 
@@ -686,200 +622,6 @@ class _ReportLedgerRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Kartu metadata Laba Rugi (PRD D-01): margin kotor, margin bersih, & label metode HPP.
-class _ProfitLossMetaCard extends StatelessWidget {
-  const _ProfitLossMetaCard({required this.period});
-
-  final ReportPeriodSample period;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BussnSpacing.md),
-      decoration: BoxDecoration(
-        color: BussnColors.surface,
-        borderRadius: BussnRadius.tileAll,
-        border: Border.all(color: BussnColors.hairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _MetricMiniTile(
-                  label: 'Margin Kotor',
-                  value: period.grossMarginText,
-                ),
-              ),
-              const SizedBox(width: BussnSpacing.sm),
-              Expanded(
-                child: _MetricMiniTile(
-                  label: 'Margin Bersih',
-                  value: period.netMarginText,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: BussnSpacing.sm),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: BussnSpacing.sm + 2,
-              vertical: BussnSpacing.xs + 2,
-            ),
-            decoration: BoxDecoration(
-              color: BussnColors.bgWarm,
-              borderRadius: BussnRadius.chipAll,
-            ),
-            child: Text(
-              'Metode HPP: ${period.hppMethodLabel}',
-              style: BussnTypography.caption12.copyWith(
-                color: BussnColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MetricMiniTile extends StatelessWidget {
-  const _MetricMiniTile({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: BussnSpacing.md,
-        vertical: BussnSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: BussnColors.bgWarm,
-        borderRadius: BussnRadius.inputAll,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: BussnTypography.caption12),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: BussnTypography.tabular(
-              BussnTypography.title16.copyWith(
-                color: BussnColors.scoreGreenText,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Kartu Daya Tahan Kas / Runway (PRD D-02): menampilkan bulan (1 desimal) atau "tak terhingga".
-class _CashRunwayCard extends StatelessWidget {
-  const _CashRunwayCard({required this.period});
-
-  final ReportPeriodSample period;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(BussnSpacing.md),
-      decoration: BoxDecoration(
-        color: BussnColors.surface,
-        borderRadius: BussnRadius.tileAll,
-        border: Border.all(color: BussnColors.hairline),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(BussnSpacing.sm),
-            decoration: BoxDecoration(
-              color: BussnColors.primarySoft,
-              borderRadius: BussnRadius.inputAll,
-            ),
-            child: const Icon(
-              Icons.hourglass_bottom_rounded,
-              size: 20,
-              color: BussnColors.textPrimary,
-            ),
-          ),
-          const SizedBox(width: BussnSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Daya Tahan Kas (Runway)',
-                  style: BussnTypography.caption12.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  period.runwayText,
-                  style: BussnTypography.tabular(
-                    BussnTypography.title16.copyWith(
-                      color: BussnColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  period.runwayNote,
-                  style: BussnTypography.caption12,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Strip keterangan persamaan Neraca Sederhana (PRD D-03).
-class _BalanceFormulaCard extends StatelessWidget {
-  const _BalanceFormulaCard({required this.period});
-
-  final ReportPeriodSample period;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: BussnSpacing.md,
-        vertical: BussnSpacing.sm + 2,
-      ),
-      decoration: BoxDecoration(
-        color: BussnColors.bgWarm,
-        borderRadius: BussnRadius.inputAll,
-        border: Border.all(color: BussnColors.hairline),
-      ),
-      child: Text(
-        'Posisi ${period.dateRange} • Aset = Kas + Nilai Stok + Aset Tetap • Modal = Aset - Utang',
-        style: BussnTypography.caption12.copyWith(
-          color: BussnColors.textPrimary,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }
